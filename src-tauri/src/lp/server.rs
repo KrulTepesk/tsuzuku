@@ -6,6 +6,8 @@ use crate::lp::evolve::{summary, weeks};
 use crate::lp::live;
 use crate::lp::local;
 use crate::lp::os;
+use crate::lp::people;
+use crate::lp::pros;
 use crate::lp::report::{analyze, FLAGS};
 use crate::lp::riot::region;
 use crate::lp::statics::{dd_base, fetch, Static};
@@ -130,8 +132,18 @@ fn route(a: &Arc<App>, q: &Req) -> Out {
                     s.viewed.remove(0);
                 }
             }
-            ok(&build(&st, &s.ag, &mine(&s.reports, "", false), &b.champ, &b.role, &b.foes))
+            drop(s);
+            pros::want(a, &b.champ, b.pros);
+            let (pg, pv) = (pros::games(a, &b.champ), pros::view(a, &b.champ));
+            let s = a.lock();
+            let mut v = json!(build(&st, &s.ag, &mine(&s.reports, "", false), &pg, &b.champ, &b.role, &b.foes));
+            v["prosSt"] = pv;
+            ok(&v)
         }
+        // clicou em um jogador: elo e lista de partidas; depois, uma linha por vez
+        ("GET", "/api/player") => people::player(a, arg("id"), arg("champ"), arg("ranked") == "1", arg("start").parse().unwrap_or(0)).map_or_else(|e| bad(502, &e), |v| ok(&v)),
+        ("GET", "/api/pgame") => people::row(a, arg("id"), arg("who")).map_or_else(|e| bad(502, &e), |v| ok(&v)),
+        ("GET", "/api/board") => people::board(a, arg("id")).map_or_else(|e| bad(502, &e), |v| ok(&v)),
         ("GET", "/api/matches") => {
             let s = a.lock();
             let rs = mine(&s.reports, arg("role"), arg("ranked") == "1");
@@ -235,6 +247,7 @@ struct Build {
     role: String,
     #[serde(deserialize_with = "nz")]
     foes: ByRole,
+    pros: bool, // a aba dos pros está aberta
 }
 
 fn state(a: &Arc<App>) -> Out {
@@ -247,7 +260,7 @@ fn state(a: &Arc<App>) -> Out {
         "version": s.st.as_ref().map_or("", |x| &x.version), "hasKey": !s.key.is_empty(), "keyEnd": tail(&s.key), "keyBad": s.key_bad, "error": s.err,
         "riotId": id, "platform": c.platform, "tiers": c.tiers, "collect": c.collect, "styles": c.styles, "notes": c.notes, "ui": c.ui, "model": s.model,
         "leagues": lg, "games": s.reports.len(), "syncDone": s.sync.0, "syncTotal": s.sync.1, "eloGames": s.ag.games(),
-        "sel": s.sel, "client": c.client, "clientSt": s.client_st, "noLive": c.no_live,
+        "sel": s.sel, "client": c.client, "clientSt": s.client_st, "noLive": c.no_live, "noPros": c.no_pros,
         "noNotify": c.no_notify, "fresh": s.fresh, "nav": s.nav, "goal": c.goal.view(&mine(&s.reports, "", false), "")
     }))
 }
@@ -264,6 +277,7 @@ struct ConfigReq {
     no_live: Option<bool>,
     client: Option<bool>,
     no_notify: Option<bool>,
+    no_pros: Option<bool>,
     forget_key: bool,
     ui: Option<BTreeMap<String, String>>,
 }
@@ -327,6 +341,7 @@ fn config(a: &Arc<App>, q: &Req) -> Out {
     put(&mut s.cfg.no_live, c.no_live);
     put(&mut s.cfg.client, c.client);
     put(&mut s.cfg.no_notify, c.no_notify);
+    put(&mut s.cfg.no_pros, c.no_pros);
     put(&mut s.cfg.styles, c.styles);
     for (k, v) in c.ui.into_iter().flatten() {
         if k.len() < 20 && v.len() < 40 && (s.cfg.ui.len() < 20 || s.cfg.ui.contains_key(&k)) {

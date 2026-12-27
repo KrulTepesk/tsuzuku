@@ -138,34 +138,58 @@ async function draft(){
 const nota=(k,t,p)=>`<h2 class="h_">${t}</h2><textarea data-lo="nota" data-k="${esc(k)}" placeholder="${p}">${esc(S.notes?.[k]||'')}</textarea>`;
 
 /* ---------- runas e itens, no draft e na partida ---------- */
-/* a que mais vence com seguranca, entre as que tem uso de verdade; sem amostra, a mais usada */
-const piso=x=>{const n=x.n,p=x.w/n,z=1.96;return(p+z*z/(2*n)-z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n)))/(1+z*z/n)};
-function melhor(v){const t=v.reduce((a,x)=>a+x.n,0),ok=v.map((x,i)=>[i,x]).filter(x=>x[1].n>=Math.max(20,t*.08));return ok.length?{i:ok.sort((a,b)=>piso(b[1])-piso(a[1]))[0][0],certo:true}:{i:0,certo:false}}
+/* o motor escolhe a combinacao; aqui so diz por que */
+const parR=k=>{const v=k.split(',');return[R[v[1]],R[v[5]]]},nomeR=k=>{const [a,b]=parR(k);return a?`${a.name} com ${b?.name||''}`:'Página'};
+function porque(p,onde){
+  const g=p.groups;if(!g.length)return'';
+  const n=g.reduce((a,x)=>a+x.n,0);let t='';
+  if(onde!=='elo')return'';
+  if(p.by==='vence')t='Vence mais que as outras com folga.';
+  else if(p.by==='pros')t=n<60?'Ainda há poucos jogos dele no seu elo, então vale a escolha dos pros.':'No seu elo, a diferença entre as primeiras ainda pode ser sorte, então vale a escolha dos pros.';
+  else t=g.length>1?'Entre as que mais vencem no seu elo, é a mais usada.':'É a mais usada no seu elo.';
+  if(p.proKey&&nomeR(p.proKey)!==nomeR(g[0].key)){const x=g.find(y=>nomeR(y.key)===nomeR(p.proKey));t+=` Os pros preferem ${esc(nomeR(p.proKey))}${x&&x.n>=20?`, que no seu elo venceu ${pc(x.w,x.n)} em ${pl(x.n,'jogo','jogos')}`:''}.`}
+  return t;
+}
+/* no empate entre itens, vale o que os pros fazem na mesma altura da partida */
+function ordem(by,pr){
+  const ja=new Set();return by.slots.map((v,i)=>{
+    let x=v.find(y=>!ja.has(y.id)),pro=false;
+    const q=pr?.n>=5&&pr.slots[i]?.find(y=>!ja.has(y.id));
+    if(x&&q&&q.pick>=.4&&q.id!==x.id&&!(x.sure&&x.diff>0)){const y=v.find(z=>z.id===q.id);if(y&&!(y.sure&&y.diff<0)){x=y;pro=true}}
+    if(x)ja.add(x.id);return x&&{...x,pro};
+  }).filter(Boolean);
+}
 function arvore(key,s=32){
   const v=key.split(',').map(Number),a=D.runes.find(x=>x.id===v[0]),b=D.runes.find(x=>x.id===v[5]);if(!a||!b)return'<p class="mute">Página de runas de um patch antigo.</p>';
   const on=new Set(v),li=(l,g)=>`<div class="rl ${g?'g':''}">${l.map(r=>run(r,g?s*1.35:s,on.has(r.id))).join('')}</div>`,ns=x=>x.slots.flat().filter(r=>on.has(r.id)).map(r=>esc(r.name)).join(', ');
   return`<div class="av_"><div><h3>${run(a,26)}${esc(a.name)}</h3>${a.slots.map((l,i)=>li(l,!i)).join('')}<p class="mute">${ns(a)}</p></div><div><h3>${run(b,26)}${esc(b.name)}</h3>${b.slots.slice(1).map(l=>li(l)).join('')}<p class="mute">${ns(b)}</p><div class="fr_">${FRL.map((l,i)=>`<div class="rl">${l.map(x=>frg(x,24,v[8+i]===x)).join('')}</div>`).join('')}</div></div></div>`;
 }
-const kits=new Map();
-async function buildDe(champ,role,foes){
-  const k=JSON.stringify([champ,role,foes,S.eloGames/50|0,S.games]);if(!kits.has(k)){kits.set(k,await api('build',{champ,role,foes}));if(kits.size>30)kits.delete(kits.keys().next().value)}
+const kits=new Map();let proT=0;
+async function buildDe(champ,role,foes,pros=false){
+  const k=JSON.stringify([champ,role,foes,S.eloGames/50|0,S.games,pros]);
+  if(!kits.has(k)){
+    const v=await api('build',{champ,role,foes,pros});
+    /* os pros ainda estao chegando: olha de novo daqui a pouco */
+    if(v.prosSt.loading){if(!proT)proT=setTimeout(()=>{proT=0;if(pag==='lol'&&tb!=='games'&&tb!=='cfg')tenta(render)},2200);return v}
+    kits.set(k,v);if(kits.size>30)kits.delete(kits.keys().next().value)}
   return kits.get(k);
 }
 const letras=k=>k.split('');
 async function kitDe(champ,role,foes){
   let b;try{b=await buildDe(champ,role,foes)}catch{return''}await pegaHab(champ);
-  const m=b.elo.n<10&&b.mine.n>b.elo.n,s=m?b.mine:b.elo,by=m?b.myBuy:b.buy;
-  if(!s.runes?.length)return`<div class="cx"><b>Runas para ${esc(nm(champ))}</b><p class="mute">${S.hasKey?'Ainda não há partidas dele nesta rota na coleta. O app dá prioridade aos campeões que você escolhe.':'Conecte com a Riot para juntar partidas do seu elo.'}</p></div>`;
-  const {i,certo}=melhor(s.runes),p=s.runes[i],bl=(t,h)=>h?`<div><h3>${t}</h3><div class="linha">${h}</div></div>`:'';
-  return`<div class="cx kit"><div class="topo" style="align-items:center"><div><b class="tt">Runas e itens de ${esc(nm(champ))}</b><p class="mute">${certo?'A página que mais vence':'A página mais usada'}, ${pc(p.w,p.n)} em ${pl(p.n,'jogo','jogos')}${m?' seus':' do seu elo'}${cf(conf_(p))}</p></div><button class="bt" data-a="l-build" data-v="${champ}" data-r="${role}">Ver tudo</button></div>
-    <div class="kg">${arvore(p.key,28)}<div class="kr">${bl('Feitiços',s.spells[0]?fei(s.spells[0].key,38):'')}${bl('Começo',by.starts[0]?by.starts[0].key.split(',').map(x=>iti(+x,34)).join(''):'')}${by.n>=5?bl('Itens, em ordem',by.slots.map(x=>x[0]?iti(x[0].id,38):'').join(''))+bl('Botas',by.boots[0]?iti(by.boots[0].id,38):'')+bl('Habilidades',by.skills[0]?hab[champ]?habs(champ,36,by.skills[0].key):esc(letras(by.skills[0].key).join(', ')):''):''}</div></div></div>`;
+  const m=b.elo.n<10&&b.mine.n>b.elo.n&&!b.pros.n,s=m?b.mine:b.elo,by=m?b.myBuy:b.buy,pk=m?b.myPick:b.pick,p=pk.groups[0];
+  if(!p)return`<div class="cx"><b>Runas para ${esc(nm(champ))}</b><p class="mute">${b.prosSt.loading?'Buscando as partidas dos pros.':S.hasKey?'Ainda não há partidas dele nesta rota na coleta. O app dá prioridade aos campeões que você escolhe.':'Conecte com a Riot para juntar partidas do seu elo.'}</p></div>`;
+  const so=by.n>=5?by:b.proBuy,its=ordem(by.n>=5?by:b.proBuy,by.n>=5?b.proBuy:null),sp=s.spells[0]||b.pros.spells[0],bl=(t,h)=>h?`<div><h3>${t}</h3><div class="linha">${h}</div></div>`:'';
+  return`<div class="cx kit"><div class="topo" style="align-items:center"><div><b class="tt">Runas e itens de ${esc(nm(champ))}</b><p class="mute">${esc(nomeR(p.key))}${p.n?`: ${pc(p.w,p.n)} em ${pl(p.n,'jogo','jogos')}${m?' seus':' do seu elo'}`:''}. ${m?'':porque(pk,'elo')}</p></div><button class="bt" data-a="l-build" data-v="${champ}" data-r="${role}">Ver tudo</button></div>
+    <div class="kg">${arvore(p.key,28)}<div class="kr">${bl('Feitiços',sp?fei(sp.key,38):'')}${bl('Começo',so.starts[0]?so.starts[0].key.split(',').map(x=>iti(+x,34)).join(''):'')}${so.n>=5?bl('Itens, em ordem',its.map(x=>`<span class="ipr">${iti(x.id,38)}${x.pro?'<small>pros</small>':''}</span>`).join(''))+bl('Botas',so.boots[0]?iti(so.boots[0].id,38):'')+bl('Habilidades',so.skills[0]?hab[champ]?habs(champ,36,so.skills[0].key):esc(letras(so.skills[0].key).join(', ')):''):''}</div></div></div>`;
 }
 
 /* ---------- partida ---------- */
 function jog(p,dir,parc){
   if(!p)return'<div class="lp"></div>';
   const n=p.w+p.l,com=p.recent.filter(x=>x.champ===p.champ),ti=p.hidden?`<b>Nome oculto</b><small>${parc?'Esperando a Riot':'Sem dados'}</small>`:`<b class="el">${elo(p.tier,24)}${p.tier?`${ELO[p.tier]||p.tier}${ALTO.includes(p.tier)?'':' '+p.rank}`:p.loaded?S.hasKey?'Sem elo':'Falta a chave':'Buscando'}</b><small>${[n?`${pc(p.w,n)} em ${int(n)}`:'',p.mastery?kk(p.mastery)+' de maestria':p.loaded&&S.hasKey?'Primeiros jogos com ele':''].filter(Boolean).join(', ')}</small>`;
-  return`<div class="lp ${dir?'r':''} ${p.me?'eu':''}">${pic(p.champ,50)}<div class="n_"><b>${esc(nm(p.champ))}</b><small title="${esc(p.name)}">${p.hidden?parc?RT[p.role]:'Oculto':p.me?'Você':esc(p.name.split('#')[0])}</small><span class="fs">${fei(p.spells,20)}</span></div><div>${ti}
+  const ab=p.id&&!p.hidden?` role="button" tabindex="0" data-a="l-jog" data-id="${esc(p.id)}" data-n="${esc(p.name)}" data-v="${p.champ}" aria-label="Ver o histórico de ${esc(p.name.split('#')[0]||nm(p.champ))}"`:'';
+  return`<div class="lp ${dir?'r':''} ${p.me?'eu':''}"${ab}>${pic(p.champ,50)}<div class="n_"><b>${esc(nm(p.champ))}</b><small title="${esc(p.name)}">${p.hidden?parc?RT[p.role]:'Oculto':p.me?'Você':esc(p.name.split('#')[0])}</small><span class="fs">${fei(p.spells,20)}</span></div><div>${ti}
     <div class="rc" role="img" aria-label="${p.recent.filter(x=>x.win).length} vitórias nas últimas ${p.recent.length}">${p.recent.map(x=>`<span class="${x.win?'w':''}" title="${esc(nm(x.champ))}, ${x.k}/${x.d}/${x.a}, ${x.win?'vitória':'derrota'}">${pic(x.champ,20)}</span>`).join('')}</div>${com.length?`<small>Com ele em ${com.length} dos últimos ${p.recent.length}</small>`:''}</div></div>`;
 }
 const metaC=(g,troca)=>!g?'':`<div class="mt_"><div><small>Sua meta agora</small><b>${esc(g.text)}</b><p class="mute">${esc(g.tip)}</p></div><div><span class="gd" role="img" aria-label="${g.streak} de 3 seguidas">${[0,1,2].map(i=>`<i class="${i<g.streak?'on':''}"></i>`).join('')}</span><small>${g.of?`Cumprida em ${g.hits} de ${pl(g.of,'partida','partidas')}`:'Começa na próxima partida'}</small>${troca?'<button class="lk" data-a="l-meta">Trocar meta</button>':''}</div></div>`;
@@ -181,10 +205,10 @@ async function live(){
       ${metaC(S.goal,true)}${cs.length?`<h2>Seus campeões</h2><div class="cc_">${cs.slice(0,6).map(c=>`<button data-a="l-build" data-v="${c.champ}" data-r="${(C[c.champ]?.pos||'S')[0]}"><i class="arte" style="${art(c.champ)}"></i><b>${esc(nm(c.champ))}</b><small>${pc(c.w,c.n)} em ${pl(c.n,'jogo','jogos')}</small></button>`).join('')}</div>`:''}`;
   }
   const L=j.live,de=(a,r)=>L.players.find(p=>p.ally===a&&p.role===r),eu=L.players.find(p=>p.me),op=eu&&de(false,eu.role),oc=L.players.filter(p=>p.hidden).length;
-  const inf=L.partial?`Campeões e rotas informados pelo próprio jogo. ${esc(j.msg||'')||(S.hasKey?L.loading?'Ainda buscando elo e jogos recentes, seu oponente de rota primeiro.':'':'Conecte com a Riot para ver elo e jogos recentes.')}`:`Dados públicos de antes da partida.${L.loading?' Ainda buscando os jogos recentes, seu oponente de rota primeiro.':''}`;
+  const inf=L.partial?`Campeões e rotas informados pelo próprio jogo. ${esc(j.msg||'')||(S.hasKey?L.loading?'Ainda buscando elo e jogos recentes, seu oponente de rota primeiro.':'':'Conecte com a Riot para ver elo e jogos recentes.')}`:`Dados públicos de antes da partida. Clique em um jogador para ver o histórico dele.${L.loading?' Ainda buscando os jogos recentes, seu oponente de rota primeiro.':''}`;
   return`<h2 class="mn_">${eu?`Você está de ${esc(nm(eu.champ))}, ${RT[eu.role].toLowerCase()}${op?`, contra ${esc(nm(op.champ))}`:''}`:`${FILA[L.queue]||'Partida'} em andamento`}</h2><p class="mute">${inf}${L.unknown?' Você está com o nome oculto, então não dá para saber qual lado é o seu: o time azul está à esquerda.':''}</p>
     ${L.partial&&oc>1?`<div class="cx"><b>Faltam os dados dos outros jogadores</b><p class="mute">A Riot ainda não entregou esta partida pela sua conta. ${S.client?'O app também está perguntando pelos outros jogadores dela, a cada minuto.':'O app pode procurar a mesma partida pelos outros jogadores dela, se você deixar ele ler o cliente do LoL.'} Se nada aparecer, desligue no LoL a opção do Modo Streamer que esconde o nome dos outros jogadores.</p><div class="linha" style="margin-top:12px">${S.client?'':'<button class="bt p" data-a="l-cli">Ligar a leitura do cliente</button>'}<button class="bt" data-a="l-diag">Copiar diagnóstico</button></div></div>`:''}
-    <div class="lns">${RO.map(r=>{const l=j.lanes.find(x=>x.role===r);return`<div class="ln_">${jog(de(true,r),0,L.partial)}<div class="mei">${rot(r,22)}<span>${RT[r]}</span>${l&&l.n>=8?`<b>${p1(l.wr)}</b>${L.unknown?'para o azul':'para o seu lado'}${cf(l.conf)}`:'<small>Sem amostra</small>'}</div>${jog(de(false,r),1,L.partial)}</div>`}).join('')}</div>
+    <div class="lns">${RO.map(r=>{const l=j.lanes.find(x=>x.role===r);return`<div class="ln_">${jog(de(true,r),0,L.partial)}<div class="mei">${rot(r,22)}<span>${RT[r]}</span>${l&&l.n?`<b title="Já ajustado pela quantidade de jogos">${p1(l.wr)}</b><span>${L.unknown?'para o azul':'para o seu lado'}</span><small>${pl(l.n,'jogo','jogos')}</small>`:'<small>Sem jogos no seu elo</small>'}</div>${jog(de(false,r),1,L.partial)}</div>`}).join('')}</div>
     ${S.goal?`<p class="mg_"><small>Sua meta nesta partida</small><b>${esc(S.goal.text)}</b></p>`:''}
     ${eu?await kitDe(eu.champ,eu.role,Object.fromEntries(L.players.filter(p=>!p.ally).map(p=>[p.role,p.champ]))):''}
     <div class="duas"><div><h2>Para a sua rota</h2>${j.tips.map(t=>`<p class="nt_">${esc(t.text)}${cf(t.conf)}</p>`).join('')||'<p class="mute">Ainda sem partidas suficientes para uma dica confiável.</p>'}</div><div>${op?nota('vs:'+op.champ,`Sua nota contra ${esc(nm(op.champ))}`,'Ex.: respeitar o nível 2'):''}</div></div>`;
@@ -194,28 +218,38 @@ async function live(){
 const sg=x=>(x>0?'+':x<0?'−':'')+num(Math.abs(x*100));
 const itL=x=>`<div class="it_">${iti(x.id,40)}<span><b>${esc(D.items[x.id]?.name||x.id)}</b><small>${Math.round(x.pick*100)}% compram${x.min?`, aos ${int(x.min)}\u00a0min`:''}</small><small>${x.n<20?`Só ${pl(x.n,'jogo','jogos')}`:`<span class="${x.sure?x.diff>0?'v_':'d_':''}">${x.sure?`${sg(x.diff)} pontos de vitória`:'Na média'}</span> em ${int(x.n)}`}</small></span></div>`;
 const itF=x=>`<div class="it_">${iti(x.id,40)}<span><b>${esc(D.items[x.id]?.name||x.id)}</b><small>${Math.round(x.pick*100)}% das partidas</small><small>Vence ${pc(x.w,x.n)} em ${int(x.n)}${cf(conf_(x))}</small></span></div>`;
+const itP=x=>`<div class="it_">${iti(x.id,40)}<span><b>${esc(D.items[x.id]?.name||x.id)}</b><small>${pl(x.n,'partida','partidas')}, ${Math.round(x.pick*100)}%${x.min?`, aos ${int(x.min)}\u00a0min`:''}</small></span></div>`;
+const ha=t=>{const h=(Date.now()-t)/36e5;return h<1?'agora há pouco':h<24?`há ${pl(Math.floor(h),'hora','horas')}`:h<24*30?`há ${pl(Math.floor(h/24),'dia','dias')}`:dm(t)};
+const REG={KR:'Coreia',EUW1:'Europa',NA1:'América do Norte'};
+function prosLinha(){
+  const x=bres.prosSt;
+  return`<p class="mute">${x.off?'A busca dos pros está desligada em Conta e ajustes.':x.loading?`Buscando as partidas dos pros${x.left?`: ${x.left===1?'falta 1':'faltam '+x.left}`:''}.`:x.error?esc(x.error):`Mostra o que eles escolhem, não o que mais vence: são poucas partidas.`} Lista de partidas do <button class="lk" data-a="l-lolvvv">lolvvv</button>, dados da Riot${x.at?`, atualizada ${ha(x.at)}`:''}.</p>`;
+}
+const quem=()=>`<h2>Quem jogou</h2><div class="qm">${bres.who.map(w=>{const [a,b]=w.runes?parR(w.runes):[];return`<div class="qm_" role="button" tabindex="0" data-a="l-placar" data-v="${esc(w.id)}" aria-label="Abrir a partida de ${esc(w.name)}"><div><b>${esc(w.name||'Pro')}</b><small>${REG[w.id.split('_')[0]]||''}, ${ha(w.when)}</small></div><span class="du">${pic(w.opp,34)}</span><div><b class="k">${w.k} / ${w.d} / ${w.a}</b><small class="${w.win?'v_':'d_'}">${w.win?'Vitória':'Derrota'}</small></div><span class="rr">${a?run(a,34):''}${b?run(b,20):''}</span><span class="bg_"><span>${fei(w.spells,24)}</span><span>${(w.buys.length?w.buys:w.items.filter(i=>D.items[i]?.final||D.items[i]?.boots)).slice(0,6).map(i=>iti(i,28)).join('')}</span></span></div>`}).join('')}</div>`;
 async function build(){
   if(!C[B.champ])B.champ=D.champs[0].key;
-  const k=B.champ+B.role;bres=await buildDe(B.champ,B.role,F.foes);await pegaHab(B.champ);
-  if(mem.bk!==k){mem.bk=k;pgR=-1;src=bres.elo.n>=10||!bres.mine.n?'elo':'mine'}
-  const s=bres[src],by=src==='elo'?bres.buy:bres.myBuy,ac=norm(bq)?acha(bq).slice(0,8):[],sd='<span class="mute">Sem dados</span>';
+  const k=B.champ+B.role;bres=await buildDe(B.champ,B.role,F.foes,src==='pros'&&mem.bk===k);await pegaHab(B.champ);
+  if(mem.bk!==k){const era=src==='pros'&&mem.bk;mem.bk=k;pgR=0;src=era?'pros':bres.elo.n>=10||!bres.mine.n?'elo':'mine'}
+  const s=bres[src],by={elo:bres.buy,mine:bres.myBuy,pros:bres.proBuy}[src],pk={elo:bres.pick,mine:bres.myPick,pros:bres.proPick}[src],pr=src==='pros',item=pr?itP:itL,ac=norm(bq)?acha(bq).slice(0,8):[],sd='<span class="mute">Sem dados</span>';
   const cab=`<div class="hero"><i class="arte" style="${art(B.champ,1)}"></i><div><h2>${esc(nm(B.champ))}</h2><div class="chips rts">${RO.map(r=>`<button data-a="l-brota" data-v="${r}" aria-pressed="${r===B.role}">${rot(r)}${RT[r]}</button>`).join('')}</div><div class="hbs">${habs(B.champ,44,by.skills?.[0]?.key||'')}</div></div><div class="tc"><input data-lo="bq" value="${esc(bq)}" placeholder="Trocar de campeão" autocomplete="off" spellcheck="false" aria-label="Trocar de campeão">${ac.length?`<div class="ac_">${ac.map((c,i)=>`<button data-a="l-champ" data-v="${c.key}" class="${i?'':'pri'}">${pic(c.key,30)}${esc(c.name)}</button>`).join('')}</div>`:''}</div></div>
-    <div class="chips" style="margin:20px 0">${[['elo',`Seu elo (${pl(bres.elo.n,'jogo','jogos')})`],['mine',`Suas partidas (${int(bres.mine.n)})`]].map(([k,t])=>`<button data-a="l-src" data-v="${k}" aria-pressed="${k===src}">${t}</button>`).join('')}</div>`;
+    <div class="chips" style="margin:20px 0">${[['elo',`Seu elo (${pl(bres.elo.n,'jogo','jogos')})`],['mine',`Suas partidas (${int(bres.mine.n)})`],['pros',bres.prosSt.loading?'Pros (buscando)':`Pros (${int(bres.pros.n)})`]].map(([k,t])=>`<button data-a="l-src" data-v="${k}" aria-pressed="${k===src}">${t}</button>`).join('')}</div>${pr?prosLinha():''}`;
+  if(pr&&!s.n)return cab+`<p class="mute" style="margin-top:12px">${bres.prosSt.loading||bres.prosSt.off||bres.prosSt.error?'':S.hasKey?bres.prosSt.n?'Os pros jogaram com ele em outra rota. Troque a rota aí em cima.':'Nenhuma partida recente de pro com ele.':'Conecte com a Riot para ver as partidas dos pros.'}</p>`;
   if(!s.n)return cab+`<p class="mute">${src==='elo'?S.hasKey?`Nenhuma partida de ${esc(nm(B.champ))} nesta rota apareceu na coleta ainda. Ela continua sozinha enquanto você não está jogando.`:'Conecte com a Riot para começar a juntar builds do seu elo.':'Você ainda não jogou com ele nesta rota.'}</p>`;
-  const me=melhor(s.runes);if(pgR<0||pgR>=s.runes.length)pgR=me.i;
-  return cab+`<p class="${s.n<30?'mute':''}" style="margin-bottom:6px">${s.n<30?'Amostra pequena: use como ideia, não como regra.':`<b class="gr_">${p1(s.w/s.n)}</b> de vitória em ${pl(s.n,'jogo','jogos')}${cf(conf_(s))}`}</p>
-  <div class="bd"><section><h2>Runas</h2><div class="pgs">${s.runes.map((r,i)=>{const v=r.key.split(',');return`<button data-a="l-pg" data-v="${i}" aria-pressed="${i===pgR}">${run(R[v[1]],36)}${run(R[v[5]],20)}<span><b>${esc(R[v[1]]?.name||'Página')}</b><small>${pc(r.w,r.n)} em ${pl(r.n,'jogo','jogos')}${cf(conf_(r))}</small>${i===me.i?`<em>${me.certo?'A que mais vence':'A mais usada'}</em>`:''}</span></button>`}).join('')}</div>${s.runes.length?arvore(s.runes[pgR].key,36):''}
+  if(pgR<0||pgR>=pk.groups.length)pgR=0;const tagp=x=>src==='elo'&&bres.proBuy.n>=5?x:0,rec={vence:'A que mais vence',pros:'Escolha dos pros',usada:'Recomendada'};
+  return cab+`<p class="${s.n<30?'mute':''}" style="margin-bottom:6px">${pr?`<b class="gr_">${int(s.n)}</b> ${s.n===1?'partida':'partidas'} de pros nesta rota, ${pl(s.w,'vitória','vitórias')}.`:s.n<30?'Amostra pequena: use como ideia, não como regra.':`<b class="gr_">${p1(s.w/s.n)}</b> de vitória em ${pl(s.n,'jogo','jogos')}${cf(conf_(s))}`}</p>
+  <div class="bd"><section><h2>Runas</h2><div class="pgs">${pk.groups.map((g,i)=>{const [a,b]=parR(g.key);return`<button data-a="l-pg" data-v="${i}" aria-pressed="${i===pgR}">${run(a,36)}${run(b,20)}<span><b>${esc(nomeR(g.key))}</b><small>${pr?`${g.n} de ${pl(s.n,'partida','partidas')}`:g.n?`${pc(g.w,g.n)} em ${pl(g.n,'jogo','jogos')}${cf(conf_(g))}`:'Sem jogos no seu elo'}${src==='elo'&&g.pro?`, pros: ${g.pro} de ${pk.proN}`:''}</small>${i?'':`<em>${src==='elo'?rec[pk.by]:'A mais usada'}</em>`}</span></button>`}).join('')}</div>${pk.groups.length?`${porque(pk,src)?`<p class="mute pqr">${porque(pk,src)}</p>`:''}${arvore(pk.groups[pgR].key,36)}`:''}
       <h2>Feitiços</h2><div class="gi">${s.spells.map(x=>`<div class="it_">${fei(x.key,36)}<span><b>${x.key.split(',').map(i=>FT[i]?.[1]||i).join(' e ')}</b><small>${pl(x.n,'jogo','jogos')}</small></span></div>`).join('')}</div></section>
     <section>${bres.notes.length||by.versus.length?`<h2>Contra este time</h2>${by.versus.length?`<div class="gi">${by.versus.map(x=>`<div class="it_">${iti(x.id,40)}<span><b>${esc(D.items[x.id]?.name)}</b><small>${Math.round(x.pick*100)}% compram contra ${esc(x.label)}</small><small>Nos outros jogos, ${Math.round(x.usual*100)}%</small></span></div>`).join('')}</div>`:''}${bres.notes.map(n=>`<p class="nt_">${esc(n)}</p>`).join('')}`:''}
-      ${by.n>=5?`<h2>Ordem de compra</h2><div class="ods">${by.slots.map((v,i)=>`<div><h3>${i+1}º item</h3>${v.map(itL).join('')||sd}</div>`).join('')}</div>
-      <div class="ods"><div><h3>Botas</h3>${by.boots.map(itL).join('')||sd}</div><div><h3>Começo</h3>${by.starts.map(x=>`<div class="it_">${x.key.split(',').map(i=>iti(+i,34)).join('')}<span><small>${Math.round(100*x.n/by.n)}%</small></span></div>`).join('')||sd}</div><div><h3>Ordem das habilidades</h3>${by.skills.map(x=>`<p class="so">${letras(x.key).map(l=>{const h=(hab[B.champ]||[]).find(y=>y.k===l);return h?ic(h.img,30,`h:${B.champ}:${l}`,'',h.nome):`<b>${l}</b>`}).join('<i></i>')}<small class="mute">${pl(x.n,'jogo','jogos')}</small></p>`).join('')||sd}</div></div>
-      <p class="mute pe_">De ${pl(by.n,'partida','partidas')} com a compra minuto a minuto. Cada item é comparado só com quem chegou ao mesmo ponto do jogo.</p>`:`<h2>Ordem de compra</h2><p class="mute">Aparece depois de 5 partidas com ele (${by.n} até agora). A coleta dá prioridade aos campeões que você abre aqui.</p>`}
+      ${by.n>=5?`<h2>Ordem de compra</h2><div class="ods">${by.slots.map((v,i)=>`<div><h3>${i+1}º item</h3>${v.map(x=>item(x)+(tagp(bres.proBuy.slots[i]?.find(y=>y.id===x.id))?`<p class="prt">Pros: ${Math.round(bres.proBuy.slots[i].find(y=>y.id===x.id).pick*100)}%</p>`:'')).join('')||sd}</div>`).join('')}</div>
+      <div class="ods"><div><h3>Botas</h3>${by.boots.map(item).join('')||sd}</div><div><h3>Começo</h3>${by.starts.map(x=>`<div class="it_">${x.key.split(',').map(i=>iti(+i,34)).join('')}<span><small>${Math.round(100*x.n/by.n)}%</small></span></div>`).join('')||sd}</div><div><h3>Ordem das habilidades</h3>${by.skills.map(x=>`<p class="so">${letras(x.key).map(l=>{const h=(hab[B.champ]||[]).find(y=>y.k===l);return h?ic(h.img,30,`h:${B.champ}:${l}`,'',h.nome):`<b>${l}</b>`}).join('<i></i>')}<small class="mute">${pl(x.n,'jogo','jogos')}</small></p>`).join('')||sd}</div></div>
+      <p class="mute pe_">De ${pl(by.n,'partida','partidas')} com a compra minuto a minuto.${pr?'':' Cada item é comparado só com quem chegou ao mesmo ponto do jogo.'}</p>`:`<h2>Ordem de compra</h2><p class="mute">Aparece depois de 5 partidas com ele (${by.n} até agora).${pr?'':' A coleta dá prioridade aos campeões que você abre aqui.'}</p>`}
+      ${pr?quem():''}
       ${s.supp.length?`<h2>Item de suporte</h2><div class="gi">${s.supp.map(itF).join('')}</div>`:''}
-      <details ${by.n>=5?'':'open'}><summary>Itens no fim da partida</summary><p class="mute" style="margin:8px 0 12px">Aqui a vitória engana: quem está ganhando completa mais itens.</p><div class="gi">${[...s.boots,...s.items].map(itF).join('')||sd}</div></details>
+      ${pr?'':`<details ${by.n>=5?'':'open'}><summary>Itens no fim da partida</summary><p class="mute" style="margin:8px 0 12px">Aqui a vitória engana: quem está ganhando completa mais itens.</p><div class="gi">${[...s.boots,...s.items].map(itF).join('')||sd}</div></details>`}
       <p style="margin-top:22px"><button class="bt p" data-a="l-copia">Copiar conjunto para a loja</button></p><p class="mute" style="margin-top:8px">No cliente do LoL, abra Coleção, Itens, Importar conjunto, e cole.</p></section></div>`;
 }
 function conjunto(){
-  const s=bres[src],by=src==='elo'?bres.buy:bres.myBuy,b=[],p=(type,ids)=>{if(ids.length)b.push({type,items:ids.map(id=>({id:String(id),count:1}))})};
+  const s=bres[src],by={elo:bres.buy,mine:bres.myBuy,pros:bres.proBuy}[src],b=[],p=(type,ids)=>{if(ids.length)b.push({type,items:ids.map(id=>({id:String(id),count:1}))})};
   p('Início',by.starts[0]?by.starts[0].key.split(',').map(Number):bres.start);p('Item de suporte',s.supp.map(x=>x.id));
   if(by.n>=5){by.slots.forEach((v,i)=>p(`${i+1}º item`,v.map(x=>x.id)));p('Botas',by.boots.map(x=>x.id));p('Contra este time',by.versus.map(x=>x.id))}else{p('Botas',s.boots.map(x=>x.id));p('Mais usados',s.items.map(x=>x.id))}
   return{title:`Tsuzuku ${nm(B.champ)} ${RT[B.role]}`,associatedMaps:[11],associatedChampions:[C[B.champ].id],blocks:b};
@@ -270,20 +304,21 @@ function ouro(g){
   return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Diferença de ouro por minuto contra o oponente de rota"><g font-size="11.5" fill="var(--mute)">${[top,0,-top].map(v=>`<line x1="${l}" x2="${W-8}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'var(--line)':'var(--mute)'}"/><text x="${l-7}" y="${y(v)+4}" text-anchor="end">${v>0?'+':''}${int(v)}</text>`).join('')}${g.map((_,i)=>i&&i%(g.length>26?10:5)===0?`<text x="${x(i)}" y="${H-5}" text-anchor="middle">${i} min</text>`:'').join('')}</g><polyline points="${g.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linejoin="round"/>${g.map((v,i)=>`<rect x="${x(i)-6}" y="0" width="12" height="${H-b}" fill="transparent"><title>${i} min: ${v>0?'+':''}${int(v)} de ouro</title></rect>`).join('')}</svg>`;
 }
 const capa_=(m,h)=>`<div class="hero dlgh"><i class="arte" style="${art(m.champ,1)}"></i><div><h2>${esc(nm(m.champ))} contra ${esc(nm(m.opp))}</h2><p><span class="${m.win?'v_':'d_'}">${m.win?'Vitória':'Derrota'}</span> em ${ms(m.dur)}, ${FILA[m.queue]||'Partida'}, ${m.k} / ${m.d} / ${m.a}, ${Math.round(m.kp*100)}% dos abates</p></div>${h||''}<button class="fechar" data-a="l-fechad" aria-label="Fechar">×</button></div>`;
-function partida(m){
+const partida=m=>{const t={k:'meu',m};pilha.length=0;empilha(t);api('board?id='+encodeURIComponent(m.id)).then(b=>{t.b=b;if(pilha.at(-1)===t)pinta()}).catch(()=>{})};
+function meuH({m,b}){
   const dz=(m.deaths||[]).map(x=>m.blue?x:{...x,x:14870-x.x,y:14980-x.y});
-  abre(`<div class="lol pd">${capa_(m)}
+  return`<div class="lol pd">${capa_(m)}
     <div class="tl_">${[m.champ,...(m.allies||[])].map(c=>pic(c,38)).join('')}<span class="mute">contra</span>${(m.foes||[]).map(c=>pic(c,38)).join('')}</div>
     <div class="tl_">${fei(m.spells,34)}<i></i>${sac(m,34)}<button class="bt" data-a="l-resumo" data-v="${esc(m.id)}" style="margin-left:auto">Resumo</button></div>
     <div class="bd"><section>${(m.goldDiff||[]).length>1?`<h2>Ouro contra ${esc(nm(m.opp))}</h2>${ouro(m.goldDiff)}`:'<p class="mute">A Riot não tem a linha do tempo desta partida.</p>'}
       ${m.flags?.length?`<h2>Pontos para rever</h2>${m.flags.map(f=>`<p class="nt_"><b>${esc(D.flags[f]?.Title)}.</b> ${esc(D.flags[f]?.Tip)}</p>`).join('')}`:''}
       ${m.buys?.length?`<h2>Ordem dos itens</h2><div class="odi">${m.buys.map(b=>`<span>${iti(b.item,38)}<small>${ms(b.t)}</small></span>`).join('')}</div>`:''}
       ${m.runes?`<h2>Suas runas</h2>${arvore(m.runes,30)}`:''}${nota('jogo:'+m.id,'Sua anotação','O que você faria diferente?')}</section>
-    <section>${dz.length?`<h2>Onde você morreu</h2>${mapa(dz,'',1)}<div class="mrs">${dz.map(x=>`<div><b>${ms(x.t)}</b>${x.by?pic(x.by,34):'<span class="ic cp" style="--s:34px"></span>'}<span>${x.by?'Para '+esc(nm(x.by))+(x.n>1?` e mais ${x.n-1}`:''):'Para torre, tropas ou monstro'}${(x.why||[]).length?`<small>${x.why.map(w=>PQ[w]).join('. ')}</small>`:''}</span></div>`).join('')}</div>`:m.d?'':'<h2>Mortes</h2><p class="mute">Você não morreu nesta partida.</p>'}</section></div></div>`);
+    <section>${dz.length?`<h2>Onde você morreu</h2>${mapa(dz,'',1)}<div class="mrs">${dz.map(x=>`<div><b>${ms(x.t)}</b>${x.by?pic(x.by,34):'<span class="ic cp" style="--s:34px"></span>'}<span>${x.by?'Para '+esc(nm(x.by))+(x.n>1?` e mais ${x.n-1}`:''):'Para torre, tropas ou monstro'}${(x.why||[]).length?`<small>${x.why.map(w=>PQ[w]).join('. ')}</small>`:''}</span></div>`).join('')}</div>`:m.d?'':'<h2>Mortes</h2><p class="mute">Você não morreu nesta partida.</p>'}</section></div>${b?`<h2>Os dois times</h2>${times(b)}`:''}</div>`;
 }
 async function resumo(id,denovo){
   let j;try{j=await api('summary?id='+encodeURIComponent(id))}catch(e){if(!denovo)throw e;return}
-  const m=j.match,s=j.summary,g=s.goal;
+  const m=j.match,s=j.summary,g=s.goal;pilha.length=0;
   abre(`<div class="lol pd" data-sum="${esc(id)}">${capa_(m,s.lp==null?'':`<div class="big"><b class="${s.lp>=0?'v_':'d_'}">${s.lp>0?'+':s.lp<0?'−':''}${Math.abs(s.lp)}</b><span>PdL</span></div>`)}
     ${s.won?`<p class="cx"><b>Meta cumprida 3 vezes seguidas:</b> ${esc(s.won)}. A próxima está aqui embaixo.</p>`:''}
     <div class="bd"><section><h2>${s.faults.length?'O que rever':'Partida limpa'}</h2>${s.faults.length?s.faults.map(f=>`<div class="nt_"><b>${esc(f.title)}</b>${f.why?`<p>${esc(f.why)}</p>`:''}<p class="mute">${esc(f.tip)}</p></div>`).join(''):'<p class="mute">Nenhum dos erros que o app acompanha apareceu.</p>'}</section>
@@ -292,6 +327,72 @@ async function resumo(id,denovo){
   /* os PdL chegam um pouco depois */
   if(s.lp==null&&!denovo&&Date.now()-m.when<72e5&&FILA[m.queue])setTimeout(()=>{if($('#dlg').open&&$('#dlg [data-sum]')?.dataset.sum===id)tenta(()=>resumo(id,true))},45000);
 }
+
+/* ---------- historico de um jogador e placar ---------- */
+/* telas uma por cima da outra no mesmo dialogo: partida, jogador, placar, outro jogador */
+const pilha=[],MODO={0:'Personalizada',400:'Normal',420:'Solo/duo',430:'Normal',440:'Flex',450:'ARAM',480:'Rápida',490:'Rápida',700:'Clash',720:'ARAM Clash',900:'URF',1020:'Um por Todos',1300:'Nexus Blitz',1400:'Livro de Feitiços',1700:'Arena',1710:'Arena',1900:'URF',2300:'Brawl',2400:'ARAM: Desordem'};
+let pT=0;
+function pinta(nova){
+  const t=pilha.at(-1);if(!t)return;
+  const h=(pilha.length>1?'<div class="volta"><button class="bt" data-a="l-volta">Voltar</button></div>':'')+({meu:meuH,jog:jogH,placar:placarH})[t.k](t),dl=$('#dlg .dl');
+  if(nova||!$('#dlg').open||!dl){abre(h);return}
+  const x=document.createElement('template');x.innerHTML=h;casa(dl,x.content);
+}
+const logo=()=>{if(!pT)pT=setTimeout(()=>{pT=0;pinta()},120)};
+function empilha(t){const a=pilha.at(-1);if(a)a.y=$('#dlg').scrollTop;pilha.push(t);pinta(true)}
+function volta(){pilha.pop();pinta(true);$('#dlg').scrollTop=pilha.at(-1)?.y||0}
+$('#dlg').addEventListener('close',()=>{pilha.length=0});
+
+function abreJog(id,name,champ){
+  const t={k:'jog',id,name:name||'',champ,ranked:true,so:false,ids:[],rows:{},more:false,start:0,lg:null,err:'',carga:true};
+  if(!$('#dlg').open)pilha.length=0;
+  empilha(t);return maisJog(t);
+}
+const reJog=(t,x)=>{Object.assign(t,x,{ids:[],start:0,more:false,err:''});return maisJog(t)};
+async function maisJog(t){
+  t.carga=true;pinta();const v=t.v=(t.v||0)+1;
+  try{
+    const r=await api(`player?id=${encodeURIComponent(t.id)}&champ=${t.champ||''}&ranked=${t.ranked?1:0}&start=${t.start}`);
+    if(t.v!==v)return;
+    if(r.leagues){t.lg=r.leagues;t.mas=r.mastery}
+    t.ids.push(...r.ids);t.start+=r.ids.length;t.more=r.more;
+  }catch(e){if(t.v===v){t.err=String(e);t.carga=false;pinta()}return}
+  return enche(t,v);
+}
+/* uma partida por vez, tres ao mesmo tempo; para se a pessoa fechar */
+async function enche(t,v=t.v){
+  t.carga=true;pinta();const f=t.ids.filter(i=>!t.rows[i]);
+  await Promise.all([0,1,2].map(async()=>{while(f.length&&pilha.includes(t)&&t.v===v&&!t.err){
+    const id=f.shift();try{const r=await api(`pgame?id=${encodeURIComponent(id)}&who=${encodeURIComponent(t.id)}`);t.rows[id]=r;if(r.name)t.name=r.name}catch(e){t.err=String(e)}logo()}}));
+  if(t.v===v){t.carga=false;pinta()}
+}
+const linhaH=(r,w)=>`<div class="pt_ hs"><button data-a="l-placar" data-v="${esc(r.id)}" data-w="${esc(w)}" aria-label="Abrir ${esc(nm(r.champ))}${r.opp?' contra '+esc(nm(r.opp)):''}"></button><span class="du">${pic(r.champ,50)}${r.opp?pic(r.opp,24,'adv'):''}</span><div><b>${esc(nm(r.champ))}</b><span class="mute">${r.opp?'contra '+esc(nm(r.opp)):MODO[r.queue]||'Outro modo'}</span></div><div><div class="k">${r.k} / ${r.d} / ${r.a}</div>${r.remake?'<span class="mute">Refeita</span>':`<span class="${r.win?'v_':'d_'}">${r.win?'Vitória':'Derrota'}</span>`}</div><div class="bg_"><span>${fei(r.spells,24)}</span><span>${sac(r,28)}</span></div><span class="mute">${int(r.cs)} de farm<br>${Math.round(r.dur/60)} min</span><span class="mute">${ha(r.when)}<br>${MODO[r.queue]||'Outro modo'}</span></div>`;
+function jogH(t){
+  const todas=t.ids.map(i=>t.rows[i]).filter(r=>r&&!r.skip),v=todas.filter(r=>!t.so||r.champ===t.champ),ok=v.filter(r=>!r.remake),w=ok.filter(r=>r.win).length,falta=t.ids.filter(i=>!t.rows[i]).length;
+  const l=(t.lg||[]).find(x=>x.queue==='RANKED_SOLO_5x5'),fx=(t.lg||[]).find(x=>x.queue==='RANKED_FLEX_SR'),[n,tag]=(t.name||'Jogador').split('#'),som=ok.reduce((a,r)=>[a[0]+r.k,a[1]+r.d,a[2]+r.a],[0,0,0]);
+  let sq=0;for(const r of ok){if(r.win!==ok[0].win)break;sq++}
+  const cs={},rs={};for(const r of ok){const c=cs[r.champ]??={n:0,w:0,k:0,d:0,a:0};c.n++;c.w+=r.win;c.k+=r.k;c.d+=r.d;c.a+=r.a;if(r.role)rs[r.role]=(rs[r.role]||0)+1}
+  const kda=(k,d,a)=>d?num((k+a)/d):'Perfeito',el=x=>`${ELO[x.tier]||x.tier}${ALTO.includes(x.tier)?'':' '+x.rank}, ${x.lp} PdL`;
+  return`<div class="lol pd"><div class="hero dlgh">${t.champ?`<i class="arte" style="${art(t.champ,1)}"></i>`:''}<div><h2>${esc(n)}${tag?`<small>#${esc(tag)}</small>`:''}</h2><p>${l?`${elo(l.tier,26)} ${el(l)}, ${pc(l.w,l.w+l.l)} em ${pl(l.w+l.l,'partida','partidas')}`:t.lg?'Sem elo na solo/duo':'Buscando o elo'}${fx?`<br>Flex: ${el(fx)}`:''}${t.mas&&t.champ?`<br>${kk(t.mas)} de maestria com ${esc(nm(t.champ))}`:''}</p></div><button class="fechar" data-a="l-fechad" aria-label="Fechar">×</button></div>
+    <div class="topo fl_"><div class="chips"><button data-a="l-hrank" aria-pressed="${t.ranked}">Só ranqueadas</button>${t.champ?`<button data-a="l-hso" aria-pressed="${t.so}">Só de ${esc(nm(t.champ))}</button>`:''}</div>${t.carga&&!t.err?`<span class="mute" role="status">${t.ids.length?falta===1?'Falta 1 partida':`Faltam ${falta} partidas`:'Buscando as partidas'}</span>`:''}</div>
+    ${ok.length?`<div class="rj"><div><small>${t.so?`Com ${esc(nm(t.champ))}`:`Últimas ${ok.length}`}</small>${forma(ok)}<span>${pl(w,'vitória','vitórias')} em ${ok.length}, ${pc(w,ok.length)}</span></div><div><small>KDA médio</small><b>${kda(...som)}</b><span>${som.map(x=>num(x/ok.length)).join(' / ')}</span></div><div><small>Sequência</small><b class="${ok[0].win?'v_':'d_'}">${sq}</b><span>${ok[0].win?sq===1?'vitória':'vitórias seguidas':sq===1?'derrota':'derrotas seguidas'}</span></div>${Object.keys(rs).length?`<div><small>Rotas</small><span class="rts_">${Object.entries(rs).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([r,x])=>`<span title="${RT[r]}">${rot(r,24)}${Math.round(100*x/ok.length)}%</span>`).join('')}</span></div>`:''}</div>
+    ${t.so?'':`<div class="cj_">${Object.entries(cs).sort((a,b)=>b[1].n-a[1].n||b[1].w-a[1].w).slice(0,6).map(([c,x])=>`<div>${pic(c,38)}<span><b>${esc(nm(c))}</b><small>${pc(x.w,x.n)} em ${pl(x.n,'jogo','jogos')}</small><small>${kda(x.k,x.d,x.a)} de KDA</small></span></div>`).join('')}</div>`}`:''}
+    <div class="pts_">${v.map(r=>linhaH(r,t.id)).join('')}</div>
+    ${t.err?`<p class="cx">${esc(t.err)} <button class="lk" data-a="l-hde">Tentar de novo</button></p>`:!t.carga&&!v.length?`<p class="mute">${t.so?`Nenhuma partida de ${esc(nm(t.champ))} entre as ${todas.length} carregadas.`:'Nenhuma partida para mostrar.'}</p>`:''}
+    ${t.more&&!t.carga&&!t.err?'<p style="margin-top:18px"><button class="bt" data-a="l-hmais">Mostrar mais</button></p>':''}</div>`;
+}
+async function abrePlacar(id,quem){
+  const t={k:'placar',id,quem,b:null,err:''};if(!$('#dlg').open)pilha.length=0;empilha(t);
+  try{t.b=await api('board?id='+encodeURIComponent(id))}catch(e){t.err=String(e)}if(pilha.at(-1)===t)pinta();
+}
+function times(b,quem){
+  const mx=Math.max(1,...b.teams.flatMap(t=>t.players.map(p=>p.dmg))),o='TJMBS';
+  return b.teams.map(t=>`<div class="tm"><h3><span class="${t.win?'v_':'d_'}">${t.win?'Vitória':'Derrota'}</span> ${t.id===100?'Time azul':t.id===200?'Time vermelho':''}<small>${pl(t.k,'abate','abates')}, ${kk(t.gold)} de ouro</small></h3>${[...t.players].sort((x,y)=>o.indexOf(x.role)-o.indexOf(y.role)).map(p=>{const [a]=p.runes?parR(p.runes):[],ab=b.open&&p.id;return`<div class="tp ${p.me||p.id===quem?'eu':''}"${ab?` role="button" tabindex="0" data-a="l-jog" data-id="${esc(p.id)}" data-n="${esc(p.name)}" data-v="${p.champ}" aria-label="Ver o histórico de ${esc(p.name.split('#')[0]||nm(p.champ))}"`:''}>${pic(p.champ,40)}<span class="fs">${fei(p.spells,18)}${a?run(a,20):''}</span><div><b>${esc(p.name.split('#')[0]||nm(p.champ))}</b><small>${p.me?'Você, ':''}${esc(nm(p.champ))}</small></div><b class="k">${p.k} / ${p.d} / ${p.a}</b><span class="mute">${int(p.cs)}<small>farm</small></span><span class="dn"><i style="--v:${100*p.dmg/mx}%"></i><small>${kk(p.dmg)} de dano</small></span><span class="mute">${kk(p.gold)}<small>ouro</small></span><span class="its">${sac(p,26)}</span></div>`}).join('')}</div>`).join('');
+}
+function placarH(t){
+  const b=t.b;return`<div class="lol pd plc"><div class="topo"><div><h2 style="margin:0">${b?`${MODO[b.queue]||'Partida'}, ${ms(b.dur)}`:'Partida'}</h2><p class="mute">${b?`${ha(b.when)}${b.open?'. Clique em um jogador para ver o histórico dele.':''}`:t.err?esc(t.err):'Abrindo a partida.'}</p></div><button class="fechar" data-a="l-fechad" aria-label="Fechar">×</button></div>${b?times(b,t.quem):''}</div>`;
+}
+document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t.matches?.('.lol [role=button][data-a]')){e.preventDefault();t.click()}});
 
 /* ---------- conta e ajustes ---------- */
 const ESTI={'':'Qualquer coisa',h:'Hypercarry',p:'Proteger o time',e:'Iniciar luta',t:'Tanque',d:'Mergulhar e matar rápido',k:'Dano de longe',s:'Pressionar a lateral'};
@@ -307,11 +408,12 @@ async function cfg(){
   ${op('noLive','Reconhecer a partida','Lê uma vez os campeões, rotas, feitiços e nicks que a tela de carregamento já mostra.',!S.noLive)}
   ${op('client','Ler o cliente do LoL',`Preenche o draft sozinho e descobre qual conta está logada. A Riot não dá suporte oficial a essa leitura, então pode parar em qualquer atualização.${S.client?S.clientSt==='on'?' Cliente encontrado agora.':' O cliente não está aberto agora.':''}`,S.client)}
   ${op('noNotify','Mostrar avisos','Quando a partida for reconhecida e quando o resumo ficar pronto.',!S.noNotify)}
+  ${op('noPros','Buscar as partidas dos pros','Lê uma página do lolvvv por campeão que você abre, no máximo uma vez por dia. Os dados de cada partida vêm da Riot.',!S.noPros)}
   <h2>Partidas do seu elo</h2><p class="mute">${int(S.eloGames)} partidas ranqueadas guardadas dos dois últimos patches. É delas que saem as runas, as builds e o draft. A coleta para enquanto você joga.</p>
   ${op('collect','Coletar partidas','Anda sozinha com o Tsuzuku aberto ou na bandeja, dentro do limite da sua chave.',S.collect)}
   <div class="els">${Object.keys(ELO).slice(0,7).map(k=>`<label><input type="checkbox" data-lo="elo" value="${k}" ${S.tiers.includes(k)?'checked':''}>${elo(k,26)}${ELO[k]}</label>`).join('')}</div>
   <h2>Seu estilo por rota</h2><p class="mute" style="margin-bottom:12px">Só ajuda a ordenar as opções do draft.</p><div class="ests">${RO.map(r=>`<label>${rot(r,22)}<span>${RT[r]}</span><select data-lo="estilo" data-k="${r}">${Object.entries(ESTI).map(([k,t])=>`<option value="${k}" ${(st[r]||'')===k?'selected':''}>${t}</option>`).join('')}<optgroup label="Um campeão principal">${D.champs.map(c=>`<option value="champ:${c.key}" ${st[r]==='champ:'+c.key?'selected':''}>${esc(c.name)}</option>`).join('')}</optgroup></select></label>`).join('')}</div>
-  <h2>O que pesa no draft</h2>${M.testN?`<p class="mute">${M.learned?`Aprendido com ${int(M.games)} partidas e testado em ${int(M.testN)} que ficaram de fora: olhando só o draft, acertou o vencedor em ${p1(M.acc)}. Na sorte seria 50%.`:`Testado em ${int(M.testN)} partidas e a composição ainda não ajudou a prever o vencedor, então ela não está pontuando.`}</p><table>${M.factors.map((f,i)=>`<tr><td>${esc(f.label)}</td><td class="n">${!f.used?`<span class="mute">${i<3&&!M.learned?'Provisório':'Não pesa'}</span>`:i<3?'Varia':`<span class="${f.effect>0?'v_':'d_'}">${f.effect>0?'+':'−'}${num(Math.abs(f.effect))} pontos</span>`}${f.used?cf(f.conf):''}</td></tr>`).join('')}</table>`:`<p class="mute">Com 1.500 partidas do elo, o app mede quanto cada fator pesa e testa o próprio acerto (${int(M.games||S.eloGames)} até agora).</p>`}
+  <h2>O que pesa no draft</h2>${M.testN?`<p class="mute">${M.learned?`Testado em ${int(M.testN)} partidas do seu elo, sempre fora do aprendizado: olhando só o draft, acerta o vencedor em ${p1(M.acc)}, e varia de ${p1(M.accLo)} a ${p1(M.accHi)} conforme as partidas do teste. Na sorte seria 50%: o jogo decide quase tudo.`:`Testado em ${int(M.testN)} partidas e o draft ainda não ajudou a prever o vencedor, então a composição não está pontuando.`}${M.oldN?` Inclui ${int(M.oldN)} partidas de patches anteriores, que melhoraram o acerto.`:''}</p><table class="ps">${M.factors.map((f,i)=>{const x=v=>(v>0?'+':v<0?'−':'')+num(Math.abs(v));return`<tr><td>${esc(f.label)}</td><td class="n">${f.state==='pesa'?i<3?'<b>Pesa</b><small>varia por campeão</small>':`<b class="${f.effect>0?'v_':'d_'}">Pesa ${x(f.effect)} pontos</b><small>entre ${x(f.lo)} e ${x(f.hi)}</small>`:f.state==='pouco'?`<b>Quase não muda</b><small>no máximo ${num(Math.max(Math.abs(f.lo),Math.abs(f.hi)))} pontos</small>`:i<3?'<b>Em dúvida</b><small>precisa de mais partidas</small>':f.share<.05?`<b>Poucos casos</b><small>aparece em ${num(f.share*100)}% das partidas</small>`:`<b>Em dúvida</b><small>entre ${x(f.lo)} e ${x(f.hi)} pontos</small>`}</td></tr>`}).join('')}</table>`:`<p class="mute">Com 1.500 partidas do elo, o app mede quanto cada fator pesa e testa o próprio acerto (${int(M.games||S.eloGames)} até agora).</p>`}
   <h2>Regras da Riot</h2><p class="mute">Esta aba só lê: não escolhe, não bane, não aceita fila e não troca runas por você. Não mexe no jogo nem olha a memória dele, não tem nada por cima da tela e não acompanha tempos, ouro ou posições durante a partida. Quem joga com o nome oculto continua oculto. Os ícones vêm da Riot; os de rota e de elo, do CommunityDragon. Dados do patch ${esc(S.version)}. O Tsuzuku não é um produto da Riot Games nem tem o apoio dela.</p></div>`;
 }
 
@@ -365,7 +467,9 @@ Object.assign(A,{
   'l-sou':D_(i=>{poeRota(linhas.rowRoles[i]);linhas.me=+i}),
   'l-build':b=>{B={champ:b.dataset.v,role:b.dataset.r||F.role};if(tb==='live'&&lv?.live)F.foes=Object.fromEntries(lv.live.players.filter(p=>!p.ally).map(p=>[p.role,p.champ]));return quero('build')},
   'l-print':async()=>{try{for(const i of await navigator.clipboard.read()){const t=i.types.find(t=>t.startsWith('image/'));if(t)return lePrint(await i.getType(t))}}catch{throw'Aperte Ctrl+V para colar o print aqui.'}throw'Não há print copiado. Na janela do LoL, aperte Alt+PrtSc e volte aqui.'},
-  'l-brota':D_(r=>{B.role=r}),'l-champ':D_(k=>{B.champ=k;bq='';const p=C[k].pos;if(p&&!p.includes(B.role))B.role=p[0]}),'l-src':D_(v=>{src=v;pgR=-1}),'l-pg':D_(v=>{pgR=+v}),
+  'l-brota':D_(r=>{B.role=r}),'l-champ':D_(k=>{B.champ=k;bq='';const p=C[k].pos;if(p&&!p.includes(B.role))B.role=p[0]}),'l-src':D_(v=>{src=v;pgR=0}),'l-pg':D_(v=>{pgR=+v}),'l-lolvvv':()=>call('open_url',{url:`https://www.lolvvv.com/champion/${C[B.champ].alias}/probuilds`}),
+  'l-jog':b=>abreJog(b.dataset.id,b.dataset.n,b.dataset.v),'l-placar':b=>abrePlacar(b.dataset.v,b.dataset.w),'l-volta':volta,
+  'l-hmais':()=>{const t=pilha.at(-1);return maisJog(t)},'l-hrank':()=>{const t=pilha.at(-1);return reJog(t,{ranked:!t.ranked})},'l-hso':()=>{const t=pilha.at(-1);t.so=!t.so;pinta()},'l-hde':()=>{const t=pilha.at(-1);t.err='';return enche(t)},
   'l-copia':()=>copia(JSON.stringify(conjunto()),'Conjunto copiado.'),
   'l-sub':D_(v=>{sub=v}),'l-quente':D_(v=>{quente=quente===v?'':v}),'l-mais':D_(()=>{most+=40}),
   'l-meta':async()=>{S.goal=(await api('goal',{next:true})).goal;await render();aviso('Meta trocada.')},

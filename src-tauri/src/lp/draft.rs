@@ -3,7 +3,9 @@
 use crate::lp::agg::{uniq, Agg, Count, ROLES, WL};
 use crate::lp::buys::{top, Order, OrderRes, Ranked};
 use crate::lp::model::*;
+use crate::lp::pros::ProGame;
 use crate::lp::report::Report;
+use crate::lp::runes::{pick, Pick};
 use crate::lp::statics::{supp_item, Champ, Static};
 use crate::lp::stats::{conf_level, margin};
 use crate::lp::util::nz;
@@ -151,13 +153,12 @@ pub fn suggest(st: &Static, ag: &Agg, rs: &[&Report], sty: &ByRole, md: &Model, 
         if let Some(opp) = opp {
             let mu = ag.matchup(role, k, &opp.key);
             if mu.n >= 8 {
-                // só afirma vantagem quando ela passa da oscilação normal dessa amostra
-                let p = mu.rate();
+                // o número já vem ajustado pela quantidade de jogos
+                let p = ag.matchup_adj(role, k, &opp.key).0;
                 let exp = base_logit(base) - base_logit(ag.champ(role, &opp.key));
-                let z = (p - 0.5) / (0.25 / mu.n as f64).sqrt();
-                let word = if z >= 1.28 {
+                let word = if p >= 0.515 {
                     "Leva vantagem"
-                } else if z <= -1.28 {
+                } else if p <= 0.485 {
                     "Sofre"
                 } else {
                     "Equilibrado"
@@ -265,7 +266,7 @@ pub fn suggest(st: &Static, ag: &Agg, rs: &[&Report], sty: &ByRole, md: &Model, 
                 let d = shrink(mu, 0.5, 40.0) - 0.5;
                 pts += d * 100.0;
                 if d > 0.004 {
-                    tx.push(format!("vence {} em {} de {}", st.name(plan), pct(mu.rate()), games(mu.n)));
+                    tx.push(format!("vence {} em {}, com {}", st.name(plan), pct(ag.matchup_adj(role, k, plan).0), games(mu.n)));
                 }
             }
         }
@@ -335,6 +336,23 @@ struct BuildSide {
     supp: Vec<BuildItem>,
     spells: Vec<Ranked>,
 }
+/// Pro é uma partida de um pro com o campeão.
+#[derive(Serialize)]
+struct Pro {
+    name: String,
+    id: String,
+    opp: String,
+    win: bool,
+    k: i64,
+    d: i64,
+    a: i64,
+    when: i64,
+    runes: String,
+    spells: String,
+    skills: String,
+    items: Vec<i64>,
+    buys: Vec<i64>,
+}
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BuildRes {
@@ -345,6 +363,13 @@ pub struct BuildRes {
     notes: Vec<String>,
     buy: OrderRes,    // ordem de compra no elo
     my_buy: OrderRes, // a sua
+    pros: BuildSide,
+    pro_buy: OrderRes,
+    who: Vec<Pro>,
+    /// a página de runas indicada em cada aba
+    pick: Pick,
+    my_pick: Pick,
+    pro_pick: Pick,
 }
 
 fn side(st: &Static, w: WL, runes: &Count<String>, spells: &Count<String>, items: &Count<i64>) -> BuildSide {
@@ -369,13 +394,21 @@ fn side(st: &Static, w: WL, runes: &Count<String>, spells: &Count<String>, items
     o
 }
 
-pub fn build(st: &Static, ag: &Agg, rs: &[&Report], champ: &str, role: &str, foes: &ByRole) -> BuildRes {
-    let elo = side(st, ag.champ(role, champ), &ag.merged(role, champ, |c| &c.runes), &ag.merged(role, champ, |c| &c.spells), &ag.merged(role, champ, |c| &c.items));
-    let (mut ru, mut sp, mut it) = (Count::new(), Count::new(), Count::new());
-    let (mut starts, mut orders): (Count<Vec<i64>>, Count<Vec<i64>>) = Default::default();
-    let mut w = WL::default();
-    let mut mo = Order::default();
-    for r in rs.iter().filter(|r| r.champ == champ && r.role == role) {
+/// Mine junta as escolhas de uma lista de partidas: as suas ou as dos pros.
+#[derive(Default)]
+struct Mine {
+    w: WL,
+    runes: Count<String>,
+    spells: Count<String>,
+    items: Count<i64>,
+    starts: Count<Vec<i64>>,
+    orders: Count<Vec<i64>>,
+    order: Order,
+}
+fn gather<'a>(st: &Static, rs: impl Iterator<Item = &'a Report>) -> Mine {
+    let mut o = Mine::default();
+    let (ru, sp, it, starts, orders, w, mo) = (&mut o.runes, &mut o.spells, &mut o.items, &mut o.starts, &mut o.orders, &mut o.w, &mut o.order);
+    for r in rs {
         w.add(r.win);
         if !r.runes.is_empty() {
             ru.entry(r.runes.clone()).or_default().add(r.win);
@@ -398,16 +431,41 @@ pub fn build(st: &Static, ag: &Agg, rs: &[&Report], champ: &str, role: &str, foe
             mo.add(&r.start, &r.buys, &r.skills, &[], r.win, st);
         }
     }
+    o
+}
+
+pub fn build(st: &Static, ag: &Agg, rs: &[&Report], pros: &[ProGame], champ: &str, role: &str, foes: &ByRole) -> BuildRes {
+    let elo_runes = ag.merged(role, champ, |c| &c.runes);
+    let elo = side(st, ag.champ(role, champ), &elo_runes, &ag.merged(role, champ, |c| &c.spells), &ag.merged(role, champ, |c| &c.items));
+    let me = gather(st, rs.iter().copied().filter(|r| r.champ == champ && r.role == role));
+    let pg: Vec<&ProGame> = pros.iter().filter(|g| g.r.role == role).collect();
+    let pr = gather(st, pg.iter().map(|g| &g.r));
+    let none = Count::new();
     let best = |m: &Count<Vec<i64>>| m.iter().rev().max_by_key(|(_, v)| v.n).map(|(k, _)| k.clone()).unwrap_or_default();
     let fo = vals(foes, st);
     BuildRes {
         elo,
-        mine: side(st, w, &ru, &sp, &it),
-        start: best(&starts),
-        order: best(&orders),
+        mine: side(st, me.w, &me.runes, &me.spells, &me.items),
+        start: best(&me.starts),
+        order: best(&me.orders),
         notes: foe_notes(&fo),
         buy: Order::merge(ag, role, champ).result(st, get(foes, role), &fo),
-        my_buy: mo.result(st, "", &[]),
+        my_buy: me.order.result(st, "", &[]),
+        pros: side(st, pr.w, &pr.runes, &pr.spells, &pr.items),
+        pro_buy: pr.order.result(st, "", &[]),
+        pick: pick(&elo_runes, &pr.runes),
+        my_pick: pick(&me.runes, &none),
+        pro_pick: pick(&pr.runes, &none),
+        who: pg
+            .iter()
+            .take(30)
+            .map(|g| {
+                let r = &g.r;
+                let mut done: Vec<i64> = r.buys.iter().map(|b| b.item).filter(|i| st.items.get(i).is_some_and(|x| x.done || x.boots)).collect();
+                done.dedup();
+                Pro { name: g.name.clone(), id: r.id.clone(), opp: r.opp.clone(), win: r.win, k: r.k, d: r.d, a: r.a, when: r.when, runes: r.runes.clone(), spells: r.spells.clone(), skills: r.skills.clone(), items: r.items.clone(), buys: uniq(&done) }
+            })
+            .collect(),
     }
 }
 

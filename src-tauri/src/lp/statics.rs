@@ -357,6 +357,19 @@ pub mod tests {
         }
         s
     }
+    /// Com os numeros de verdade, do champion.json.
+    pub fn real(j: &[u8]) -> Static {
+        let v: serde_json::Value = serde_json::from_slice(j).unwrap();
+        let mut s = st0();
+        for (k, c) in v["data"].as_object().unwrap() {
+            let (k, id) = (k.to_lowercase(), c["key"].as_str().unwrap().parse().unwrap());
+            if let Some(x) = s.champs.get_mut(&k) {
+                x.id = id;
+                s.by_id.insert(id, k);
+            }
+        }
+        s
+    }
     pub fn numbered() -> Static {
         let mut s = st0();
         let keys: Vec<String> = s.list().iter().map(|c| c.key.clone()).collect();

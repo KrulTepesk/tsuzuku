@@ -92,6 +92,8 @@ pub struct Agg {
     pub seen: BTreeMap<String, i64>,
     #[serde(rename = "Tier")]
     pub tier: String,
+    #[serde(rename = "Old")]
+    pub old: BTreeMap<String, Vec<Draft>>, // dos patches que saíram, só o draft e o resultado
 }
 
 pub const ROLES: [&str; 5] = ["T", "J", "M", "B", "S"];
@@ -219,11 +221,18 @@ impl Agg {
         }
     }
 
-    /// prune guarda os 2 patches mais novos e esquece ids com mais de 40 dias.
+    /// prune guarda os 2 patches mais novos e esquece ids com mais de 40 dias. Dos 2 anteriores
+    /// fica o draft, que ajuda a medir a força dos campeões.
     pub fn prune(&mut self) {
         while self.patches.len() > 2 {
             let low = self.patches.keys().min_by_key(|p| patch_num(p)).cloned().unwrap_or_default();
-            self.patches.remove(&low);
+            if let Some(p) = self.patches.remove(&low).filter(|p| p.drafts.len() >= 500) {
+                self.old.insert(low, p.drafts);
+            }
+        }
+        while self.old.len() > 2 {
+            let low = self.old.keys().min_by_key(|p| patch_num(p)).cloned().unwrap_or_default();
+            self.old.remove(&low);
         }
         let old = now_s() - 40 * 24 * 3600;
         self.seen.retain(|_, t| *t >= old);
@@ -246,6 +255,21 @@ impl Agg {
     pub fn matchup(&self, role: &str, c: &str, o: &str) -> WL {
         let k = format!("{role}|{c}|{o}");
         self.wl(|p| p.mu.get(&k))
+    }
+    /// matchup_adj é a chance de `c` contra `o`, puxada para o esperado quando há poucos jogos:
+    /// 11 vitórias em 16 não são 69%. O freio vem do quanto os confrontos variam de verdade.
+    pub fn matchup_adj(&self, role: &str, c: &str, o: &str) -> (f64, i64) {
+        let f = |x: &str| {
+            let w = self.champ(role, x);
+            let p = (w.w as f64 + 300.0) / (w.n as f64 + 600.0);
+            (p / (1.0 - p)).ln()
+        };
+        let e = 1.0 / (1.0 + (f(o) - f(c)).exp());
+        let w = self.matchup(role, c, o);
+        ((w.w as f64 + e * 1000.0) / (w.n as f64 + 1000.0), w.n)
+    }
+    pub fn old_drafts(&self) -> Vec<Draft> {
+        self.old.values().flatten().cloned().collect()
     }
     pub fn duo(&self, adc: &str, sup: &str) -> WL {
         let k = format!("{adc}|{sup}");

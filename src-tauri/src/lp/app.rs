@@ -40,6 +40,7 @@ pub struct Config {
     pub no_notify: bool,
     pub no_live: bool, // não reconhecer a partida pela API local do jogo
     pub client: bool,  // ler a seleção de campeões do cliente
+    pub no_pros: bool, // não buscar as partidas dos pros
     #[serde(deserialize_with = "nz")]
     pub ui: BTreeMap<String, String>, // rota escolhida e outras lembranças da janela
 }
@@ -60,6 +61,7 @@ impl Default for Config {
             no_notify: false,
             no_live: false,
             client: false,
+            no_pros: false,
             ui: BTreeMap::new(),
         }
     }
@@ -94,6 +96,7 @@ pub struct State {
     fitted: usize,           // partidas usadas no último ajuste
     pub viewed: Vec<String>, // últimos campeões abertos em Runas e build
     pub ctx: Option<Arc<Ctx>>,
+    pub riot: Option<Arc<Riot>>,
     pub lps: Vec<Lp>,
     mdir: PathBuf,                // pasta das suas partidas
     pub ended: i64,               // quando a última partida acabou
@@ -112,6 +115,9 @@ pub struct App {
     pub dir: PathBuf,
     pub hold: AtomicI64, // até quando a coleta de fundo espera
     recheck: Duration,
+    pub games: Mutex<crate::lp::people::Games>, // partidas abertas em históricos
+    pub others: Mutex<BTreeMap<String, Arc<Riot>>>, // conexões com outras regiões
+    pub pros: Mutex<crate::lp::pros::Pros>,
 }
 
 const WANT: usize = 100;
@@ -174,6 +180,9 @@ impl App {
             dir: dir.into(),
             hold: AtomicI64::new(0),
             recheck: secs(45),
+            games: Mutex::default(),
+            others: Mutex::default(),
+            pros: Mutex::default(),
         };
         a.load_agg(&mut a.lock());
         Arc::new(a)
@@ -253,9 +262,9 @@ impl App {
             if n < MIN_DRAFTS || s.fitted > 0 && n < s.fitted + (s.fitted / 10).max(300) {
                 return;
             }
-            (n, st, s.ag.tier.clone(), s.ag.drafts())
+            (n, st, s.ag.tier.clone(), (s.ag.drafts(), s.ag.old_drafts()))
         };
-        let m = train(ds, &st);
+        let m = train(ds.0, ds.1, &st);
         let mut s = self.lock();
         if s.ag.tier == tier {
             (s.model, s.fitted) = (m, n);
@@ -312,6 +321,7 @@ impl App {
         if let Some(c) = s.ctx.take() {
             c.cancel();
         }
+        s.riot = None;
         (s.key_bad, s.err, s.me, s.leagues) = (false, String::new(), Account::default(), vec![]);
         s.reports.clear();
         s.skip.clear();
@@ -327,6 +337,7 @@ impl App {
         let ctx = Arc::new(Ctx::default());
         s.ctx = Some(ctx.clone());
         let r = Arc::new(Riot::new(&s.key, &s.cfg.platform));
+        s.riot = Some(r.clone());
         if s.cfg.collect {
             let (a, c, r) = (self.clone(), ctx.clone(), r.clone());
             std::thread::spawn(move || a.run_elo(&c, &r));

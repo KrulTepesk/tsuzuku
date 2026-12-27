@@ -12,7 +12,6 @@ use crate::lp::stats::{conf_level, margin};
 use crate::lp::util::*;
 use serde::Serialize;
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 
@@ -41,7 +40,8 @@ pub struct LivePlayer {
     pub mastery: i64,
     pub recent: Vec<Recent>,
     pub loaded: bool,
-    #[serde(skip)]
+    /// Vazio quando o jogador está oculto: aí ele não abre.
+    #[serde(rename = "id")]
     pub puuid: String,
     #[serde(skip)]
     pub team: i64,
@@ -320,6 +320,8 @@ fn fetch_all(a: &App, ctx: &Ctx, r: &Riot, serial: u64, flex: bool, mut order: V
                 }
                 continue;
             }
+            let id = p.puuid.clone();
+            set(*i, &|p| p.puuid = id.clone());
         }
         if let Ok(lg) = r.leagues(ctx, &p.puuid) {
             let q = |n: &str| lg.iter().find(|e| e.queue == n);
@@ -332,7 +334,6 @@ fn fetch_all(a: &App, ctx: &Ctx, r: &Riot, serial: u64, flex: bool, mut order: V
             return;
         }
     }
-    let mut seen: BTreeMap<String, Match> = BTreeMap::new();
     for (i, p) in &order {
         if p.me {
             let v = my_recent(&a.lock());
@@ -343,11 +344,8 @@ fn fetch_all(a: &App, ctx: &Ctx, r: &Riot, serial: u64, flex: bool, mut order: V
             continue;
         }
         for id in r.ids(ctx, false, &p.puuid, "queue=420&start=0&count=5").unwrap_or_default() {
-            if !seen.contains_key(&id) {
-                let Ok(m) = r.game(ctx, false, &id) else { continue };
-                seen.insert(id.clone(), m);
-            }
-            if let Some(q) = seen[&id].info.p.iter().find(|q| q.puuid == p.puuid && !q.remake) {
+            let Ok(m) = crate::lp::people::game(a, &id) else { continue };
+            if let Some(q) = m.info.p.iter().find(|q| q.puuid == p.puuid && !q.remake) {
                 let x = Recent { champ: q.champ.to_lowercase(), win: q.win, k: q.k, d: q.d, a: q.a };
                 set(*i, &|p| p.recent.push(x.clone()));
             }
@@ -370,8 +368,8 @@ pub fn view(s: &State) -> Value {
     let mut lanes = Vec::new();
     for r in ROLES {
         if let (Some(x), Some(y)) = (at(true, r), at(false, r)) {
-            let w = s.ag.matchup(r, &x.champ, &y.champ);
-            lanes.push(if w.n > 0 { json!({"role": r, "wr": w.rate(), "n": w.n, "margin": margin(w), "conf": conf_level(w)}) } else { json!({"role": r, "wr": 0, "n": 0, "margin": 0, "conf": 0}) });
+            let (wr, n) = s.ag.matchup_adj(r, &x.champ, &y.champ);
+            lanes.push(json!({"role": r, "wr": wr, "n": n}));
         }
     }
     let mut tips = Vec::new();
@@ -389,7 +387,7 @@ pub fn view(s: &State) -> Value {
             } else {
                 format!("{mn} contra {on} está equilibrado no seu elo")
             };
-            tip(format!("{t}: {} de vitória em {}, com margem de {}.", pct(p), games(w.n), pct(m)), conf_level(w));
+            tip(format!("{t}: {} de vitória, já ajustado para {}.", pct(s.ag.matchup_adj(&me.role, &me.champ, op).0), games(w.n)), conf_level(w));
         }
         let w = personal(&rs, &me.role, &me.champ, "");
         if w.n >= 3 {

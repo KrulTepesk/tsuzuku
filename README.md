@@ -22,6 +22,6 @@ Os dados ficam em `%LOCALAPPDATA%\com.krul.thegaming` (até a 0.4.1 o app se cha
 
 ## League of Legends
 
-A aba LoL usa a API oficial da Riot, com a chave de quem usa, e só lê as APIs locais do jogo. Ícones: Data Dragon, da Riot, e CommunityDragon. Leitura de print: Tesseract.js (Apache 2.0), em `ui/ocr`.
+A aba LoL usa a API oficial da Riot, com a chave de quem usa, e só lê as APIs locais do jogo. As partidas dos pros vêm da lista pública do [lolvvv](https://www.lolvvv.com) (uma página por campeão aberto, no máximo uma vez por dia); os dados de cada partida, da Riot. Ícones: Data Dragon, da Riot, e CommunityDragon. Leitura de print: Tesseract.js (Apache 2.0), em `ui/ocr`.
 
 Tsuzuku não é endossado pela Riot Games e não reflete as visões ou opiniões da Riot Games nem de ninguém oficialmente envolvido na produção ou gestão de suas propriedades. Riot Games e todas as propriedades associadas são marcas comerciais ou registradas da Riot Games, Inc.

@@ -56,7 +56,14 @@ try:
             g.evaluate("s=>$$(s).find(x=>x.offsetParent).scrollIntoView({block:'center'})",q);time.sleep(.3);b=g.locator(q).first;b.hover();time.sleep(.6);t=g.evaluate("$('#dica')&&!$('#dica').hidden?$('#dica').innerText:''");print('   dica',n,'|',t.replace('\n',' / ')[:260]);assert len(t)>12,n;g.screenshot(path=f'prints/12-dica-{n}.png')
         c('[data-a=l-tab][data-v=live]');time.sleep(1);icones(g,'13-esperando');open(AV,'w').write('1');c('[data-a=l-confere]');esp(g,"$('#main').innerText.includes('Você está de')",60);esp(g,"$$('.rc').filter(x=>x.children.length).length>8",90,'recentes');time.sleep(1);icones(g,'14-partida')
         g.evaluate("$('#main').scrollTop=600");time.sleep(.5);icones(g,'15-partida')
-        c('[data-a=l-tab][data-v=cfg]');time.sleep(.8);icones(g,'16-ajustes');g.evaluate("$('#main').scrollTop=700");time.sleep(.4);icones(g,'17-ajustes')
+        # clicar em um jogador abre o historico; o oculto nao abre
+        g.evaluate("$('#main').scrollTop=0");assert g.evaluate("$$('.lp[role=button]').length")==9
+        g.locator('.lp.r[data-v=yone] b').first.click();esp(g,"$$('#dlg .hs').length>=15&&!$('#dlg .fl_ [role=status]')",90,'historico');icones(g,'19-jogador')
+        c('#dlg .hs [data-a=l-placar]');esp(g,"$$('#dlg .tp').length===10",40);icones(g,'20-placar');c('#dlg .tp[role=button]:not(.eu)');esp(g,"$$('#dlg .hs').length>=10",60);icones(g,'21-outro')
+        c('[data-a=l-volta]');esp(g,"$$('#dlg .tp').length===10");c('[data-a=l-volta]');esp(g,"!$('#dlg .volta')");c('[data-a=l-fechad]')
+        g.evaluate("A['l-build']({dataset:{v:'seraphine',r:'S'}})");esp(g,"$('#main').innerText.includes('Pros (10)')",90,'pros');icones(g,'22-build-pros');c('[data-a=l-src][data-v=pros]');time.sleep(1.2);icones(g,'23-pros');g.evaluate("$('#main').scrollTop=560");time.sleep(.5);icones(g,'24-pros')
+        g.evaluate("$('#main').scrollTop=0")
+        c('[data-a=l-tab][data-v=cfg]');time.sleep(.8);icones(g,'16-ajustes');g.evaluate("$('.ps').scrollIntoView({block:'center'})");time.sleep(.4);icones(g,'17-ajustes')
         # com imagem de fundo, em todas as abas e tamanhos, a tela ocupa a janela
         g.evaluate("""async()=>{const c=document.createElement('canvas');c.width=1600;c.height=900;const x=c.getContext('2d'),d=x.createLinearGradient(0,0,1600,900);d.addColorStop(0,'#41506e');d.addColorStop(1,'#7a2430');x.fillStyle=d;x.fillRect(0,0,1600,900);const b=await new Promise(o=>c.toBlob(o,'image/png'));const t=new DataTransfer;t.items.add(new File([b],'f.png',{type:'image/png'}));await vai('ajustes');const i=$('#ffundo');i.files=t.files;i.dispatchEvent(new Event('change',{bubbles:true}))}""");esp(g,"document.documentElement.classList.contains('cf')",40,'imagem de fundo')
         for w,h in((1380,860),(1180,780),(1900,1000),(780,640)):

@@ -89,6 +89,26 @@ dialog:has(.pd){width:min(1000px,calc(100vw - 40px))}.dl:has(.pd){padding:0 28px
 :where(.lol) .tl_{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:18px}:where(.lol) .tl_ .mute{margin:0 8px}:where(.lol) .tl_>i{width:12px}:where(.lol) .tl_+.tl_{margin-top:10px}
 :where(.lol) .odi{display:flex;flex-wrap:wrap;gap:12px}:where(.lol) .odi>span{text-align:center;line-height:1.2}:where(.lol) .odi small{display:block;margin-top:4px}
 :where(.lol) .mrs{margin-top:14px;display:grid;gap:10px}:where(.lol) .mrs>div{display:flex;gap:12px;align-items:center;line-height:1.3}:where(.lol) .mrs b{font:400 15px Dela;width:50px}:where(.lol) .mrs small{display:block}
+/* jogador, placar e pros */
+.lol [role=button]{cursor:pointer}.lol [role=button]:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:6px}
+:where(.lol) .lp[role=button]{border-radius:6px;box-shadow:0 0 0 8px transparent;transition:background .12s,box-shadow .12s}:where(.lol) .lp[role=button]:hover{background:var(--sup2);box-shadow:0 0 0 8px var(--sup2)}
+:where(.lol) .mei b{margin-top:1px}:where(.lol) .mei small{display:block;font-size:12.5px}
+:where(.lol) .pqr{margin:-10px 0 18px}:where(.lol) .prt{font-size:12.5px;color:var(--acc);margin:-9px 0 11px 50px}
+:where(.lol) .ipr{display:inline-block;text-align:center;line-height:1.1}:where(.lol) .ipr small{display:block;font-size:11.5px;color:var(--acc);margin-top:3px}
+:where(.lol) .qm_{display:grid;grid-template-columns:minmax(96px,1fr) 36px 92px 62px minmax(0,1.7fr);gap:12px;align-items:center;padding:9px 6px;border-bottom:1px solid var(--line);line-height:1.3}:where(.lol) .qm_:hover{background:var(--sup)}:where(.lol) .qm_ b,:where(.lol) .qm_ small{display:block}:where(.lol) .qm_ .k{font:400 15px/1.2 Dela}:where(.lol) .rr{display:flex;align-items:center;gap:4px}:where(.lol) .qm_ .bg_{gap:8px}
+:where(.lol) .ps small{display:block}:where(.lol) .ps td{vertical-align:top}
+.dl>.volta{position:sticky;top:12px;z-index:6;height:0}.dl>.volta .bt{background:#14161ce0;color:#f3efe4;margin-top:12px}
+.dl>.volta+.lol .dlgh{padding-top:64px}.dl>.volta+.plc{padding-top:76px}:where(.lol) .chips+.mute{margin-bottom:16px}
+:where(.lol) .dlgh h2 small{font:400 15px Zen;color:#d5d6db;margin-left:7px}
+:where(.lol) .rj{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:20px 34px;padding:18px 0;border-bottom:1px solid var(--line)}:where(.lol) .rj>div>small{display:block;margin-bottom:5px}:where(.lol) .rj b{font:400 24px/1.1 Dela;display:block}:where(.lol) .rj span{color:var(--mute);font-size:14px}:where(.lol) .rj .fm{margin-bottom:6px}
+:where(.lol) .rts_{display:flex;gap:14px}:where(.lol) .rts_>span{text-align:center}:where(.lol) .rts_ .ic{display:block;margin:0 auto 3px}
+:where(.lol) .cj_{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px 16px;padding:18px 0 6px}:where(.lol) .cj_>div{display:flex;gap:10px;align-items:center;line-height:1.3}:where(.lol) .cj_ b,:where(.lol) .cj_ small{display:block}
+:where(.lol) .pt_.hs{grid-template-columns:66px minmax(110px,1.1fr) 104px minmax(0,2fr) 82px 84px;gap:14px;padding:10px 6px}:where(.lol) .hs .du{height:52px}:where(.lol) .hs .mute{font-size:13.5px;line-height:1.35}
+:where(.lol) .tm{margin-bottom:22px}:where(.lol) .tm h3{font:400 17px/1.2 Dela;margin:18px 0 8px}:where(.lol) .tm h3 small{font:400 13.5px Zen;margin-left:10px}
+:where(.lol) .tp{display:grid;grid-template-columns:40px 42px minmax(96px,1.2fr) 96px 44px minmax(74px,1fr) 58px minmax(0,2.1fr);gap:12px;align-items:center;padding:7px 8px;border-bottom:1px solid var(--line);line-height:1.25;border-radius:5px}:where(.lol) .tp[role=button]:hover{background:var(--sup2)}:where(.lol) .tp.eu{background:var(--sup)}
+:where(.lol) .tp small{display:block;font-size:12px}:where(.lol) .tp>div{min-width:0}:where(.lol) .tp>div b,:where(.lol) .tp>div small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:where(.lol) .tp .k{font:400 14.5px Dela}:where(.lol) .tp .fs{flex-wrap:wrap;margin:0;gap:3px}:where(.lol) .its{display:flex;gap:3px;flex-wrap:wrap}
+:where(.lol) .dn i{display:block;height:6px;border-radius:3px;margin-bottom:3px;background:linear-gradient(90deg,var(--acc) var(--v),var(--line) var(--v))}
+@container(max-width:820px){:where(.lol) .tp{grid-template-columns:40px 42px minmax(80px,1fr) 88px 74px minmax(0,1.6fr);gap:9px}:where(.lol) .tp>.mute{display:none}:where(.lol) .rj{grid-template-columns:repeat(2,auto)}:where(.lol) .pt_.hs{grid-template-columns:66px minmax(90px,1fr) 100px minmax(0,1.6fr) 80px}:where(.lol) .hs>.mute:nth-of-type(2){display:none}}
 /* ajustes */
 :where(.lol) .la h2{margin-top:36px}:where(.lol) .la h2:first-child{margin-top:0}:where(.lol) .fc{display:grid;gap:12px;max-width:520px}:where(.lol) .fc label{color:var(--mute);font-size:14px}:where(.lol) .fc :is(input,select){color:var(--ink);font-size:15px;margin-top:4px}:where(.lol) .fc .linha{gap:12px;margin-top:4px}
 :where(.lol) .els{display:flex;flex-wrap:wrap;gap:12px 22px;margin-top:14px}:where(.lol) .els label{display:flex;align-items:center;gap:8px;cursor:pointer}:where(.lol) .ests{display:grid;gap:9px;max-width:520px}:where(.lol) .ests label{display:grid;grid-template-columns:22px 90px minmax(0,1fr);gap:10px;align-items:center}

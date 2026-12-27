@@ -22,11 +22,12 @@ def pagina(r):
     a,b=r.sample(rn[:],2);sa=[x['runes'][min(int(r.random()**2*len(x['runes'])),len(x['runes'])-1)]['id'] for x in a['slots']];sb=[r.choice(x['runes'])['id'] for x in r.sample(b['slots'][1:],2)]
     return dict(statPerks=dict(defense=5001,flex=5008,offense=r.choice((5008,5005,5007))),styles=[dict(description='primaryStyle',style=a['id'],selections=[dict(perk=p) for p in sa]),dict(description='subStyle',style=b['id'],selections=[dict(perk=p) for p in sb])])
 def forca(c):return (zlib.crc32(c.encode())%1000)/1000-.5
-G={}
+G={};DONO={}
+NO=['Caçador do Vale','Bruma','Marreta','Tempestade','Krul','Gelo Fino','Sombra Azul','Vento Sul','Oculto','Pedra Rúnica']
 ESCALA=[['Gnar','Vi','Ahri','Jinx','Seraphine'],['Darius','LeeSin','Yone','Jhin','Nautilus']]
 def jogo(mid):
     if mid in G:return G[mid]
-    n=int(mid[4:]);meu=n<2000000;i=n-1000000 if meu else n%100;r=R(n)
+    n=int(mid.split('_')[1]);meu=n<2000000;i=n-1000000 if meu else n%100;r=R(n)
     ts=[[],[]];ja=set()
     for t in(0,1):
         for x in ORD:
@@ -40,6 +41,13 @@ def jogo(mid):
             for k in range(5):
                 if ts[t][k]==c:ts[t][k]=r.choice([x for x in P[ORD[k]] if x not in ja])
         ts[lado][4]=c
+    pro=DONO.get(n//100*100) if n>=10**9 else None
+    if n>=8*10**8 and n<10**9: # partida de pro: campeao e rota vem no numero
+        k=(n-8*10**8)//1000;c=list(ID)[k];x=next(l[1][0] for l in linhas if l[0]==c);lado=n%2;q=ORD.index(x)
+        for t in(0,1):
+            for z in range(5):
+                if ts[t][z]==c:ts[t][z]=r.choice([y for y in P[ORD[z]] if y not in ja and y!=c])
+        ts[lado][q]=c
     f=sum(forca(c) for c in ts[0])-sum(forca(c) for c in ts[1]);azul=r.random()<1/(1+2.718**(-f*.7))
     dur=r.randint(1320,2280);ps=[];mt=dur//60
     for t in(0,1):
@@ -51,16 +59,18 @@ def jogo(mid):
             for q in range(6):p[f'item{q}']=final[q] if q<len(final) else 0
             p['_f']=final;ps.append(p)
     if meu:ps[lado*5+4]['puuid']='EU'
+    if pro:ps[r.randrange(10)]['puuid']=pro
+    for p in ps:p['riotIdGameName']='Krul' if p['puuid']=='EU' else NO[int(p['puuid'][2:])%10] if p['puuid'][:2]=='V-' else NO[zlib.crc32(p['puuid'].encode())%10]+str(zlib.crc32(p['puuid'].encode())%90);p['riotIdTagline']='BR1';p['goldEarned']=r.randint(6000,15500)
     if 9000000<=n<9010000:
         v=(n-9000000)//100;ps[lado*5+v%5]['puuid']=f'V-{v}';c0=[x for t in ESCALA for x in t][v]
         if r.random()<.45 and c0 not in ja:ps[lado*5+v%5]['championName']=c0
     when=AGORA-int((i*.62+.1)*86400000) if meu else AGORA-r.randint(1,9)*86400000
     bans=r.sample([c for c in ID if c not in ja],10)
-    g=dict(metadata=dict(matchId=mid),info=dict(gameCreation=when,gameDuration=dur,gameVersion='.'.join(ver.split('.')[:2])+'.1',queueId=420 if not meu or r.random()<.8 else 400,mapId=11,teams=[dict(teamId=100+100*t,bans=[dict(championId=ID[b]) for b in bans[t*5:t*5+5]]) for t in(0,1)],participants=ps))
+    g=dict(metadata=dict(matchId=mid),info=dict(gameCreation=when,gameDuration=dur,gameVersion='.'.join(ver.split('.')[:2])+'.1',queueId=(420 if not meu or r.random()<.8 else 400) if not pro or n%100<50 else (450,0,420,400)[n%4],mapId=11,teams=[dict(teamId=100+100*t,bans=[dict(championId=ID[b]) for b in bans[t*5:t*5+5]]) for t in(0,1)],participants=ps))
     G[mid]=g;return g
 LUG=dict(T=(2200,12000),J=(6000,8500),M=(7400,7400),B=(12200,2400),S=(11600,2600))
 def tempo(mid):
-    g=jogo(mid);r=R(int(mid[4:])+7);ps=g['info']['participants'];mt=g['info']['gameDuration']//60;fr=[]
+    g=jogo(mid);r=R(int(mid.split('_')[1])+7);ps=g['info']['participants'];mt=g['info']['gameDuration']//60;fr=[]
     ev=[]
     for p in ps:
         ini=[3865,2003] if p['teamPosition']=='UTILITY' else [1055,2003];ev+=[(5000,dict(type='ITEM_PURCHASED',participantId=p['participantId'],itemId=x)) for x in ini]
@@ -80,7 +90,6 @@ def tempo(mid):
             pf[str(p['participantId'])]=dict(totalGold=int(500+m*(250 if s else 390)*(1+des[p['participantId']])),minionsKilled=int(p['totalMinionsKilled']*m/mt),jungleMinionsKilled=int(p['neutralMinionsKilled']*m/mt),position=dict(x=x,y=y) if m<14 else dict(x=r.randint(3000,12000),y=r.randint(3000,12000)))
         fr.append(dict(timestamp=m*60000,participantFrames=pf,events=[dict(e,timestamp=t) for t,e in ev if (m-1)*60000<t<=m*60000]))
     return dict(metadata=dict(matchId=mid),info=dict(frames=fr,frameInterval=60000))
-NO=['Caçador do Vale','Bruma','Marreta','Tempestade','Krul','Gelo Fino','Sombra Azul','Vento Sul','Oculto','Pedra Rúnica']
 def agora():
     r=R(5);ts=ESCALA;o=[]
     for t in(0,1):
@@ -101,13 +110,20 @@ def riot(p,q):
         u=s[-2];a=int(q.get('start','0'))
         if u=='EU':return[f'BR1_{1000000+i}' for i in range(90)][a:a+int(q.get('count','20'))]
         
-        if u[:2]=='V-':return[f'BR1_{9000000+int(u[2:])*100+i}' for i in range(int(q.get('count','10')))]
+        if u[:2]=='V-':return[f'BR1_{9000000+int(u[2:])*100+i}' for i in range(a,min(a+int(q.get('count','10')),45))]
+        if u[:1]=='J':b=10**9+zlib.crc32(u.encode())%10**6*100;DONO[b]=u;return[f'BR1_{b+(0 if q.get("type")=="ranked" else 50)+i}' for i in range(a,min(a+int(q.get('count','20')),35))]
         n=zlib.crc32(u.encode())%600000;return[f'BR1_{2000000+n*8+i}' for i in range(int(q.get('count','10')))]
     if f.endswith('/timeline'):return tempo(s[-2])
     if 'match/v5/matches' in f:
         g=jogo(s[-1]);u=None;return g
     if 'champion-mastery' in f:return dict(championPoints=R(zlib.crc32(f.encode())).randint(4000,420000))
     if 'spectator' in f:return agora() if os.path.exists(AO_VIVO) else None
+PROS=['Meiko','Stunt','Rekkles','Zero','Lehends','Pollu']
+def lista(c):
+    k=list(ID).index(c);x=next(l[1][0] for l in linhas if l[0]==c);o='<title>Probuilds</title>'
+    for i in range(10):
+        lado=i%2;o+=f'<a class="x" href="/match/{("KR","EUW1","NA1")[i%3]}/{8*10**8+k*1000+i}?cat=participants&amp;pid={lado*5+ORD.index(x)+1}"><img alt="x"/><div class="font-semibold truncate">{PROS[i%6]}</div></a>'
+    return o
 def dd(p):
     if p=='/api/versions.json':return[ver]
     if '/data/pt_BR/' in p:
@@ -124,7 +140,8 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_GET(s):
         p,_,q=s.path.partition('?');q=dict(x.split('=',1) for x in q.split('&') if '=' in x);e=p.rsplit('.',1)[-1];ct='application/json'
         try:
-            if p.startswith('/ddragon') and e in CO or p.startswith('/cdragon'):
+            if p.startswith('/lolvvv/'):b=lista(p.split('/')[3]).encode();ct='text/html'
+            elif p.startswith('/ddragon') and e in CO or p.startswith('/cdragon'):
                 ct=CO.get(e,'image/png');n=p.rsplit('/',1)[1]
                 if e=='svg':b=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 34"><path d="M17 3l13 9-5 18H9L4 12z" fill="#c8aa6e"/></svg>'.encode()
                 elif 'centered' in p:b=png(n,320,180);ct='image/png'

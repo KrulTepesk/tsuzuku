@@ -20,6 +20,8 @@ jobs:
         run: |
           cargo test --locked --release lp::
           if ($LASTEXITCODE) { exit 1 }
+          cargo test --locked --release lista_de_verdade -- --ignored --nocapture
+          if ($LASTEXITCODE) { exit 1 }
           cargo build --locked --release
           if ($LASTEXITCODE) { exit 1 }
           Copy-Item target/release/tsuzuku.exe ../Tsuzuku.exe

@@ -377,6 +377,12 @@ pub struct Participant {
     pub team: i64,
     #[serde(rename = "championName", deserialize_with = "txt")]
     pub champ: String,
+    #[serde(rename = "riotIdGameName", deserialize_with = "txt")]
+    pub rname: String,
+    #[serde(rename = "riotIdTagline", deserialize_with = "txt")]
+    pub rtag: String,
+    #[serde(rename = "goldEarned", deserialize_with = "int")]
+    pub gold: i64,
     #[serde(rename = "teamPosition", deserialize_with = "txt")]
     pub pos: String,
     #[serde(deserialize_with = "yes")]

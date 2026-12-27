@@ -3,7 +3,6 @@
 
 use crate::lp::agg::{Draft, WL};
 use crate::lp::statics::{Champ, Static};
-use crate::lp::stats::margin;
 use crate::lp::util::Fixed;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -160,8 +159,15 @@ type Mat = [[f64; N]; N];
 
 /// fit_logit ajusta os pesos por Newton, com um freio que puxa para o palpite neutro.
 fn fit_logit(x: &[Feats], ds: &[Draft]) -> (Feats, Feats, f64) {
-    let (mut prior, mut prec) = ([0.0; N], [0.0; N]);
-    for j in 0..NF {
+    fit(x, ds, true)
+}
+fn fit_raw(x: &[Feats], ds: &[Draft]) -> (Feats, Feats) {
+    let (w, se, _) = fit(x, ds, false);
+    (w, se)
+}
+fn fit(x: &[Feats], ds: &[Draft], brake: bool) -> (Feats, Feats, f64) {
+    let (mut prior, mut prec) = ([0.0; N], [1e-4; N]);
+    for j in 0..if brake { NF } else { 0 } {
         if j <= DUO {
             (prior[j], prec[j]) = (0.5, 1.0 / (0.6 * 0.6));
         } else {
@@ -239,8 +245,10 @@ fn invert(mut a: Mat) -> Mat {
 pub struct FactorInfo {
     label: &'static str,
     effect: f64, // pontos de chance de vitória; 0 nos três primeiros
-    used: bool,
-    conf: i32,
+    lo: f64, // faixa de 95% do efeito
+    hi: f64,
+    share: f64,          // em quantas partidas o fator aparece
+    state: &'static str, // pesa, pouco (medido e pequeno), duvida (poucos casos)
 }
 
 #[derive(Serialize, Clone, Default, Debug)]
@@ -251,10 +259,10 @@ pub struct Model {
     pub learned: bool, // passou no teste e está valendo
     games: usize,
     test_n: usize,
-    acc: f64,    // acerto em todas as partidas de teste
-    margin: f64, // margem do acerto
-    top_n: i64,  // terço em que ele estava mais seguro
-    top_acc: f64,
+    acc: f64,    // acerto médio, com cada partida testada fora do aprendizado
+    acc_lo: f64, // a pior e a melhor divisão
+    acc_hi: f64,
+    old_n: usize, // partidas de patches anteriores que entraram
     factors: Vec<FactorInfo>,
 }
 
@@ -264,10 +272,13 @@ pub fn guess_model(n: usize) -> Model {
     Model { w: std::array::from_fn(|i| FACTORS[i].guess), games: n, ..Default::default() }
 }
 
+/// Efeito que não passa disto, com 95% de certeza, quase não muda a partida.
+const SMALL: f64 = 3.0;
+
 /// clean zera o que não se provou: efeito fraco ou no sentido contrário do esperado.
 fn clean(w: &Feats, se: &Feats) -> Feats {
     std::array::from_fn(|i| {
-        let need = if i > DUO { 1.64 } else { 1.0 };
+        let need = if i > DUO { 1.96 } else { 1.0 };
         if w[i] * FACTORS[i].sign <= 0.0 || w[i].abs() < need * se[i] {
             0.0
         } else if i <= DUO {
@@ -278,43 +289,72 @@ fn clean(w: &Feats, se: &Feats) -> Feats {
     })
 }
 
-pub fn train(mut ds: Vec<Draft>, st: &Static) -> Model {
+/// Cv é o resultado de testar o método em várias divisões das partidas.
+struct Cv {
+    ll: f64, // quanto errou; menor é melhor
+    l0: f64, // o mesmo sem olhar o draft
+    accs: Vec<f64>,
+}
+
+/// cross testa em `reps` voltas de 5 divisões. Os patches antigos (`old`) só entram no aprendizado.
+fn cross(ds: &[Draft], old: &[Draft], st: &Static, reps: usize) -> Cv {
+    let mut o = Cv { ll: 0.0, l0: 0.0, accs: vec![] };
+    for rep in 0..reps {
+        let mut ix: Vec<usize> = (0..ds.len()).collect();
+        let mut r = Fixed(1 + rep as u64);
+        for i in (1..ix.len()).rev() {
+            ix.swap(i, (r.next() % (i as u64 + 1)) as usize);
+        }
+        for k in 0..5 {
+            let mut tr: Vec<Draft> = ix.iter().enumerate().filter(|(i, _)| i % 5 != k).map(|(_, j)| ds[*j].clone()).collect();
+            let blue = tr.iter().filter(|d| d.win).count() as f64 / tr.len() as f64;
+            tr.extend(old.iter().cloned());
+            let (w, se, ic) = fit_logit(&cross_feats(&tr, st), &tr);
+            let used = clean(&w, &se);
+            let t = Tables::new(tr.iter());
+            let mut a = WL::default();
+            for d in ix.iter().skip(k).step_by(5).map(|j| &ds[*j]) {
+                let f = t.feats(d, st);
+                let p = sigmoid(ic + used.iter().zip(&f).map(|(a, b)| a * b).sum::<f64>());
+                a.add((p >= 0.5) == d.win);
+                o.ll -= if d.win { p.ln() } else { (1.0 - p).ln() };
+                o.l0 -= if d.win { blue.ln() } else { (1.0 - blue).ln() };
+            }
+            o.accs.push(a.rate());
+        }
+    }
+    o
+}
+
+/// train mede os pesos. `old` são partidas de patches que já saíram: só entram, inteiras ou pela
+/// metade, se o teste nas partidas atuais melhorar com elas.
+pub fn train(mut ds: Vec<Draft>, old: Vec<Draft>, st: &Static) -> Model {
     if ds.len() < MIN_DRAFTS {
         return guess_model(ds.len());
     }
-    let mut r = Fixed(1);
-    for i in (1..ds.len()).rev() {
-        ds.swap(i, (r.next() % (i as u64 + 1)) as usize);
+    let n = ds.len();
+    let mut best = cross(&ds, &[], st, 2);
+    let mut extra: Vec<Draft> = Vec::new();
+    if old.len() >= MIN_DRAFTS {
+        for step in [2, 1] {
+            let v: Vec<Draft> = old.iter().step_by(step).cloned().collect();
+            let c = cross(&ds, &v, st, 2);
+            if c.ll < best.ll {
+                (best, extra) = (c, v);
+            }
+        }
     }
-    let (tr, te) = ds.split_at(ds.len() * 4 / 5);
-    let (w0, se0, ic) = fit_logit(&cross_feats(tr, st), tr);
-    let used = clean(&w0, &se0);
-    let t = Tables::new(tr.iter());
-    let blue = tr.iter().filter(|d| d.win).count() as f64 / tr.len() as f64;
-    let (mut hit, mut ll, mut l0) = (0, 0.0, 0.0);
-    let mut ps = Vec::with_capacity(te.len());
-    for d in te {
-        let f = t.feats(d, st);
-        let p = sigmoid(ic + used.iter().zip(&f).map(|(a, b)| a * b).sum::<f64>());
-        hit += ((p >= 0.5) == d.win) as i64;
-        ll -= if d.win { p.ln() } else { (1.0 - p).ln() };
-        l0 -= if d.win { blue.ln() } else { (1.0 - blue).ln() };
-        ps.push((p, d.win));
-    }
-    let mut m = guess_model(ds.len());
-    m.test_n = te.len();
-    (m.acc, m.margin) = (hit as f64 / te.len() as f64, margin(WL::new(te.len() as i64, hit)));
-    let mut abs: Vec<f64> = ps.iter().map(|(p, _)| (p - 0.5).abs()).collect();
-    abs.sort_by(f64::total_cmp);
-    let lim = abs[(2.0 / 3.0 * (abs.len() - 1) as f64) as usize];
-    let mut top = WL::default();
-    ps.iter().filter(|(p, _)| (p - 0.5).abs() >= lim).for_each(|(p, y)| top.add((*p >= 0.5) == *y));
-    if top.n > 0 {
-        (m.top_n, m.top_acc) = (top.n, top.rate());
-    }
+    let mut m = guess_model(n);
+    m.test_n = n;
+    m.acc = best.accs.iter().sum::<f64>() / best.accs.len() as f64;
+    m.acc_lo = best.accs.iter().copied().fold(1.0, f64::min);
+    m.acc_hi = best.accs.iter().copied().fold(0.0, f64::max);
+    m.old_n = extra.len();
     // só passa a valer se prever melhor que não olhar o draft
-    m.learned = ll < l0;
-    let (w, se, _) = fit_logit(&cross_feats(&ds, st), &ds);
+    m.learned = best.ll < best.l0;
+    ds.extend(extra);
+    let x = cross_feats(&ds, st);
+    let (w, se, _) = fit_logit(&x, &ds);
     let fin = clean(&w, &se);
     if m.learned {
         m.w = fin;
@@ -322,14 +362,22 @@ pub fn train(mut ds: Vec<Draft>, st: &Static) -> Model {
         // testado e reprovado: composição deixa de pontuar
         m.w[NO_MAGIC..].fill(0.0);
     }
+    // para mostrar, o efeito medido sem o freio, que esconderia a dúvida
+    let (raw, rse) = fit_raw(&x, &ds);
     for i in 0..NF {
-        let z = w[i].abs() / se[i];
-        m.factors.push(FactorInfo {
-            label: FACTORS[i].label,
-            effect: if i > DUO { w[i] * 25.0 } else { 0.0 },
-            used: m.learned && fin[i] != 0.0,
-            conf: (z >= 1.0) as i32 + (z >= 1.64) as i32 + (z >= 2.33) as i32,
-        });
+        let (e, s) = (raw[i] * 25.0, rse[i] * 25.0);
+        let (lo, hi) = (e - 1.96 * s, e + 1.96 * s);
+        let sure = lo * hi > 0.0 && raw[i] * FACTORS[i].sign > 0.0;
+        let state = if sure && m.learned {
+            "pesa"
+        } else if i > DUO && lo > -SMALL && hi < SMALL {
+            "pouco"
+        } else {
+            "duvida"
+        };
+        let (effect, lo, hi) = if i > DUO { (e, lo, hi) } else { (0.0, 0.0, 0.0) };
+        let share = if i > DUO { x.iter().filter(|f| f[i] != 0.0).count() as f64 / x.len() as f64 } else { 1.0 };
+        m.factors.push(FactorInfo { label: FACTORS[i].label, effect, lo, hi, share, state });
     }
     m
 }
@@ -376,7 +424,7 @@ mod tests {
         let s = numbered();
         let mut w = [0.0; NF];
         (w[NO_FRONT], w[PROTECT]) = (-0.30, 0.20);
-        let m = train(simulate(&s, 12000, &w, 0.12), &s);
+        let m = train(simulate(&s, 12000, &w, 0.12), vec![], &s);
         assert!(m.learned && m.acc > 0.53, "{m:?}");
         assert!((-0.40..=-0.08).contains(&m.w[NO_FRONT]), "{:?}", m.w);
     }
@@ -384,7 +432,7 @@ mod tests {
     #[test]
     fn nao_aprende_com_ruido() {
         let s = numbered();
-        let m = train(simulate(&s, 6000, &[0.0; NF], 0.0), &s);
+        let m = train(simulate(&s, 6000, &[0.0; NF], 0.0), vec![], &s);
         assert!((0.47..=0.53).contains(&m.acc), "{}", m.acc);
     }
 
@@ -403,5 +451,46 @@ mod tests {
             bad += c[NO_MAGIC..].iter().filter(|x| **x != 0.0).count();
         }
         assert!(bad as f64 / tot as f64 <= 0.12, "{bad} de {tot}");
+    }
+
+    /// Patches antigos parecidos ajudam; antigos que contam outra história ficam de fora.
+    #[test]
+    fn patch_antigo_so_se_ajudar() {
+        let s = numbered();
+        let mut w = [0.0; NF];
+        w[NO_FRONT] = -0.25;
+        let all = simulate(&s, 16000, &w, 0.12);
+        let (now, old) = (all[..4000].to_vec(), all[4000..].to_vec());
+        let flip: Vec<Draft> = old.iter().cloned().map(|mut d| { d.win = !d.win; d }).collect();
+        let (a, b) = (train(now.clone(), old, &s), train(now, flip, &s));
+        assert!(a.old_n > 0 && b.old_n == 0, "{} {}", a.old_n, b.old_n);
+        assert!(a.acc_lo <= a.acc && a.acc <= a.acc_hi && a.test_n == 4000);
+    }
+    #[test]
+    fn tres_respostas() {
+        let s = numbered();
+        let mut w = [0.0; NF];
+        w[NO_FRONT] = -0.35;
+        let m = train(simulate(&s, 15000, &w, 0.1), vec![], &s);
+        let f = |i: usize| m.factors[i].state;
+        assert_eq!(f(NO_FRONT), "pesa", "{:?}", m.factors);
+        assert!(m.factors[NO_MAGIC..].iter().any(|x| x.state == "pouco"), "{:?}", m.factors);
+        assert!(m.factors.iter().all(|x| x.state != "pouco" || (x.lo > -SMALL && x.hi < SMALL)));
+    }
+
+    /// Medida com as partidas de verdade: TG_ELO=arquivo.json.gz TG_CAMPEOES=champion.json cargo test --release elo_real -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn elo_real() {
+        let ag = crate::lp::agg::Agg::load(std::path::Path::new(&std::env::var("TG_ELO").unwrap())).unwrap();
+        let st = crate::lp::statics::tests::real(&std::fs::read(std::env::var("TG_CAMPEOES").unwrap()).unwrap());
+        let t = std::time::Instant::now();
+        let m = train(ag.drafts(), vec![], &st);
+        println!("{} partidas em {:?}: {:.2}% ({:.1} a {:.1}), aprendido {}", m.test_n, t.elapsed(), m.acc * 100.0, m.acc_lo * 100.0, m.acc_hi * 100.0, m.learned);
+        m.factors.iter().zip(m.w).for_each(|(f, w)| println!("{:<48} {:>6} {:+.1} ({:+.1} a {:+.1}) em {:.1}% peso {w:.3}", f.label, f.state, f.effect, f.lo, f.hi, f.share * 100.0));
+        for (r, c) in [("S", "seraphine"), ("B", "ashe"), ("T", "gangplank"), ("B", "jinx"), ("S", "lulu"), ("M", "ahri"), ("S", "nautilus")] {
+            let p = crate::lp::runes::pick(&ag.merged(r, c, |x| &x.runes), &Default::default());
+            println!("{c}: {} {:?}", p.by, p.groups.iter().map(|g| { let v: Vec<&str> = g.key.split(',').collect(); format!("{}+{} {:.1}% de {}", v[1], v[5], 100.0 * g.w as f64 / g.n.max(1) as f64, g.n) }).collect::<Vec<_>>());
+        }
     }
 }
