@@ -450,10 +450,22 @@ function areaD(){const e=$('#ar');if(!e)return;
 const serieEx=x=>!!x&&x.filme===false&&(x.temp!=null||'ep' in x);
 const VIZ={serie:['filme','anime'],filme:['serie','anime'],anime:['serie','filme']};
 const listaE=l=>l.length>1?`${l.slice(0,-1).join(', ')} e ${l.at(-1)}`:l[0];
+/* o site pode mostrar o nome da temporada ("Harry Potter e a Pedra Filosofal"), e a base so conhece a obra ("Harry Potter") */
+function curtos(q){
+  const o=[],poe=t=>{t=t.trim().replace(/[\s:,\-–—]+$/,'');if(t.length>3&&t.length<q.length&&!o.includes(t))o.push(t)};
+  poe(q.replace(/[\s:,\-–—(]*(?:\d+ª\s*temporada|(?:temporada|season|parte|part|livro|book|volume|vol\.?)\s*\d+)\)?\s*$/i,''));
+  for(const x of [/\s*[:–—]\s|\s-\s/,/\s(?:e (?:os?|as?)|and the|y (?:las?|los|el)|et (?:les?|la))\s/i]){const m=x.exec(q);if(m)poe(q.slice(0,m.index))}
+  return o;
+}
 async function buscar(){
   const q=$('#bus input').value.trim();ad.q=q;if(!q)return;const eu=++nb,de=ad.kind,velho=()=>eu!==nb||!$('#res'),diz=t=>$('#res').innerHTML=`<p class="mute" style="margin-top:18px">${t}</p>`;diz('Buscando…');
   try{let l=await call('search',{kind:de,q});if(velho())return;
-    const vistas=[de],caiu=[];
+    const vistas=[de],caiu=[];let curto='';
+    if(!l.length&&(de==='serie'||de==='anime'))for(const c of curtos(q)){
+      diz(`Nada com o nome completo. Procurando por ${esc(c)}…`);
+      try{l=await call('search',{kind:de,q:c})}catch{break}
+      if(velho())return;if(l.length){curto=c;break}
+    }
     if(!l.length)for(const k of (VIZ[de]||[]).filter(k=>!(k==='filme'&&serieEx(exV)))){
       diz(`Nada em ${KINDS[de]}. Procurando em ${KINDS[k]}…`);
       try{l=await call('search',{kind:k,q})}catch{if(velho())return;caiu.push(k);continue}
@@ -461,7 +473,7 @@ async function buscar(){
       if(l.length){ad.kind=k;const i=$('#bus input').value;add();$('#bus input').value=i;break}
     }
     ad.res=l;const onde=k=>`<b>${KINDS[k]}</b>`;
-    $('#res').innerHTML=l.length?`${ad.kind!==de?`<p class="mute" role="status" style="margin-top:18px">Nada em ${onde(de)}, então procurei em ${onde(ad.kind)}.</p>`:''}<div class="res">${l.map((x,n)=>{const tem=itens.find(i=>i.source===x.source&&i.source_id===x.source_id);return`<div class="k-${x.kind}"><div class="capa">${capa(x)}</div><div class="tit">${esc(x.title)}${(x.kind==='serie'||x.source==='imdb')&&x.alt?` (${esc(x.alt)})`:''}</div>${tem?'<button class="bt" disabled>Na estante</button>':`<button class="bt" data-a="pega" data-n="${n}">Adicionar</button>`}</div>`}).join('')}</div>`
+    $('#res').innerHTML=l.length?`${ad.kind!==de?`<p class="mute" role="status" style="margin-top:18px">Nada em ${onde(de)}, então procurei em ${onde(ad.kind)}.</p>`:curto?`<p class="mute" role="status" style="margin-top:18px">Nada com o nome completo, então procurei por <b>${esc(curto)}</b>.${de==='serie'&&!serieEx(exV)?' É um filme? Clique em <b>Filme</b>.':''}</p>`:''}<div class="res">${l.map((x,n)=>{const tem=itens.find(i=>i.source===x.source&&i.source_id===x.source_id);return`<div class="k-${x.kind}"><div class="capa">${capa(x)}</div><div class="tit">${esc(x.title)}${(x.kind==='serie'||x.source==='imdb')&&x.alt?` (${esc(x.alt)})`:''}</div>${tem?'<button class="bt" disabled>Na estante</button>':`<button class="bt" data-a="pega" data-n="${n}">Adicionar</button>`}</div>`}).join('')}</div>`
       :`<p style="margin-top:18px">Procurei em ${listaE(vistas.map(onde))} e não achei nada com esse nome. Tente o título original ou em inglês.</p>${caiu.length?`<p class="mute">Não consegui procurar em ${listaE(caiu.map(onde))} agora.</p>`:''}`;
   }catch(e){if(!velho())$('#res').innerHTML=`<p class="erro">${esc(e)}</p>`}
 }

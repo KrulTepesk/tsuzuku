@@ -1,5 +1,15 @@
 [
   {
+    "versao": "0.13.4",
+    "data": "2026-12-27",
+    "titulo": "Bot no bot",
+    "itens": [
+      {"tipo": "correcao", "texto": "Mapa das mortes no LoL: de lado vermelho, o top e o bot apareciam trocados. Agora cada partida aparece como no minimapa, e as antigas também se corrigem."},
+      {"tipo": "melhoria", "texto": "O mapa mostra Top, Mid e Bot, e os horários das mortes não ficam mais um em cima do outro."},
+      {"tipo": "correcao", "texto": "Ao adicionar uma série, se o nome completo não existir, o app procura pelo nome mais curto. Harry Potter e a Pedra Filosofal, por exemplo, está na base só como Harry Potter."}
+    ]
+  },
+  {
     "versao": "0.13.3",
     "data": "2026-12-27",
     "titulo": "Filme é filme",

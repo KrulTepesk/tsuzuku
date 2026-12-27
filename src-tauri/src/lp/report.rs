@@ -300,6 +300,12 @@ pub fn applies(f: &str, r: &Report) -> bool {
     !(need_tl && !r.has_tl || f == "cs" && r.role == "S" || f == "csdrop" && (r.role == "S" || r.role == "J"))
 }
 
+/// Le uma posicao do lado vermelho como se fosse do azul. Troca as bases pela diagonal do rio: meia-volta
+/// tambem poria a sua base embaixo, mas levaria o bot para o top.
+pub fn as_blue(x: i64, y: i64) -> (i64, i64) {
+    (14870 - y * 14870 / 14980, 14980 - x * 14980 / 14870)
+}
+
 fn mean(set: &[&Report], f: impl Fn(&Report) -> Option<f64>) -> (f64, usize) {
     let v: Vec<f64> = set.iter().filter_map(|r| f(r)).collect();
     (if v.is_empty() { 0.0 } else { v.iter().sum::<f64>() / v.len() as f64 }, v.len())
@@ -320,9 +326,8 @@ pub fn analyze(rs: &[&Report]) -> Analysis {
         }
         for d in &r.deaths {
             let mut d = d.clone();
-            // espelha o lado vermelho para ler tudo como se fosse o time azul
             if !r.blue {
-                (d.x, d.y) = (14870 - d.x, 14980 - d.y);
+                (d.x, d.y) = as_blue(d.x, d.y);
             }
             a.deaths.push(d);
         }
@@ -391,4 +396,13 @@ pub fn analyze(rs: &[&Report]) -> Analysis {
     a.hard = lines(hard).into_iter().filter(|l| l.n >= 3 && l.w * 2 < l.n).collect();
     a.hard.sort_by_key(|l| 2 * l.w - l.n);
     a
+}
+
+#[cfg(test)]
+#[test]
+fn lado_vermelho_nao_troca_as_rotas() {
+    let perto = |a: (i64, i64), b: (i64, i64)| (a.0 - b.0).abs() < 200 && (a.1 - b.1).abs() < 200;
+    assert!(perto(as_blue(14400, 14400), (560, 470)), "a base vermelha vai para baixo");
+    assert!(perto(as_blue(12800, 2200), (12680, 2090)) && perto(as_blue(2200, 12800), (2160, 12760)), "bot no bot, top no top");
+    assert!(perto(as_blue(5000, 10400), (4550, 9940)), "o rio do Barao continua do lado do top");
 }

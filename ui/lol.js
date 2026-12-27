@@ -260,10 +260,25 @@ const jc=new Map();
 async function jogosDe(role,ranked){const k=JSON.stringify([role,ranked,S.riotId,S.games,S.eloGames/50|0]);if(!jc.has(k)){const v=await api(`matches?role=${role}&ranked=${ranked?1:0}`);jc.set(k,v);if(jc.size>6)jc.delete(jc.keys().next().value)}return jc.get(k)}
 const sac=(m,s=30)=>(m.items||[]).filter(i=>D.items[i]).map(i=>iti(i,s)).join('');
 const PT_=(x,y)=>[x/100,149-y/100];
-function mapa(ds,hl,t){
-  const L=d=>`<path d="${d}" fill="none" stroke="var(--mute)" stroke-opacity=".5" stroke-width="1.5" stroke-linecap="round"/>`;
-  return`<svg class="map" viewBox="0 0 149 149" role="img" aria-label="Mapa com ${ds.length} mortes"><path d="M12 26 Q48 52 74 76 T124 124" fill="none" stroke="var(--rio)" stroke-width="13" stroke-linecap="round"/>${L('M14 116 L14 26 Q14 14 27 14 L116 14')}${L('M33 134 L122 134 Q135 134 135 121 L135 33')}${L('M36 113 L113 36')}${L('M5 109 A36 36 0 0 1 40 144')}${L('M109 5 A36 36 0 0 0 144 40')}<text x="6" y="128" fill="var(--mute)" font-size="6">Sua base</text>
-  ${ds.map(d=>{const [x,y]=PT_(d.x,d.y),on=!hl||(hl==='early'?d.t<840:(d.why||[]).includes(hl));return on?`<g stroke="var(--ruim)" stroke-width="1.6" stroke-linecap="round" opacity="${ds.length>60&&!hl?.6:.95}"><path d="M${x-2} ${y-2}l4 4m0-4l-4 4"/>${t?`<text x="${x+3.5}" y="${y+2}" font-size="5.8" stroke="none" fill="var(--ink)">${ms(d.t)}</text>`:''}</g>`:''}).join('')}</svg>`;
+/* t: escreve a hora de cada morte. cima: a sua base fica em cima, a direita (lado vermelho, como no minimapa) */
+function mapa(ds,hl,t,cima){
+  const L=d=>`<path d="${d}" fill="none" stroke="var(--mute)" stroke-opacity=".5" stroke-width="1.5" stroke-linecap="round"/>`,T=(x,y,a,s)=>`<text x="${x}" y="${y}" text-anchor="${a}">${s}</text>`;
+  const ps=ds.filter(d=>!hl||(hl==='early'?d.t<840:(d.why||[]).includes(hl))).map(d=>{const [x,y]=PT_(d.x,d.y);return{x,y,s:ms(d.t)}}),ro=t?rotulos(ps,cima):[];
+  return`<svg class="map" viewBox="0 0 149 149" role="img" aria-label="Mapa com ${ds.length} mortes"><path d="M12 26 Q48 52 74 76 T124 124" fill="none" stroke="var(--rio)" stroke-width="13" stroke-linecap="round"/>${L('M14 116 L14 26 Q14 14 27 14 L116 14')}${L('M33 134 L122 134 Q135 134 135 121 L135 33')}${L('M36 113 L113 36')}${L('M5 109 A36 36 0 0 1 40 144')}${L('M109 5 A36 36 0 0 0 144 40')}<g fill="var(--mute)" font-size="6">${T(62,10,'middle','Top')}${T(62,143,'middle','Bot')}${T(88,72,'start','Mid')}${cima?T(144,17,'end','Sua base'):T(6,136,'start','Sua base')}</g>
+  ${ps.map((d,i)=>`<g stroke="var(--ruim)" stroke-width="1.6" stroke-linecap="round" opacity="${ds.length>60&&!hl?.6:.95}"><path d="M${d.x-2} ${d.y-2}l4 4m0-4l-4 4"/>${ro[i]?`${ro[i].f?`<path d="M${d.x} ${d.y}L${ro[i].f}" stroke="var(--mute)" stroke-width=".5"/>`:''}<text x="${ro[i].x}" y="${ro[i].y}" font-size="5.8" stroke="none" fill="var(--ink)">${d.s}</text>`:''}</g>`).join('')}</svg>`;
+}
+/* poe cada hora onde ela nao cobre outra: do lado, em cima, embaixo ou mais longe, com um fio ate a morte */
+function rotulos(ps,cima){
+  const H=5.4,feito=[{x:56,y:5,w:12,h:6},{x:56,y:138,w:12,h:6},{x:87,y:67,w:13,h:6},cima?{x:117,y:12,w:28,h:6}:{x:5,y:131,w:28,h:6}],bate=(a,b)=>Math.max(0,Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)),xs=ps.map(p=>({x:p.x-2.6,y:p.y-2.6,w:5.2,h:5.2}));
+  return ps.map(p=>{
+    const w=p.s.length*3.15,c=[[3.6,-2.7],[-3.6-w,-2.7],[-w/2,-3.4-H],[-w/2,3.4]].map(([x,y])=>({x:p.x+x,y:p.y+y,w,h:H,k:0}));
+    for(const d of [11,17,23,29])for(let a=0;a<12;a++){const x=p.x+Math.cos(a*Math.PI/6)*d,y=p.y+Math.sin(a*Math.PI/6)*d*.8;c.push({x:x-w/2,y:y-H/2,w,h:H,k:d/10,f:1})}
+    let m=null;
+    for(const [i,q] of c.entries()){const fora=q.x<1||q.y<1||q.x+w>148||q.y+H>148?99:0,s=fora+q.k+i*.01+feito.reduce((t,o)=>t+bate(q,o)*3,0)+xs.reduce((t,o)=>t+bate(q,o),0);if(!m||s<m.s)m={...q,s}}
+    feito.push(m);
+    const f=m.f?`${Math.max(m.x,Math.min(p.x,m.x+w)).toFixed(1)} ${(p.y>m.y+H?m.y+H:p.y<m.y?m.y:m.y+H/2).toFixed(1)}`:'';
+    return{x:m.x.toFixed(1),y:(m.y+H-.9).toFixed(1),f};
+  });
 }
 function marcas(lo,hi){if(hi-lo<1e-9){lo-=1;hi+=1}const w=(hi-lo)/2,p=10**Math.floor(Math.log10(w)),st=[1,2,2.5,5,10].map(x=>x*p).find(x=>x>=w)||10*p,a=Math.floor(lo/st)*st,o=[];for(let v=a;v<hi+st*.999;v+=st)o.push(+v.toFixed(6));return o}
 function linha_(pts,f){
@@ -285,7 +300,7 @@ const lch=l=>`<tr><td>${pic(l.champ,30)}</td><td>${esc(nm(l.champ))}</td><td cla
 function melhora(g){
   const a=g.analysis;
   return`<div class="duas"><div><h2>O que mais se repete nas derrotas</h2>${a.patterns.length?`<p class="mute">Só aparece o que dificilmente é coincidência. Clique para ver no mapa.</p>${a.patterns.slice(0,5).map(p=>`<button class="pat" data-a="l-quente" data-v="${p.id}" aria-pressed="${p.id===quente}"><b>${esc(p.title)}</b><span>${esc(p.tip)}</span>${p.withWr<0?`<small>Em ${p.games} das ${p.of} partidas em que você saiu na frente</small>`:`<span class="wb"><small>Acontece</small><i style="--v:${p.withWr*100}%;--c:var(--ruim)"></i><em>${Math.round(p.withWr*100)}%</em><small>Não</small><i style="--v:${p.withoutWr*100}%;--c:var(--bom)"></i><em>${Math.round(p.withoutWr*100)}%</em></span>`}</button>`).join('')}`:`<p class="mute">${a.n<10?'Ainda são poucas partidas para apontar um padrão com segurança.':'Nenhum erro se destaca nas derrotas com esse filtro.'}</p>`}</div>
-    <div><h2>Onde você morre</h2>${mapa(a.deaths,['early','gank','alone','objective','bounty'].includes(quente)?quente:'')}<p class="mute" style="margin-top:8px">${pl(a.deaths.length,'morte','mortes')}. A sua base está sempre embaixo.</p></div></div>
+    <div><h2>Onde você morre</h2>${mapa(a.deaths,['early','gank','alone','objective','bounty'].includes(quente)?quente:'')}<p class="mute" style="margin-top:8px">${pl(a.deaths.length,'morte','mortes')}. De lado vermelho o mapa é virado para a sua base ficar embaixo, e o top continua no top.</p></div></div>
   ${g.bench.length?`<h2>Onde dá para ganhar mais</h2><p class="mute">Sua média comparada com ${int(S.eloGames)} partidas do seu elo.</p><table><tr><th></th><th class="n">Você</th><th class="n">Quem joga assim vence</th><th class="n">Próxima faixa</th><th class="n">Quem chega lá vence</th></tr>${g.bench.slice(0,5).map(t=>`<tr><td>${rot(t.role)} ${RT[t.role]}: ${esc(t.label.toLowerCase())}</td><td class="n">${num(t.mine,t.dec)}</td><td class="n">${p1(t.wr)}</td><td class="n">${num(t.goalLo,t.dec)} a ${num(t.goalHi,t.dec)}</td><td class="n v_">${p1(t.goalWr)}${cf(t.conf)}</td></tr>`).join('')}</table>`:''}
   <div class="tres">${a.avgs.length?`<div><h2>Você e seus oponentes</h2><table><tr><th></th><th class="n">Você</th><th class="n">Eles</th></tr>${a.avgs.map(t=>`<tr><td>${esc(t.label)}</td><td class="n ${t.me>=t.opp?'v_':'d_'}">${num(t.me)}</td><td class="n">${num(t.opp)}</td></tr>`).join('')}</table></div>`:''}<div><h2>Seus campeões</h2><table>${a.champs.slice(0,8).map(lch).join('')}</table></div><div><h2>Oponentes difíceis</h2>${a.hard.length?`<table>${a.hard.slice(0,8).map(lch).join('')}</table>`:'<p class="mute">Nenhum oponente enfrentado 3 vezes ou mais está te vencendo.</p>'}</div></div>`;
 }
@@ -306,7 +321,7 @@ function ouro(g){
 const capa_=(m,h)=>`<div class="hero dlgh"><i class="arte" style="${art(m.champ,1)}"></i><div><h2>${esc(nm(m.champ))} contra ${esc(nm(m.opp))}</h2><p><span class="${m.win?'v_':'d_'}">${m.win?'Vitória':'Derrota'}</span> em ${ms(m.dur)}, ${FILA[m.queue]||'Partida'}, ${m.k} / ${m.d} / ${m.a}, ${Math.round(m.kp*100)}% dos abates</p></div>${h||''}<button class="fechar" data-a="l-fechad" aria-label="Fechar">×</button></div>`;
 const partida=m=>{const t={k:'meu',m};pilha.length=0;empilha(t);api('board?id='+encodeURIComponent(m.id)).then(b=>{t.b=b;if(pilha.at(-1)===t)pinta()}).catch(()=>{})};
 function meuH({m,b}){
-  const dz=(m.deaths||[]).map(x=>m.blue?x:{...x,x:14870-x.x,y:14980-x.y});
+  const dz=m.deaths||[];
   return`<div class="lol pd">${capa_(m)}
     <div class="tl_">${[m.champ,...(m.allies||[])].map(c=>pic(c,38)).join('')}<span class="mute">contra</span>${(m.foes||[]).map(c=>pic(c,38)).join('')}</div>
     <div class="tl_">${fei(m.spells,34)}<i></i>${sac(m,34)}<button class="bt" data-a="l-resumo" data-v="${esc(m.id)}" style="margin-left:auto">Resumo</button></div>
@@ -314,7 +329,7 @@ function meuH({m,b}){
       ${m.flags?.length?`<h2>Pontos para rever</h2>${m.flags.map(f=>`<p class="nt_"><b>${esc(D.flags[f]?.Title)}.</b> ${esc(D.flags[f]?.Tip)}</p>`).join('')}`:''}
       ${m.buys?.length?`<h2>Ordem dos itens</h2><div class="odi">${m.buys.map(b=>`<span>${iti(b.item,38)}<small>${ms(b.t)}</small></span>`).join('')}</div>`:''}
       ${m.runes?`<h2>Suas runas</h2>${arvore(m.runes,30)}`:''}${nota('jogo:'+m.id,'Sua anotação','O que você faria diferente?')}</section>
-    <section>${dz.length?`<h2>Onde você morreu</h2>${mapa(dz,'',1)}<div class="mrs">${dz.map(x=>`<div><b>${ms(x.t)}</b>${x.by?pic(x.by,34):'<span class="ic cp" style="--s:34px"></span>'}<span>${x.by?'Para '+esc(nm(x.by))+(x.n>1?` e mais ${x.n-1}`:''):'Para torre, tropas ou monstro'}${(x.why||[]).length?`<small>${x.why.map(w=>PQ[w]).join('. ')}</small>`:''}</span></div>`).join('')}</div>`:m.d?'':'<h2>Mortes</h2><p class="mute">Você não morreu nesta partida.</p>'}</section></div>${b?`<h2>Os dois times</h2>${times(b)}`:''}</div>`;
+    <section>${dz.length?`<h2>Onde você morreu</h2>${mapa(dz,'',1,!m.blue)}<div class="mrs">${dz.map(x=>`<div><b>${ms(x.t)}</b>${x.by?pic(x.by,34):'<span class="ic cp" style="--s:34px"></span>'}<span>${x.by?'Para '+esc(nm(x.by))+(x.n>1?` e mais ${x.n-1}`:''):'Para torre, tropas ou monstro'}${(x.why||[]).length?`<small>${x.why.map(w=>PQ[w]).join('. ')}</small>`:''}</span></div>`).join('')}</div>`:m.d?'':'<h2>Mortes</h2><p class="mute">Você não morreu nesta partida.</p>'}</section></div>${b?`<h2>Os dois times</h2>${times(b)}`:''}</div>`;
 }
 async function resumo(id,denovo){
   let j;try{j=await api('summary?id='+encodeURIComponent(id))}catch(e){if(!denovo)throw e;return}
