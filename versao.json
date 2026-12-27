@@ -1,38 +1,22 @@
 {
-  "versao": "0.13.2",
-  "titulo": "Histórico e pros",
+  "versao": "0.13.3",
+  "titulo": "Filme é filme",
   "itens": [
     {
-      "tipo": "novo",
-      "texto": "Clique em qualquer jogador da partida, ou de Meus jogos, para ver o histórico dele: elo, campeões, rotas, sequência e as últimas partidas. Clicar em uma partida abre os dois times."
-    },
-    {
-      "tipo": "novo",
-      "texto": "Aba Pros em Runas e build: runas, itens em ordem, habilidades e quem jogou. A lista de partidas vem do lolvvv e os dados, da Riot."
-    },
-    {
-      "tipo": "melhoria",
-      "texto": "Runas mais confiáveis: o app compara primeiro a runa principal com a segunda árvore e só depois os detalhes. No empate, ou com poucos jogos no seu elo, vale a escolha dos pros."
-    },
-    {
-      "tipo": "melhoria",
-      "texto": "O que pesa no draft agora diz se o fator pesa, quase não muda ou ainda está em dúvida, com a margem, e o acerto vem de várias divisões das partidas."
-    },
-    {
-      "tipo": "melhoria",
-      "texto": "As partidas dos patches anteriores passam a ficar guardadas e só entram na conta do draft se melhorarem o acerto."
-    },
-    {
       "tipo": "correcao",
-      "texto": "A porcentagem de cada rota agora leva em conta quantos jogos existem: 11 vitórias em 16 não aparecem mais como 69%."
+      "texto": "Filmes vistos na HBO Max, Netflix, Prime Video e Disney+ não são mais confundidos com série. Os que já estavam na lista de não achados também abrem certo."
+    },
+    {
+      "tipo": "melhoria",
+      "texto": "Ao adicionar, se não houver nada em Séries, Filmes ou Animes, o app procura sozinho nas outras duas e avisa onde achou."
     }
   ],
   "windows": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.13.2/Tsuzuku.exe",
-    "sha256": "f739fd825aad59d9cf56a97a6e7685dd9d0b4a50c10dfa85463d61b16a02db33"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.13.3/Tsuzuku.exe",
+    "sha256": "171b542987837ee1e436d0e16b4febd6f16d84cd324aa6e2bdb224a7ef68615d"
   },
   "instalador": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.13.2/Tsuzuku-Instalador.exe",
-    "sha256": "4cc86df678b366c5b5c2d22cf8a61bf0eb7cd8ed63e0c7d9c057e9bec38c534e"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.13.3/Tsuzuku-Instalador.exe",
+    "sha256": "f26466ae8e34ad24bfba9753941ae6d7ade248cdaabba7d6db0b4ef25e7c7618"
   }
 }
