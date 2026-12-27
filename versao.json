@@ -1,30 +1,22 @@
 {
-  "versao": "0.13.0",
-  "titulo": "LoL",
+  "versao": "0.13.1",
+  "titulo": "Tela com imagem de fundo",
   "itens": [
     {
-      "tipo": "novo",
-      "texto": "Aba LoL, com tudo o que o Last Pick faz: draft, a partida ao vivo com elo e campeões dos dez jogadores, runas e build do seu elo, e a análise das suas partidas."
+      "tipo": "correcao",
+      "texto": "Com imagem de fundo, a tela ficava espremida em uma faixa e não acompanhava o tamanho da janela."
     },
     {
-      "tipo": "novo",
-      "texto": "Ícones oficiais de tudo: campeões, itens, runas, feitiços, habilidades, rotas e elos. Passe o mouse para ver o que cada um faz. Ficam guardados no PC e campeão novo aparece sozinho."
-    },
-    {
-      "tipo": "novo",
-      "texto": "Sua chave da Riot, suas partidas, metas, notas e as estatísticas do seu elo vêm do Last Pick sozinhas. O Last Pick continua como está."
-    },
-    {
-      "tipo": "melhoria",
-      "texto": "A coleta de partidas do seu elo para enquanto você joga e volta quando o jogo fecha."
+      "tipo": "correcao",
+      "texto": "Os cartões da aba Clipes estavam com uma borda e um espaço a mais."
     }
   ],
   "windows": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.13.0/Tsuzuku.exe",
-    "sha256": "660bde98e3705f67ed8167ffe91ebc0de765151cfa0fb3cd7859cd9d815ac650"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.13.1/Tsuzuku.exe",
+    "sha256": "8b8b9eabce34091c69dcbc73bab4c058944d090653dfeeb1f65bc49b36a77937"
   },
   "instalador": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.13.0/Tsuzuku-Instalador.exe",
-    "sha256": "e379a9c223c42fd66cb045e4008e9e1b5343c2f79930c495b49c199ee36f3ade"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.13.1/Tsuzuku-Instalador.exe",
+    "sha256": "f4319264f7a77289e76347900efae2270242e5b4edf0f1abad4fc610534369d4"
   }
 }
