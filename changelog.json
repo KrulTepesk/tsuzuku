@@ -1,5 +1,14 @@
 [
   {
+    "versao": "0.13.1",
+    "data": "2026-12-26",
+    "titulo": "Tela com imagem de fundo",
+    "itens": [
+      {"tipo": "correcao", "texto": "Com imagem de fundo, a tela ficava espremida em uma faixa e não acompanhava o tamanho da janela."},
+      {"tipo": "correcao", "texto": "Os cartões da aba Clipes estavam com uma borda e um espaço a mais."}
+    ]
+  },
+  {
     "versao": "0.13.0",
     "data": "2026-12-26",
     "titulo": "LoL",

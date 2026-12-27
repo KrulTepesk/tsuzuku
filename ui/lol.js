@@ -31,7 +31,7 @@ const rot=(r,s=18)=>`<span class="ic rt" style="--s:${s}px"><img src="${U}pos/${
 const elo=(t,s=26)=>ELO[t]?`<span class="ic rt" style="--s:${s}px"><img src="${U}tier/${t.toLowerCase()}.svg" alt=""></span>`:'';
 const art=(k,g)=>C[k]?`background-image:url(${U}${g?'art':'thumb'}/${C[k].alias}_0.jpg)`:'';
 const habs=(k,s=40,ord='')=>(hab[k]||[]).map(h=>{const n=ord.indexOf(h.k);return`<span class="hb">${ic(h.img,s,`h:${k}:${h.k}`,'',h.nome)}<b>${h.k}</b>${ord&&n>=0?`<small>${n+1}ª</small>`:''}</span>`}).join('');
-const cf=c=>c==null||c<0?'':`<span class="cf" data-c="${c}" role="img" aria-label="confiança ${CONF[c]}" title="Confiança ${CONF[c]}, pela quantidade de partidas"><i></i><i></i><i></i></span>`;
+const cf=c=>c==null||c<0?'':`<span class="cnf" data-c="${c}" role="img" aria-label="confiança ${CONF[c]}" title="Confiança ${CONF[c]}, pela quantidade de partidas"><i></i><i></i><i></i></span>`;
 const conf_=x=>{const n=x.n,p=n?x.w/n:0,z=1.96,m=n?z/(1+z*z/n)*Math.sqrt(p*(1-p)/n+z*z/(4*n*n)):1;return m<=.04?3:m<=.08?2:m<=.16?1:0};
 /* sem internet na primeira vez o icone falta: tenta de novo sozinho */
 document.addEventListener('error',e=>{const t=e.target,s=t.src||'';if(t.tagName!=='IMG'||!s.startsWith(U))return;const n=+(t.dataset.n||0)+1;t.dataset.n=n;t.style.visibility='hidden';if(n<8)setTimeout(()=>{if(t.isConnected){t.src='';t.src=s.split('?')[0]+'?'+n}},n*4000)},true);

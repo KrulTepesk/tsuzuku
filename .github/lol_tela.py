@@ -57,6 +57,14 @@ try:
         c('[data-a=l-tab][data-v=live]');time.sleep(1);icones(g,'13-esperando');open(AV,'w').write('1');c('[data-a=l-confere]');esp(g,"$('#main').innerText.includes('Você está de')",60);esp(g,"$$('.rc').filter(x=>x.children.length).length>8",90,'recentes');time.sleep(1);icones(g,'14-partida')
         g.evaluate("$('#main').scrollTop=600");time.sleep(.5);icones(g,'15-partida')
         c('[data-a=l-tab][data-v=cfg]');time.sleep(.8);icones(g,'16-ajustes');g.evaluate("$('#main').scrollTop=700");time.sleep(.4);icones(g,'17-ajustes')
+        # com imagem de fundo, em todas as abas e tamanhos, a tela ocupa a janela
+        g.evaluate("""async()=>{const c=document.createElement('canvas');c.width=1600;c.height=900;const x=c.getContext('2d'),d=x.createLinearGradient(0,0,1600,900);d.addColorStop(0,'#41506e');d.addColorStop(1,'#7a2430');x.fillStyle=d;x.fillRect(0,0,1600,900);const b=await new Promise(o=>c.toBlob(o,'image/png'));const t=new DataTransfer;t.items.add(new File([b],'f.png',{type:'image/png'}));await vai('ajustes');const i=$('#ffundo');i.files=t.files;i.dispatchEvent(new Event('change',{bubbles:true}))}""");esp(g,"document.documentElement.classList.contains('cf')",40,'imagem de fundo')
+        for w,h in((1380,860),(1180,780),(1900,1000),(780,640)):
+            g.set_viewport_size(dict(width=w,height=h))
+            for a in g.evaluate("Object.keys(PAG)"):
+                g.evaluate("a=>vai(a)",a);time.sleep(.35);m=g.evaluate("[$('#main').offsetWidth,document.body.offsetWidth,$('#main').scrollWidth-$('#main').clientWidth]");assert m[1]==w and w-m[0]<=212 and m[2]<=1,(a,w,m)
+            if w in(1180,1900):g.evaluate("vai('lol')");time.sleep(.6);icones(g,f'18-fundo-{w}')
+        g.set_viewport_size(dict(width=1380,height=860));print('   com imagem de fundo: ok em todas as abas')
         # todos os campeoes, itens, runas e feiticos do patch existem?
         f=g.evaluate("""async()=>{const D=LOL_.D,u='http://lol.localhost/',l=[...D.champs.flatMap(c=>['champion/'+c.alias+'.png','art/'+c.alias+'_0.jpg']),...D.runes.flatMap(s=>[s.icon,...s.slots.flat().map(r=>r.icon)]).map(x=>'rune/'+x),...['top','jungle','middle','bottom','utility'].map(x=>'pos/'+x+'-light.svg'),...['iron','bronze','silver','gold','platinum','emerald','diamond','master','grandmaster','challenger'].map(x=>'tier/'+x+'.svg'),...Object.values(D.items).filter(i=>i.final||i.boots).filter(i=>i.id<10000).map(i=>'item/'+i.id+'.png')];
           const ruins=[];let k=0;await Promise.all([...Array(12)].map(async()=>{while(k<l.length){const x=l[k++];await new Promise(o=>{const i=new Image;i.onload=o;i.onerror=()=>{ruins.push(x);o()};i.src=u+x})}}));return{total:l.length,ruins}}""")
