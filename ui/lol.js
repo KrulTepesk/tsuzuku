@@ -446,7 +446,8 @@ function pinta(nova){
 const logo=()=>{if(!pT)pT=setTimeout(()=>{pT=0;pinta()},120)};
 function empilha(t){const a=pilha.at(-1);if(a)a.y=$('#dlg').scrollTop;pilha.push(t);pinta(true)}
 function volta(){pilha.pop();pinta(true);$('#dlg').scrollTop=pilha.at(-1)?.y||0}
-$('#dlg').addEventListener('close',()=>{pilha.length=0});
+/* o aviso de fechou chega depois: se outra partida ja abriu, a pilha e dela */
+$('#dlg').addEventListener('close',()=>{if(!$('#dlg').open)pilha.length=0});
 
 function abreJog(id,name,champ){
   const t={k:'jog',id,name:name||'',champ,ranked:true,so:false,ids:[],rows:{},more:false,start:0,lg:null,err:'',carga:true};

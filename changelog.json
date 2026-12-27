@@ -1,5 +1,17 @@
 [
   {
+    "versao": "0.14.0",
+    "data": "2026-12-27",
+    "titulo": "Resumo completo",
+    "itens": [
+      {"tipo": "novo", "texto": "Resumo novo de cada partida do LoL: o que decidiu, você ao lado do seu oponente e da sua média, a partida por fase, e o gráfico de ouro e XP com abates, mortes e objetivos."},
+      {"tipo": "novo", "texto": "Cada morte mostra quanto ouro quem te matou tinha a mais e o que o time deles levou no minuto seguinte."},
+      {"tipo": "novo", "texto": "Mapa e objetivos: o seu caminho minuto a minuto, onde você passou o tempo e se estava perto de cada dragão, Arauto e Barão."},
+      {"tipo": "novo", "texto": "Aula da sua rota, para ADC, suporte e mid: o que você cumpriu em cada partida, com o minuto. Em O que melhorar, quantas vezes você cumpre cada regra."},
+      {"tipo": "aviso", "texto": "As partidas antigas ganham o resumo completo aos poucos, com você fora de jogo. Se abrir uma antes, o app busca na hora."}
+    ]
+  },
+  {
     "versao": "0.13.4",
     "data": "2026-12-27",
     "titulo": "Bot no bot",
