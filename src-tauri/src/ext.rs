@@ -144,6 +144,7 @@ fn fechou(a: &App, x: Aba) -> Option<Value> {
 }
 
 fn recebe(app: &AppHandle, a: &App, v: &Value) -> Value {
+    let v = &com_tipo(v);
     let e = app.state::<Ext>();
     let (pos, dur, tocando) = (v["pos"].as_f64().unwrap_or(0.0), v["dur"].as_f64().unwrap_or(0.0), v["tocando"] == true);
     let aba = v["aba"].as_i64().unwrap_or(0);
@@ -196,6 +197,20 @@ fn recebe(app: &AppHandle, a: &App, v: &Value) -> Value {
 
 /* ---------- qual obra da estante e esta ---------- */
 
+/// Ha sites (a HBO Max) que escrevem algo embaixo do nome tambem nos filmes. Sem temporada nem
+/// episodio, quem decide e a duracao: `filme` fica true, false, ou null quando nao da para saber.
+fn com_tipo(v: &Value) -> Value {
+    let mut v = v.clone();
+    if v["site"] == "Crunchyroll" || v["filme"] == true {
+        return v;
+    }
+    let t = norm(v["titulo"].as_str().unwrap_or(""));
+    let fala = t.split(' ').any(|p| p.starts_with("episod") || p.starts_with("temporada") || p.starts_with("season") || p.starts_with("capitulo"));
+    let serie = !v["temp"].is_null() || !v["ep"].is_null() || fala;
+    v["filme"] = if serie { json!(false) } else if v["dur"].as_f64().unwrap_or(0.0) >= 75.0 * 60.0 { json!(true) } else { Value::Null };
+    v
+}
+
 fn mapa(c: &Connection) -> serde_json::Map<String, Value> {
     db::setting(c, "ext_alias").and_then(|x| serde_json::from_str(&x).ok()).unwrap_or_default()
 }
@@ -236,7 +251,7 @@ fn no_nome(resto: &str) -> Option<i64> {
 /// (obra, temporada, numero, certo). `certo` falso = o numero e o proximo da estante, e nao o do site.
 fn acha(c: &Connection, v: &Value) -> Option<(Value, i64, f64, bool)> {
     let itens = db::rows(c, "SELECT id, kind, title, alt, source, season, progress, total, seasons, status, updated FROM items WHERE kind IN ('anime','serie','filme')", &[]).ok()?;
-    let (temp, ep, filme) = (v["temp"].as_i64(), v["ep"].as_f64(), v["filme"] == true);
+    let (temp, ep, filme, tanto) = (v["temp"].as_i64(), v["ep"].as_f64(), v["filme"] == true, v["filme"].is_null());
     let crunchy = v["site"] == "Crunchyroll";
     let m = mapa(c);
     let i = if let Some(id) = m.get(&chave(v)).and_then(|x| x.as_i64()) {
@@ -250,7 +265,7 @@ fn acha(c: &Connection, v: &Value) -> Option<(Value, i64, f64, bool)> {
         for i in &itens {
             let k = i["kind"].as_str().unwrap_or("");
             // a Crunchyroll so tem anime; nas outras, filme e filme e serie e serie (ou anime)
-            if (k == "filme") != filme && !(crunchy && filme) || crunchy && k == "serie" {
+            if !tanto && (k == "filme") != filme && !(crunchy && filme) || crunchy && k == "serie" {
                 continue;
             }
             let mut p = 0;
@@ -327,10 +342,19 @@ pub fn faltam(c: &Connection) -> Vec<Value> {
 fn anota(c: &Connection, v: &Value) -> bool {
     let k = chave(v);
     let mut l = faltam(c);
-    if mapa(c).contains_key(&k) || l.iter().any(|x| x["chave"] == json!(k)) {
+    if mapa(c).contains_key(&k) {
         return false;
     }
-    l.insert(0, json!({"chave": k, "nome": v["nome"], "site": v["site"], "filme": v["filme"], "temp": v["temp"]}));
+    let novo = json!({"chave": k, "nome": v["nome"], "site": v["site"], "filme": v["filme"], "temp": v["temp"], "ep": v["ep"]});
+    if let Some(x) = l.iter_mut().find(|x| x["chave"] == json!(k)) {
+        // guardado antes como outra coisa: so acerta o tipo
+        if x["filme"] == novo["filme"] || novo["filme"].is_null() {
+            return false;
+        }
+        *x = novo;
+        return db::set_setting(c, "ext_falta", &json!(l).to_string()).is_ok();
+    }
+    l.insert(0, novo);
     l.truncate(20);
     db::set_setting(c, "ext_falta", &json!(l).to_string()).is_ok()
 }
@@ -376,5 +400,15 @@ fn acha_a_obra() {
     assert!(proposta(&c, &r6).is_none());
     aponta(&c, "round 6", 0).unwrap();
     assert!(a(r6.clone()).is_none() && !anota(&c, &r6), "ignorado");
+    // filme com texto embaixo do nome, como na HBO Max
+    let hp = |dur: f64, titulo: &str| com_tipo(&json!({"site":"HBO Max","nome":"O Farol","temp":null,"ep":null,"titulo":titulo,"filme":false,"dur":dur}));
+    assert!(hp(9120.0, "2001")["filme"] == true && hp(3300.0, "2001")["filme"].is_null() && hp(9120.0, "Episódio especial")["filme"] == false);
+    assert!(com_tipo(&json!({"site":"HBO Max","nome":"X","temp":1,"ep":2,"filme":false,"dur":5000.0}))["filme"] == false);
+    assert!(com_tipo(&json!({"site":"Crunchyroll","nome":"X","ep":null,"filme":false,"dur":7000.0}))["filme"] == false);
+    assert_eq!(a(hp(9120.0, "2001")), Some((f, 1, 1.0, true)));
+    assert_eq!(a(hp(3300.0, "2001")), Some((f, 1, 1.0, true)), "na duvida, vale o que esta na estante");
+    let pedra = |f: Value| json!({"site":"HBO Max","nome":"A Pedra","temp":null,"ep":null,"filme":f});
+    assert!(anota(&c, &pedra(json!(false))) && anota(&c, &pedra(json!(true))) && !anota(&c, &pedra(json!(true))) && !anota(&c, &pedra(Value::Null)));
+    assert!(faltam(&c).len() == 1 && faltam(&c)[0]["filme"] == true, "o que ja estava guardado se acerta");
     assert!(acabou(1330.0, 1420.0, false) && !acabou(1200.0, 1420.0, false) && acabou(5.0, 10.0, true));
 }

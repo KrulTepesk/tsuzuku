@@ -1,5 +1,14 @@
 [
   {
+    "versao": "0.13.3",
+    "data": "2026-12-27",
+    "titulo": "Filme é filme",
+    "itens": [
+      {"tipo": "correcao", "texto": "Filmes vistos na HBO Max, Netflix, Prime Video e Disney+ não são mais confundidos com série. Os que já estavam na lista de não achados também abrem certo."},
+      {"tipo": "melhoria", "texto": "Ao adicionar, se não houver nada em Séries, Filmes ou Animes, o app procura sozinho nas outras duas e avisa onde achou."}
+    ]
+  },
+  {
     "versao": "0.13.2",
     "data": "2026-12-27",
     "titulo": "Histórico e pros",

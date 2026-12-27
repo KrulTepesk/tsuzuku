@@ -446,11 +446,24 @@ async function area(alvo){
 }
 function areaD(){const e=$('#ar');if(!e)return;
   e.innerHTML=arL.length?`<div class="arl">${arL.map((x,n)=>{const t=igual(x);return`<div><span class="im">${x.icon?`<img src="${esc(x.icon)}" alt="">`:`<span class="semimg">${glifo('jogo')}</span>`}</span><b title="${esc(x.title)}">${esc(x.title)}</b>${arA?`<button class="bt" data-a="ausa" data-n="${n}">Usar este</button>`:t&&abrivel(t)?'<button class="bt" disabled>Na estante</button>':`<button class="bt" data-a="apega" data-n="${n}">${t?'Ligar ao da estante':'Adicionar'}</button>`}</div>`}).join('')}</div>`:'<p style="margin-top:18px">Não achei programas na sua Área de Trabalho.</p>'}
+/* sem nada na lista escolhida, procura nas vizinhas. o que o site disse que e serie nao vira filme */
+const serieEx=x=>!!x&&x.filme===false&&(x.temp!=null||'ep' in x);
+const VIZ={serie:['filme','anime'],filme:['serie','anime'],anime:['serie','filme']};
+const listaE=l=>l.length>1?`${l.slice(0,-1).join(', ')} e ${l.at(-1)}`:l[0];
 async function buscar(){
-  const q=$('#bus input').value.trim();ad.q=q;if(!q)return;const eu=++nb,r=$('#res');r.innerHTML='<p class="mute" style="margin-top:18px">Buscando…</p>';
-  try{const l=await call('search',{kind:ad.kind,q});if(eu!==nb||!$('#res'))return;ad.res=l;
-    $('#res').innerHTML=l.length?`<div class="res">${l.map((x,n)=>{const tem=itens.find(i=>i.source===x.source&&i.source_id===x.source_id);return`<div class="k-${x.kind}"><div class="capa">${capa(x)}</div><div class="tit">${esc(x.title)}${(x.kind==='serie'||x.source==='imdb')&&x.alt?` (${esc(x.alt)})`:''}</div>${tem?'<button class="bt" disabled>Na estante</button>':`<button class="bt" data-a="pega" data-n="${n}">Adicionar</button>`}</div>`}).join('')}</div>`:'<p style="margin-top:18px">Nada com esse nome. Tente o título em inglês ou romaji.</p>';
-  }catch(e){if(eu===nb&&$('#res'))$('#res').innerHTML=`<p class="erro">${esc(e)}</p>`}
+  const q=$('#bus input').value.trim();ad.q=q;if(!q)return;const eu=++nb,de=ad.kind,velho=()=>eu!==nb||!$('#res'),diz=t=>$('#res').innerHTML=`<p class="mute" style="margin-top:18px">${t}</p>`;diz('Buscando…');
+  try{let l=await call('search',{kind:de,q});if(velho())return;
+    const vistas=[de],caiu=[];
+    if(!l.length)for(const k of (VIZ[de]||[]).filter(k=>!(k==='filme'&&serieEx(exV)))){
+      diz(`Nada em ${KINDS[de]}. Procurando em ${KINDS[k]}…`);
+      try{l=await call('search',{kind:k,q})}catch{if(velho())return;caiu.push(k);continue}
+      if(velho())return;vistas.push(k);
+      if(l.length){ad.kind=k;const i=$('#bus input').value;add();$('#bus input').value=i;break}
+    }
+    ad.res=l;const onde=k=>`<b>${KINDS[k]}</b>`;
+    $('#res').innerHTML=l.length?`${ad.kind!==de?`<p class="mute" role="status" style="margin-top:18px">Nada em ${onde(de)}, então procurei em ${onde(ad.kind)}.</p>`:''}<div class="res">${l.map((x,n)=>{const tem=itens.find(i=>i.source===x.source&&i.source_id===x.source_id);return`<div class="k-${x.kind}"><div class="capa">${capa(x)}</div><div class="tit">${esc(x.title)}${(x.kind==='serie'||x.source==='imdb')&&x.alt?` (${esc(x.alt)})`:''}</div>${tem?'<button class="bt" disabled>Na estante</button>':`<button class="bt" data-a="pega" data-n="${n}">Adicionar</button>`}</div>`}).join('')}</div>`
+      :`<p style="margin-top:18px">Procurei em ${listaE(vistas.map(onde))} e não achei nada com esse nome. Tente o título original ou em inglês.</p>${caiu.length?`<p class="mute">Não consegui procurar em ${listaE(caiu.map(onde))} agora.</p>`:''}`;
+  }catch(e){if(!velho())$('#res').innerHTML=`<p class="erro">${esc(e)}</p>`}
 }
 /* ---------- ficha ---------- */
 function ficha(i){
@@ -786,7 +799,7 @@ async function novidades(){abre(cab('Novidades')+JSON.parse(await call('changelo
 const A={
   async extj(){if(conf.ext!=='1'){exE=await call('ext_liga',{on:true});conf.ext='1';render()}return extJan()},
   async extoff(){await call('ext_liga',{on:false});conf.ext='0';$('#dlg').close();render();aviso('Desligada. Para tirar do navegador, remova o Tsuzuku na página de extensões.')},
-  exadd(b){const x=b.dataset.n!=null?exE.falta[b.dataset.n]:ex;exV=x;ad.kind=x.site==='Crunchyroll'?'anime':x.filme?'filme':'serie';ad.q=x.nome;add();return buscar()},
+  exadd(b){const x=b.dataset.n!=null?exE.falta[b.dataset.n]:ex;exV=x;ad.kind=x.site==='Crunchyroll'?'anime':serieEx(x)?'serie':'filme';ad.q=x.nome;add();return buscar()},
   exliga:b=>exLigaJ(b.dataset.n!=null?exE.falta[b.dataset.n]:ex),
   async exesta(b){const x=exV,i=item(b.dataset.id);exV=null;await call('ext_aponta',{chave:x.chave,id:i.id});$('#dlg').close();aviso(`Certo: ${x.nome} é ${i.title}.`)},
   async exnao(b){const x=b.dataset.n!=null?exE.falta[b.dataset.n]:ex;await call('ext_aponta',{chave:x.chave,id:0})},
