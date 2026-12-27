@@ -44,7 +44,13 @@ try:
         esp(g,"$('#main').innerText.includes('Sua meta agora')",120);print('coleta:',esp(g,"LOL_.S.eloGames>2600",420,'coleta'),'s')
         c('[data-a=l-tab][data-v=games]');time.sleep(1);icones(g,'01-meus-jogos')
         c('[data-a=l-sub][data-v=evolui]');time.sleep(.6);icones(g,'02-evolucao');c('[data-a=l-sub][data-v=melhora]');time.sleep(.6);icones(g,'03-melhorar');c('[data-a=l-sub][data-v=lista]');time.sleep(.5)
-        c('.pt_ [data-a=l-abre]');time.sleep(1);icones(g,'04-partida-aberta');g.evaluate("$('#dlg').scrollTop=700");time.sleep(.5);icones(g,'04b-partida-aberta');c('#dlg [data-a=l-resumo]');time.sleep(1);icones(g,'05-resumo');c('#dlg [data-a=l-fechad]')
+        for r in 'BSM':
+            g.evaluate("async r=>{const m=LOL_.gres().matches.find(x=>x.role===r);await LOL_.partida(m.id)}",r);esp(g,"$('#dlg .abp')&&$('#dlg').innerText.includes('Por fase')",60);time.sleep(.6);icones(g,f'04-{r}-resumo')
+            t=g.evaluate("$('#dlg').innerText");assert 'O que decidiu' in t and 'NaN' not in t and 'undefined' not in t,t[:400]
+            g.evaluate("$('#dlg').scrollTop=720");time.sleep(.4);icones(g,f'04-{r}-grafico')
+            for k in('mortes','mapa','aula','build'):
+                c(f'#dlg [data-a=l-aba][data-v={k}]');time.sleep(.6);icones(g,f'05-{r}-{k}');t=g.evaluate("$('#dlg').innerText");assert 'NaN' not in t and 'undefined' not in t,(k,t[:400])
+            c('#dlg [data-a=l-fechad]')
         c('[data-a=l-tab][data-v=draft]');time.sleep(1);icones(g,'06-draft')
         c('[data-a=l-vaga][data-v="foes:T"]');time.sleep(.8);icones(g,'07-escolher')
         for v,n in(('foes:T','darius'),('foes:J','lee'),('foes:M','yone'),('foes:S','nautilus'),('allies:T','gnar'),('allies:J','vi'),('allies:M','ahri'),('allies:B','jinx')):

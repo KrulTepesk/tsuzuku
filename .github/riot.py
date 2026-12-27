@@ -34,8 +34,8 @@ def jogo(mid):
             c=None
             while not c or c in ja:c=r.choice(P[x])
             ja.add(c);ts[t].append(c)
-    lado=r.randrange(2)
-    if meu:
+    lado=r.randrange(2);vaga={4:3,7:2}.get(i%9,4) if meu else 4 # quase sempre suporte; as vezes atirador ou mid
+    if meu and vaga==4:
         c=MEU[min(int(r.random()**1.6*len(MEU)),len(MEU)-1)]
         for t in(0,1):
             for k in range(5):
@@ -57,8 +57,9 @@ def jogo(mid):
             bota=3158 if x=='S' else 3006 if x=='B' else 3047;final=([r.choice((3869,3870,3876))] if x=='S' else [])+[bota]+its
             pg=pagina(R(zlib.crc32(c.encode())+int(r.random()**2*4)));p=dict(puuid=f'J{n}-{t*5+k}',participantId=t*5+k+1,teamId=100+100*t,championName=c,championId=ID[c],teamPosition=POS[x],win=w,kills=kk,deaths=d,assists=max(0,a),totalMinionsKilled=int(mt*(6.8 if x in'TMB' else 1.1 if x=='S' else .8)*r.uniform(.85,1.1)),neutralMinionsKilled=int(mt*(5 if x=='J' else .2)),visionScore=int(mt*(2.3 if x=='S' else .8)*r.uniform(.7,1.2)),totalDamageDealtToChampions=int(mt*r.uniform(300,900)),visionWardsBoughtInGame=r.randint(0,6),summoner1Id=4,summoner2Id=dict(T=12,J=11,M=14,B=7,S=r.choice((3,14,14)))[x],gameEndedInEarlySurrender=False,challenges=dict(laneMinionsFirst10Minutes=r.randint(50,85) if x in'TMB' else 8,jungleCsBefore10Minutes=60 if x=='J' else 0),perks=pg)
             for q in range(6):p[f'item{q}']=final[q] if q<len(final) else 0
+            q=R(n*10+t*5+k);p.update(champLevel=min(18,mt//2+q.randint(-1,1)),totalDamageTaken=q.randint(9000,34000),damageSelfMitigated=q.randint(6000,30000),totalHealsOnTeammates=q.randint(1500,9000) if x=='S' else 0,totalDamageShieldedOnTeammates=q.randint(1500,12000) if x=='S' else 0,timeCCingOthers=q.randint(8,60),totalTimeSpentDead=d*q.randint(20,34),damageDealtToTurrets=q.randint(300,7000),wardsPlaced=q.randint(6,14) if x!='S' else q.randint(24,60),wardsKilled=q.randint(0,5) if x!='S' else q.randint(3,14));p['challenges']=dict(p.get('challenges') or {},soloKills=q.randint(0,2),turretPlatesTaken=q.randint(0,3))
             p['_f']=final;ps.append(p)
-    if meu:ps[lado*5+4]['puuid']='EU'
+    if meu:ps[lado*5+vaga]['puuid']='EU'
     if pro:ps[r.randrange(10)]['puuid']=pro
     for p in ps:p['riotIdGameName']='Krul' if p['puuid']=='EU' else NO[int(p['puuid'][2:])%10] if p['puuid'][:2]=='V-' else NO[zlib.crc32(p['puuid'].encode())%10]+str(zlib.crc32(p['puuid'].encode())%90);p['riotIdTagline']='BR1';p['goldEarned']=r.randint(6000,15500)
     if 9000000<=n<9010000:
@@ -81,13 +82,24 @@ def tempo(mid):
         for _ in range(p['deaths']):
             t=r.randint(150,mt*60-10);ini=[q for q in ps if q['teamId']!=p['teamId']];ks=r.sample(ini,r.choice((1,1,2,2,3)));x,y=LUG[{v:k for k,v in POS.items()}[p['teamPosition']]] if t<900 else (r.randint(3000,12000),r.randint(3000,12000))
             ev.append((t*1000,dict(type='CHAMPION_KILL',killerId=ks[0]['participantId'],victimId=p['participantId'],assistingParticipantIds=[q['participantId'] for q in ks[1:]],position=dict(x=x+r.randint(-1500,1500),y=y+r.randint(-1500,1500)),shutdownBounty=300 if r.random()<.1 else 0)))
-    for t in range(360,mt*60,330):w=r.random()<.65;az=ps[0]['win']==w;ev.append((t*1000,dict(type='ELITE_MONSTER_KILL',killerId=2 if az else 7,killerTeamId=100 if az else 200,monsterType='DRAGON' if t%660 else 'BARON_NASHOR')))
+    for t in range(360,mt*60,330):w=r.random()<.65;az=ps[0]['win']==w;ev.append((t*1000,dict(type='ELITE_MONSTER_KILL',killerId=2 if az else 7,killerTeamId=100 if az else 200,monsterType='DRAGON' if t%660 else 'BARON_NASHOR',monsterSubType=r.choice(('FIRE_DRAGON','WATER_DRAGON','EARTH_DRAGON','AIR_DRAGON')) if t%660 else '',position=dict(x=9866,y=4414) if t%660 else dict(x=5007,y=10471))))
+    TOR=[(10504,1029),(981,10441),(5846,6396),(6919,1483),(1512,6699),(5048,4812)]
+    for az in(0,1):
+        t=r.randint(700,900)
+        for x,y in r.sample(TOR,r.randint(2,6) if ps[0]['win']==(az==0) else r.randint(0,3)):
+            if t<mt*60-20:ev.append((t*1000,dict(type='BUILDING_KILL',killerId=r.randint(1,5)+az*5,teamId=200 if az==0 else 100,buildingType='TOWER_BUILDING',assistingParticipantIds=[],position=dict(x=14870-y,y=14980-x) if az==0 else dict(x=x,y=y))))
+            t+=r.randint(90,260)
+        for _ in range(r.randint(0,4)):ev.append((r.randint(300,830)*1000,dict(type='TURRET_PLATE_DESTROYED',killerId=r.randint(1,5)+az*5,teamId=200 if az==0 else 100,laneType='BOT_LANE',position=dict(x=13866,y=4505) if az==0 else dict(x=10504,y=1029))))
+    for z in(0,4,8):ev.append(((490+z)*1000,dict(type='ELITE_MONSTER_KILL',killerId=2,killerTeamId=100,monsterType='HORDE',position=dict(x=5007,y=10471))))
+    ev.append((940000,dict(type='ELITE_MONSTER_KILL',killerId=7,killerTeamId=200,monsterType='RIFTHERALD',position=dict(x=5007,y=10471))))
     ev.sort(key=lambda x:x[0]);des={p['participantId']:r.uniform(-.1,.1)+(.05 if p['win'] else -.05) for p in ps}
+    onda=[0];w0=R(int(mid.split('_')[1])+9)
+    for m in range(mt+1):onda.append(onda[-1]+(w0.choice((-1,1))*w0.randint(0,60) if w0.random()<.8 else w0.choice((-1,1))*w0.randint(200,420))+(12 if ps[0]['win'] else -12))
     for m in range(mt+1):
         pf={}
         for p in ps:
             s=p['teamPosition']=='UTILITY';x,y=LUG[{v:k for k,v in POS.items()}[p['teamPosition']]]
-            pf[str(p['participantId'])]=dict(totalGold=int(500+m*(250 if s else 390)*(1+des[p['participantId']])),minionsKilled=int(p['totalMinionsKilled']*m/mt),jungleMinionsKilled=int(p['neutralMinionsKilled']*m/mt),position=dict(x=x,y=y) if m<14 else dict(x=r.randint(3000,12000),y=r.randint(3000,12000)))
+            pf[str(p['participantId'])]=dict(totalGold=int(500+m*(250 if s else 390)*(1+des[p['participantId']]))+(onda[m] if p['teamId']==100 else 0),minionsKilled=int(p['totalMinionsKilled']*m/mt),jungleMinionsKilled=int(p['neutralMinionsKilled']*m/mt),xp=int(280+m*(330 if s else 480)*(1+des[p['participantId']])),level=min(18,1+m//2),damageStats=dict(totalDamageDoneToChampions=int((p.get('totalDamageDealtToChampions') or 9000)*(m/mt)**1.4)),position=dict(x=x,y=y) if m<14 else dict(x=r.randint(3000,12000),y=r.randint(3000,12000)))
         fr.append(dict(timestamp=m*60000,participantFrames=pf,events=[dict(e,timestamp=t) for t,e in ev if (m-1)*60000<t<=m*60000]))
     return dict(metadata=dict(matchId=mid),info=dict(frames=fr,frameInterval=60000))
 def agora():

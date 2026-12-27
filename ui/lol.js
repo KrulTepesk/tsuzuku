@@ -257,14 +257,17 @@ function conjunto(){
 
 /* ---------- meus jogos ---------- */
 const jc=new Map();
-async function jogosDe(role,ranked){const k=JSON.stringify([role,ranked,S.riotId,S.games,S.eloGames/50|0]);if(!jc.has(k)){const v=await api(`matches?role=${role}&ranked=${ranked?1:0}`);jc.set(k,v);if(jc.size>6)jc.delete(jc.keys().next().value)}return jc.get(k)}
+async function jogosDe(role,ranked){const k=JSON.stringify([role,ranked,S.riotId,S.games,S.eloGames/50|0,S.full]);if(!jc.has(k)){const v=await api(`matches?role=${role}&ranked=${ranked?1:0}`);jc.set(k,v);if(jc.size>6)jc.delete(jc.keys().next().value)}return jc.get(k)}
 const sac=(m,s=30)=>(m.items||[]).filter(i=>D.items[i]).map(i=>iti(i,s)).join('');
 const PT_=(x,y)=>[x/100,149-y/100];
 /* t: escreve a hora de cada morte. cima: a sua base fica em cima, a direita (lado vermelho, como no minimapa) */
-function mapa(ds,hl,t,cima){
+function fundoM(cima){
   const L=d=>`<path d="${d}" fill="none" stroke="var(--mute)" stroke-opacity=".5" stroke-width="1.5" stroke-linecap="round"/>`,T=(x,y,a,s)=>`<text x="${x}" y="${y}" text-anchor="${a}">${s}</text>`;
+  return`<path d="M12 26 Q48 52 74 76 T124 124" fill="none" stroke="var(--rio)" stroke-width="13" stroke-linecap="round"/>${L('M14 116 L14 26 Q14 14 27 14 L116 14')}${L('M33 134 L122 134 Q135 134 135 121 L135 33')}${L('M36 113 L113 36')}${L('M5 109 A36 36 0 0 1 40 144')}${L('M109 5 A36 36 0 0 0 144 40')}<g fill="var(--mute)" font-size="6">${T(62,10,'middle','Top')}${T(62,143,'middle','Bot')}${T(88,72,'start','Mid')}${cima?T(144,17,'end','Sua base'):T(6,136,'start','Sua base')}</g>`;
+}
+function mapa(ds,hl,t,cima){
   const ps=ds.filter(d=>!hl||(hl==='early'?d.t<840:(d.why||[]).includes(hl))).map(d=>{const [x,y]=PT_(d.x,d.y);return{x,y,s:ms(d.t)}}),ro=t?rotulos(ps,cima):[];
-  return`<svg class="map" viewBox="0 0 149 149" role="img" aria-label="Mapa com ${ds.length} mortes"><path d="M12 26 Q48 52 74 76 T124 124" fill="none" stroke="var(--rio)" stroke-width="13" stroke-linecap="round"/>${L('M14 116 L14 26 Q14 14 27 14 L116 14')}${L('M33 134 L122 134 Q135 134 135 121 L135 33')}${L('M36 113 L113 36')}${L('M5 109 A36 36 0 0 1 40 144')}${L('M109 5 A36 36 0 0 0 144 40')}<g fill="var(--mute)" font-size="6">${T(62,10,'middle','Top')}${T(62,143,'middle','Bot')}${T(88,72,'start','Mid')}${cima?T(144,17,'end','Sua base'):T(6,136,'start','Sua base')}</g>
+  return`<svg class="map" viewBox="0 0 149 149" role="img" aria-label="Mapa com ${ds.length} mortes">${fundoM(cima)}
   ${ps.map((d,i)=>`<g stroke="var(--ruim)" stroke-width="1.6" stroke-linecap="round" opacity="${ds.length>60&&!hl?.6:.95}"><path d="M${d.x-2} ${d.y-2}l4 4m0-4l-4 4"/>${ro[i]?`${ro[i].f?`<path d="M${d.x} ${d.y}L${ro[i].f}" stroke="var(--mute)" stroke-width=".5"/>`:''}<text x="${ro[i].x}" y="${ro[i].y}" font-size="5.8" stroke="none" fill="var(--ink)">${d.s}</text>`:''}</g>`).join('')}</svg>`;
 }
 /* poe cada hora onde ela nao cobre outra: do lado, em cima, embaixo ou mais longe, com um fio ate a morte */
@@ -297,10 +300,15 @@ function evolui(g){
   return cs||lc?`<p class="mute" style="margin-bottom:18px">Cada ponto é uma semana. Ponto vazado tem menos de 3 partidas e diz pouco.</p><div class="evo">${lc}${cs}</div>`:'<p class="mute">Aparece quando houver partidas em pelo menos 2 semanas.</p>';
 }
 const lch=l=>`<tr><td>${pic(l.champ,30)}</td><td>${esc(nm(l.champ))}</td><td class="n">${l.w} V ${l.n-l.w} D</td><td class="n">${pc(l.w,l.n)}${cf(conf_(l))}</td></tr>`;
+function aulasH(g){
+  const A=g.aula||[];if(!A.length)return g.full<g.matches.length?`<p class="mute" style="margin-top:22px">Completando os dados das partidas antigas: ${g.full} de ${g.matches.length}. A aula da sua rota aparece aqui.</p>`:'';
+  return A.map(a=>`<h2>Aula ${ROTA_[a.role]} nas suas partidas</h2><table class="cmp"><tr><th>Regra da aula do ${esc(a.who)}</th><th class="n">Cumpriu</th><th class="n">Vence quando cumpre</th><th class="n">Quando não</th></tr>${a.rules.map(x=>`<tr><td>${esc(x.title)}</td><td class="n">${x.ok} de ${x.n}</td><td class="n">${x.okWr==null?'<span class="mute">poucas</span>':Math.round(x.okWr*100)+'%'}</td><td class="n">${x.noWr==null?'<span class="mute">poucas</span>':Math.round(x.noWr*100)+'%'}</td></tr>`).join('')}</table>`).join('')+`<p class="mute pq_">A vitória só aparece com 5 partidas ou mais de cada lado, e poucas partidas ainda podem ser sorte.${g.full<g.matches.length?` Completando os dados das antigas: ${g.full} de ${g.matches.length}.`:''}</p>`;
+}
 function melhora(g){
   const a=g.analysis;
   return`<div class="duas"><div><h2>O que mais se repete nas derrotas</h2>${a.patterns.length?`<p class="mute">Só aparece o que dificilmente é coincidência. Clique para ver no mapa.</p>${a.patterns.slice(0,5).map(p=>`<button class="pat" data-a="l-quente" data-v="${p.id}" aria-pressed="${p.id===quente}"><b>${esc(p.title)}</b><span>${esc(p.tip)}</span>${p.withWr<0?`<small>Em ${p.games} das ${p.of} partidas em que você saiu na frente</small>`:`<span class="wb"><small>Acontece</small><i style="--v:${p.withWr*100}%;--c:var(--ruim)"></i><em>${Math.round(p.withWr*100)}%</em><small>Não</small><i style="--v:${p.withoutWr*100}%;--c:var(--bom)"></i><em>${Math.round(p.withoutWr*100)}%</em></span>`}</button>`).join('')}`:`<p class="mute">${a.n<10?'Ainda são poucas partidas para apontar um padrão com segurança.':'Nenhum erro se destaca nas derrotas com esse filtro.'}</p>`}</div>
     <div><h2>Onde você morre</h2>${mapa(a.deaths,['early','gank','alone','objective','bounty'].includes(quente)?quente:'')}<p class="mute" style="margin-top:8px">${pl(a.deaths.length,'morte','mortes')}. De lado vermelho o mapa é virado para a sua base ficar embaixo, e o top continua no top.</p></div></div>
+  ${aulasH(g)}
   ${g.bench.length?`<h2>Onde dá para ganhar mais</h2><p class="mute">Sua média comparada com ${int(S.eloGames)} partidas do seu elo.</p><table><tr><th></th><th class="n">Você</th><th class="n">Quem joga assim vence</th><th class="n">Próxima faixa</th><th class="n">Quem chega lá vence</th></tr>${g.bench.slice(0,5).map(t=>`<tr><td>${rot(t.role)} ${RT[t.role]}: ${esc(t.label.toLowerCase())}</td><td class="n">${num(t.mine,t.dec)}</td><td class="n">${p1(t.wr)}</td><td class="n">${num(t.goalLo,t.dec)} a ${num(t.goalHi,t.dec)}</td><td class="n v_">${p1(t.goalWr)}${cf(t.conf)}</td></tr>`).join('')}</table>`:''}
   <div class="tres">${a.avgs.length?`<div><h2>Você e seus oponentes</h2><table><tr><th></th><th class="n">Você</th><th class="n">Eles</th></tr>${a.avgs.map(t=>`<tr><td>${esc(t.label)}</td><td class="n ${t.me>=t.opp?'v_':'d_'}">${num(t.me)}</td><td class="n">${num(t.opp)}</td></tr>`).join('')}</table></div>`:''}<div><h2>Seus campeões</h2><table>${a.champs.slice(0,8).map(lch).join('')}</table></div><div><h2>Oponentes difíceis</h2>${a.hard.length?`<table>${a.hard.slice(0,8).map(lch).join('')}</table>`:'<p class="mute">Nenhum oponente enfrentado 3 vezes ou mais está te vencendo.</p>'}</div></div>`;
 }
@@ -314,33 +322,115 @@ async function games(){
   const ln=m=>`<div class="pt_"><button data-a="l-abre" data-v="${esc(m.id)}" aria-label="Abrir ${esc(nm(m.champ))} contra ${esc(nm(m.opp))}"></button><span class="du">${pic(m.champ,54)}${pic(m.opp,26,'adv')}</span><div><b>${esc(nm(m.champ))}</b><span class="mute">contra ${esc(nm(m.opp))}, ${Math.round(m.dur/60)} min</span></div><div><div class="k">${m.k} / ${m.d} / ${m.a}</div><span class="${m.win?'v_':'d_'}">${m.win?'Vitória':'Derrota'}</span> <span class="mute">${dm(m.when)}</span></div><div class="bg_"><span>${fei(m.spells,26)}</span><span>${sac(m,30)}</span></div><span class="mute fg">${(m.flags||[]).slice(0,1).map(f=>esc(D.flags[f]?.Title||'')).join('')}</span><span class="bt" aria-hidden="true">Abrir</span></div>`;
   return cab+fl+lendo+(sub==='evolui'?evolui(gres):sub==='melhora'?melhora(gres):`<div class="pts_">${M.slice(0,most).map(ln).join('')}</div>${M.length>most?'<p style="margin-top:18px"><button class="bt" data-a="l-mais">Mostrar mais</button></p>':''}`);
 }
-function ouro(g){
-  const W=430,H=180,l=46,b=22,mx=Math.max(500,...g.map(Math.abs)),st=mx>6000?4000:mx>3000?2000:mx>1200?1000:500,top=Math.ceil(mx/st)*st,x=i=>l+i*(W-l-8)/Math.max(1,g.length-1),y=v=>10+(H-b-10)*(1-(v+top)/(2*top));
-  return`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Diferença de ouro por minuto contra o oponente de rota"><g font-size="11.5" fill="var(--mute)">${[top,0,-top].map(v=>`<line x1="${l}" x2="${W-8}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'var(--line)':'var(--mute)'}"/><text x="${l-7}" y="${y(v)+4}" text-anchor="end">${v>0?'+':''}${int(v)}</text>`).join('')}${g.map((_,i)=>i&&i%(g.length>26?10:5)===0?`<text x="${x(i)}" y="${H-5}" text-anchor="middle">${i} min</text>`:'').join('')}</g><polyline points="${g.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linejoin="round"/>${g.map((v,i)=>`<rect x="${x(i)-6}" y="0" width="12" height="${H-b}" fill="transparent"><title>${i} min: ${v>0?'+':''}${int(v)} de ouro</title></rect>`).join('')}</svg>`;
-}
 const capa_=(m,h)=>`<div class="hero dlgh"><i class="arte" style="${art(m.champ,1)}"></i><div><h2>${esc(nm(m.champ))} contra ${esc(nm(m.opp))}</h2><p><span class="${m.win?'v_':'d_'}">${m.win?'Vitória':'Derrota'}</span> em ${ms(m.dur)}, ${FILA[m.queue]||'Partida'}, ${m.k} / ${m.d} / ${m.a}, ${Math.round(m.kp*100)}% dos abates</p></div>${h||''}<button class="fechar" data-a="l-fechad" aria-label="Fechar">×</button></div>`;
-const partida=m=>{const t={k:'meu',m};pilha.length=0;empilha(t);api('board?id='+encodeURIComponent(m.id)).then(b=>{t.b=b;if(pilha.at(-1)===t)pinta()}).catch(()=>{})};
-function meuH({m,b}){
-  const dz=m.deaths||[];
-  return`<div class="lol pd">${capa_(m)}
-    <div class="tl_">${[m.champ,...(m.allies||[])].map(c=>pic(c,38)).join('')}<span class="mute">contra</span>${(m.foes||[]).map(c=>pic(c,38)).join('')}</div>
-    <div class="tl_">${fei(m.spells,34)}<i></i>${sac(m,34)}<button class="bt" data-a="l-resumo" data-v="${esc(m.id)}" style="margin-left:auto">Resumo</button></div>
-    <div class="bd"><section>${(m.goldDiff||[]).length>1?`<h2>Ouro contra ${esc(nm(m.opp))}</h2>${ouro(m.goldDiff)}`:'<p class="mute">A Riot não tem a linha do tempo desta partida.</p>'}
-      ${m.flags?.length?`<h2>Pontos para rever</h2>${m.flags.map(f=>`<p class="nt_"><b>${esc(D.flags[f]?.Title)}.</b> ${esc(D.flags[f]?.Tip)}</p>`).join('')}`:''}
-      ${m.buys?.length?`<h2>Ordem dos itens</h2><div class="odi">${m.buys.map(b=>`<span>${iti(b.item,38)}<small>${ms(b.t)}</small></span>`).join('')}</div>`:''}
-      ${m.runes?`<h2>Suas runas</h2>${arvore(m.runes,30)}`:''}${nota('jogo:'+m.id,'Sua anotação','O que você faria diferente?')}</section>
-    <section>${dz.length?`<h2>Onde você morreu</h2>${mapa(dz,'',1,!m.blue)}<div class="mrs">${dz.map(x=>`<div><b>${ms(x.t)}</b>${x.by?pic(x.by,34):'<span class="ic cp" style="--s:34px"></span>'}<span>${x.by?'Para '+esc(nm(x.by))+(x.n>1?` e mais ${x.n-1}`:''):'Para torre, tropas ou monstro'}${(x.why||[]).length?`<small>${x.why.map(w=>PQ[w]).join('. ')}</small>`:''}</span></div>`).join('')}</div>`:m.d?'':'<h2>Mortes</h2><p class="mute">Você não morreu nesta partida.</p>'}</section></div>${b?`<h2>Os dois times</h2>${times(b)}`:''}</div>`;
-}
-async function resumo(id,denovo){
-  let j;try{j=await api('summary?id='+encodeURIComponent(id))}catch(e){if(!denovo)throw e;return}
-  const m=j.match,s=j.summary,g=s.goal;pilha.length=0;
-  abre(`<div class="lol pd" data-sum="${esc(id)}">${capa_(m,s.lp==null?'':`<div class="big"><b class="${s.lp>=0?'v_':'d_'}">${s.lp>0?'+':s.lp<0?'−':''}${Math.abs(s.lp)}</b><span>PdL</span></div>`)}
-    ${s.won?`<p class="cx"><b>Meta cumprida 3 vezes seguidas:</b> ${esc(s.won)}. A próxima está aqui embaixo.</p>`:''}
-    <div class="bd"><section><h2>${s.faults.length?'O que rever':'Partida limpa'}</h2>${s.faults.length?s.faults.map(f=>`<div class="nt_"><b>${esc(f.title)}</b>${f.why?`<p>${esc(f.why)}</p>`:''}<p class="mute">${esc(f.tip)}</p></div>`).join(''):'<p class="mute">Nenhum dos erros que o app acompanha apareceu.</p>'}</section>
-    <section>${s.moments.length?`<h2>Contra ${esc(nm(m.opp))}</h2>${s.moments.map(t=>`<p class="nt_">${esc(t)}</p>`).join('')}`:''}${s.good.length?`<h2>O que foi bem</h2>${s.good.map(t=>`<p class="nt_ ok">${esc(t)}</p>`).join('')}`:''}</section></div>
-    ${g?metaC(g):''}<div class="linha" style="margin-top:22px"><button class="bt p" data-a="l-abre" data-v="${esc(m.id)}">Ver a partida completa</button></div></div>`);
+/* uma partida sua: resumo, mortes, mapa, aula da rota e build. id abre; os dados chegam em seguida */
+const partida=(id,ab)=>{const t={k:'meu',id,ab:ab||'resumo',min:null};pilha.length=0;empilha(t);return carrega(t)};
+const resumo=id=>partida(id);
+async function carrega(t){
+  const viva=()=>pilha.includes(t)&&$('#dlg').open,ve=()=>{if(pilha.at(-1)===t)pinta()};
+  try{t.j=await api('summary?id='+encodeURIComponent(t.id));ve()}catch(e){t.erro=String(e);return ve()}
+  if(!t.j.match.deep){
+    if(conn()){t.busca=1;ve();try{await api('deep',{id:t.id});if(!viva())return;t.j=await api('summary?id='+encodeURIComponent(t.id))}catch(e){t.falta=String(e)}t.busca=0;ve()}
+    else t.falta='Conecte com a Riot para ver o resumo completo desta partida.';
+  }
+  if(!viva())return;
+  api('board?id='+encodeURIComponent(t.id)).then(b=>{t.b=b;ve()}).catch(()=>{});
   /* os PdL chegam um pouco depois */
-  if(s.lp==null&&!denovo&&Date.now()-m.when<72e5&&FILA[m.queue])setTimeout(()=>{if($('#dlg').open&&$('#dlg [data-sum]')?.dataset.sum===id)tenta(()=>resumo(id,true))},45000);
+  const m=t.j.match;
+  if(t.j.summary.lp==null&&Date.now()-m.when<72e5&&FILA[m.queue])setTimeout(async()=>{if(!viva())return;try{t.j=await api('summary?id='+encodeURIComponent(t.id));ve()}catch{}},45000);
+}
+const GANHO={torre:['1 torre','torres'],placa:['1 placa','placas'],dragao:['o dragão','dragões'],anciao:['o Dragão Ancião','Dragões Anciões'],barao:['o Barão','Barões'],arauto:['o Arauto','Arautos'],larva:['1 larva','larvas'],inibidor:['1 inibidor','inibidores']};
+const junta=l=>l.length>1?`${l.slice(0,-1).join(', ')} e ${l.at(-1)}`:l[0]||'',ganL=l=>(l||[]).map(g=>g.n>1?`${g.n} ${GANHO[g.what][1]}`:GANHO[g.what][0]),ganhos=l=>junta(ganL(l));
+const LUGAR={bot:'no bot',mid:'no mid',top:'no top',rio:'no rio',nossa:'na sua selva',deles:'na selva deles',base:'na base','base deles':'na base deles'};
+const sinal=(v,f=int)=>(v>0?'+':v<0?'−':'')+f(Math.abs(v)),cor=(v,z=0)=>v>z?'v_':v<-z?'d_':'';
+const MOSTRA={'0':v=>int(Math.round(v)),'1':v=>num(v,1),'%':v=>Math.round(v*100)+'%',t:v=>ms(Math.round(v))};
+function viradas(d){
+  if(!d.swings.length)return'<p class="mute">Nenhuma virada grande: a diferença de ouro entre os times mudou aos poucos.</p>';
+  const eu=s=>{const v=[s.k&&pl(s.k,'abate','abates'),s.ass&&pl(s.ass,'assistência','assistências'),s.d&&pl(s.d,'morte','mortes')].filter(Boolean);return v.length?junta(v):'fora das jogadas'};
+  return`<div class="vir">${d.swings.map(s=>{const n=junta([s.kills&&pl(s.kills,'abate','abates'),...ganL(s.ours)].filter(Boolean)),o=junta([s.deaths&&pl(s.deaths,'abate','abates'),...ganL(s.theirs)].filter(Boolean));
+    return`<div class="${s.gold>0?'bom':'ruim'}"><small>${s.a} a ${s.b} min</small><b>${sinal(s.gold)}</b><small>de ouro para o seu time</small><p>${n?`Seu time: ${n}.`:'Seu time não levou nada.'} ${o?`Eles: ${o}.`:'Eles não levaram nada.'}</p><p>Você: ${eu(s)}.</p></div>`}).join('')}</div>`;
+}
+function compara(j){
+  const m=j.match,ba=(r,v)=>v==null||Math.abs(r.me-v)<=Math.abs(v)*.05?'':(r.me>v)!==r.lower?'v_':'d_';
+  return`<table class="cmp"><tr><th></th><th class="n">Você</th><th class="n">${esc(nm(m.opp))}</th><th class="n">Sua média</th></tr>${j.rows.map(r=>{const f=MOSTRA[r.fmt];return`<tr><td>${esc(r.label)}</td><td class="n ${ba(r,r.opp)}"><b>${f(r.me)}</b></td><td class="n">${f(r.opp)}</td><td class="n mute">${r.avg==null?'':f(r.avg)}</td></tr>`}).join('')}</table><p class="mute pq_">${j.rowsN>=5?`Cor: você contra ${esc(nm(m.opp))}. A média é das suas ${j.rowsN} partidas anteriores nesta rota.`:'A sua média aparece quando houver 5 partidas anteriores completas nesta rota.'}</p>`;
+}
+function fases(d,m){
+  const P=d.phases;if(!P.length)return'';
+  const l=(t,f)=>`<tr><td>${t}</td>${P.map(p=>`<td class="n">${f(p)}</td>`).join('')}</tr>`,x=(a,b,f)=>`<b class="${cor(a-b,b*.05)}">${f(a)}</b> <span class="mute">${f(b)}</span>`,o=esc(nm(m.opp));
+  return`<h2>Por fase</h2><table class="cmp"><tr><th></th>${P.map((p,i)=>`<th class="n">${i?`${p.a} a ${p.b} min`:`Até ${p.b} min`}</th>`).join('')}</tr>
+    ${l(`Ouro contra ${o}`,p=>`<b class="${cor(p.gold,100)}">${sinal(p.gold)}</b>`)}${l(`XP contra ${o}`,p=>`<b class="${cor(p.xp,100)}">${sinal(p.xp)}</b>`)}${l('Ouro do time',p=>`<b class="${cor(p.team,300)}">${sinal(p.team)}</b>`)}
+    ${m.role==='S'?'':l('Farm por minuto, você e ele',p=>x(p.cs,p.ocs,v=>num(v,1)))}${l('Dano por minuto, você e ele',p=>x(p.dmg,p.odmg,v=>int(Math.round(v))))}
+    ${l('Abates, mortes e assistências',p=>`${p.k} / ${p.d} / ${p.ass}`)}${l('Abates do time com você',p=>p.kills?`${p.k+p.ass} de ${p.kills}`:'nenhum abate')}</table>`;
+}
+const MARCA={dragao:'Dragão',anciao:'Dragão Ancião',barao:'Barão',arauto:'Arauto',larva:'Larvas',torre:'Torre',inibidor:'Inibidor'},SIGLA={dragao:'D',anciao:'DA',barao:'B',arauto:'A',larva:'L',torre:'T',inibidor:'I'};
+function grafico(d,m,qual){
+  const T=qual==='time',s1=T?d.team:m.goldDiff,s2=T?null:d.xp;if(!s1||s1.length<3)return'';
+  const W=900,H=300,l=54,rt=14,t0=64,b=24,n=s1.length,all=[...s1,...(s2||[])],mx=Math.max(500,...all.map(Math.abs)),st=[500,1000,2000,2500,5000,10000].find(v=>mx/v<=2)||20000,top=Math.ceil(mx/st)*st,x=i=>l+i*(W-l-rt)/Math.max(1,n-1),y=v=>t0+(H-b-t0)*(1-(v+top)/(2*top)),gr=[];for(let v=-top;v<=top;v+=st)gr.push(v);
+  const li=(s,c)=>`<polyline points="${s.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/>`,xt=t=>x(Math.min(n-1,t/60)),o=esc(nm(m.opp));
+  const eu=d.marks.filter(k=>['abate','assist','morte'].includes(k.k)),ob=d.marks.filter(k=>MARCA[k.k]);let ant=-99;
+  const M=k=>{const X=xt(k.t).toFixed(1);return`<g><title>${ms(k.t)}: ${{abate:'você matou',assist:'você ajudou',morte:'você morreu'}[k.k]}</title><rect x="${X-7}" y="3" width="14" height="20" fill="transparent"/>${k.k==='morte'?`<path d="M${X-4} 9l8 8m0-8l-8 8" stroke="var(--ruim)" stroke-width="2.4" stroke-linecap="round"/>`:k.k==='abate'?`<circle cx="${X}" cy="13" r="4.6" fill="var(--bom)"/>`:`<circle cx="${X}" cy="13" r="3.7" fill="none" stroke="var(--bom)" stroke-width="1.8"/>`}</g>`};
+  const O=k=>{let X=xt(k.t);const w=SIGLA[k.k].length>1?20:15;X=Math.max(X,ant+w+1);ant=X;return`<g><title>${ms(k.t)}: ${MARCA[k.k]}, ${k.us?'seu time':'eles'}</title><rect x="${X-w/2}" y="33" width="${w}" height="16" rx="3" fill="${k.us?'var(--bom)':'var(--ruim)'}"/><text x="${X}" y="45" text-anchor="middle" font-size="11.5" font-weight="700" fill="#191b22">${SIGLA[k.k]}</text></g>`};
+  return`<div class="topo" style="align-items:center"><h2>${T?'Ouro do seu time contra o deles':`Ouro e XP contra ${o}`}</h2><div class="chips">${[['rota','Na rota'],['time','Os times']].map(([k,t])=>`<button data-a="l-graf" data-v="${k}" aria-pressed="${(k==='time')===T}">${t}</button>`).join('')}</div></div>
+  <svg class="gfc" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${T?'Diferença de ouro entre os times':'Diferença de ouro e XP contra o oponente'} por minuto, com seus abates, mortes e os objetivos"><g font-size="12" fill="var(--mute)"><text x="${l-10}" y="17" text-anchor="end">Você</text><text x="${l-10}" y="45" text-anchor="end">Mapa</text>${gr.map(v=>`<line x1="${l}" x2="${W-rt}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'var(--line)':'var(--mute)'}"/><text x="${l-8}" y="${y(v)+4}" text-anchor="end">${sinal(v)}</text>`).join('')}${s1.map((_,i)=>i&&i%5===0?`<text x="${x(i)}" y="${H-5}" text-anchor="middle">${i} min</text>`:'').join('')}</g>
+  ${d.quest&&!T?`<g><title>Missão de rota feita aos ${ms(d.quest.t)}${d.quest.exact?'':' (estimativa)'}</title><line x1="${xt(d.quest.t)}" x2="${xt(d.quest.t)}" y1="${t0-6}" y2="${H-b}" stroke="var(--ink)" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${xt(d.quest.t)+6}" y="${H-b-7}" font-size="12" fill="var(--ink)">missão</text></g>`:''}
+  ${s2?li(s2,'var(--xp)'):''}${li(s1,'var(--acc)')}${s1.map((v,i)=>`<rect x="${x(i)-(W-l)/n/2}" y="${t0-8}" width="${(W-l)/n}" height="${H-b-t0+8}" fill="transparent"><title>${i} min: ${sinal(v)} de ouro${s2?`, ${sinal(s2[i])} de XP`:''}</title></rect>`).join('')}${eu.map(M).join('')}${ob.map(O).join('')}</svg>
+  <p class="lgd mute">${T?'':`<span><i style="background:var(--acc)"></i>Ouro</span><span><i style="background:var(--xp)"></i>XP</span>`}<span><svg width="12" height="12"><circle cx="6" cy="6" r="4.6" fill="var(--bom)"/></svg>Abate</span><span><svg width="12" height="12"><circle cx="6" cy="6" r="3.7" fill="none" stroke="var(--bom)" stroke-width="1.8"/></svg>Assistência</span><span><svg width="12" height="12"><path d="M2 2l8 8m0-8l-8 8" stroke="var(--ruim)" stroke-width="2.4"/></svg>Morte</span>${[...new Set(ob.map(k=>k.k))].map(k=>`<span><b>${SIGLA[k]}</b> ${MARCA[k]}</span>`).join('')}<span>Verde é do seu time</span></p>`;
+}
+const missao=d=>d.quest?`<p class="mute">${d.quest.exact?`Missão de rota feita aos <b>${ms(d.quest.t)}</b>.`:`Missão de rota feita por volta dos <b>${ms(d.quest.t)}</b>. É uma estimativa: a Riot não informou o momento, então o app somou os pontos pelas regras do jogo.`}</p>`:'';
+function resumoH({j,gf}){
+  const m=j.match,s=j.summary,d=m.deep,g=s.goal;
+  return`${s.won?`<p class="cx"><b>Meta cumprida 3 vezes seguidas:</b> ${esc(s.won)}. A próxima está aqui embaixo.</p>`:''}
+    ${d?.zones.length?`<h2>${m.win?'O que decidiu a vitória':'O que decidiu a derrota'}</h2>${viradas(d)}`:''}
+    <div class="bd inv"><section>${d?`<h2>Você e ${esc(nm(m.opp))}</h2>${compara(j)}`:''}</section>
+    <section><h2>${s.faults.length?'O que rever':'Partida limpa'}</h2>${s.faults.length?s.faults.map(f=>`<div class="nt_"><b>${esc(f.title)}</b>${f.why?`<p>${esc(f.why)}</p>`:''}<p class="mute">${esc(f.tip)}</p></div>`).join(''):'<p class="mute">Nenhum dos erros que o app acompanha apareceu.</p>'}
+      ${s.good.length?`<h2>O que foi bem</h2>${s.good.map(t=>`<p class="nt_ ok">${esc(t)}</p>`).join('')}`:''}${s.moments.length?`<h2>Contra ${esc(nm(m.opp))}</h2>${s.moments.map(t=>`<p class="nt_">${esc(t)}</p>`).join('')}`:''}</section></div>
+    ${d?grafico(d,m,gf)+missao(d)+fases(d,m):''}${g?metaC(g):''}`;
+}
+function mortesH({j}){
+  const m=j.match,d=m.deep,dz=m.deaths||[];
+  if(!dz.length)return`<h2>Mortes</h2><p class="mute">${m.d?'A Riot não tem a linha do tempo desta partida.':'Você não morreu nesta partida.'}</p>`;
+  const ln=(x,i)=>{const c=d?.deaths[i],q=esc(nm(x.by)),v=[];
+    if(c&&x.by){const a=[c.gap>=300&&`${int(c.gap)} de ouro a mais`,c.gap<=-300&&`${int(-c.gap)} de ouro a menos`,c.lvl>0&&pl(c.lvl,'nível a mais','níveis a mais'),c.lvl<0&&pl(-c.lvl,'nível a menos','níveis a menos')].filter(Boolean);v.push(a.length?`${q} tinha ${junta(a)} que você`:`${q} estava igual a você em ouro e nível`)}
+    const w=(x.why||[]).map(w=>PQ[w]);if(w.length)v.push(w.join('. '));
+    if(c?.back)v.push(`Na mesma luta, seu time matou ${c.back}`);
+    const dep=c?[c.lost.length?`eles levaram ${ganhos(c.lost)}`:'',c.gain.length?`seu time levou ${ganhos(c.gain)}`:''].filter(Boolean):[];
+    return`<div><b>${ms(x.t)}</b>${x.by?pic(x.by,38):'<span class="ic cp" style="--s:38px"></span>'}<span>${x.by?`Para ${q}${x.n>1?` e mais ${x.n-1}`:', sozinho'}`:'Para torre, tropas ou monstro'}${c?`, ${LUGAR[c.zone]}`:''}${v.map(t=>`<small>${t}.</small>`).join('')}${c?`<small class="${c.lost.length?'d_':c.gain.length?'v_':''}">No minuto seguinte: ${dep.length?junta(dep):'nada mudou no mapa'}.</small>`:''}</span></div>`};
+  return`<div class="bd mt__"><section><h2>Onde você morreu</h2>${mapa(dz,'',1,!m.blue)}</section><section><h2>${pl(dz.length,'morte','mortes')}${d?.me.dead?`, ${ms(d.me.dead)} morto`:''}</h2><div class="mrs">${dz.map(ln).join('')}</div></section></div>`;
+}
+/* o seu caminho: um ponto por minuto, com o minuto escolhido e os 3 anteriores em destaque */
+function caminho(d,m,min){
+  const p=d.path.map(q=>PT_(q[0],q[1])),i=Math.min(min,p.length-1),r=p.slice(Math.max(0,i-3),i+1);
+  return`<svg class="map" viewBox="0 0 149 149" role="img" aria-label="Seu caminho no mapa, minuto ${i}">${fundoM(!m.blue)}${p.map((q,k)=>d.zones[k]?`<circle cx="${q[0]}" cy="${q[1]}" r="1.5" fill="var(--ink)" opacity="${k<=i?.55:.16}"><title>${k} min, ${LUGAR[d.zones[k]]}</title></circle>`:'').join('')}
+    <polyline points="${r.map(q=>q.join(',')).join(' ')}" fill="none" stroke="var(--acc)" stroke-width="1.6" stroke-linejoin="round" stroke-dasharray="2.5 1.6"/><circle cx="${p[i][0]}" cy="${p[i][1]}" r="3.6" fill="${d.zones[i]?'var(--acc)':'var(--ruim)'}" stroke="var(--sup)" stroke-width="1"/></svg>`;
+}
+const doMin=(d,i)=>`<b>${i} min</b> ${d.zones[i]?`Você estava ${LUGAR[d.zones[i]]}.`:'Você estava morto.'}`;
+function mapaH({j,min}){
+  const m=j.match,d=m.deep,n=d.path.length-1,i=Math.min(min??Math.min(14,n),n),cz={},Z=['bot','mid','top','rio','nossa','deles','base','base deles'],F=d.phases;
+  d.zones.forEach((z,k)=>{if(k&&z){const f=F.findIndex((p,q)=>k<p.b||q===F.length-1);(cz[z]??=F.map(()=>0))[f]++}});
+  const tt=F.map((_,f)=>Math.max(1,Object.values(cz).reduce((t,v)=>t+v[f],0))),zs=Z.filter(z=>cz[z]);
+  return`<div class="bd mt__"><section><h2>Seu caminho</h2><div id="cam">${caminho(d,m,i)}</div><input type="range" data-lo="min" min="0" max="${n}" value="${i}" aria-label="Minuto da partida" style="width:100%;max-width:420px;margin-top:10px"><p id="camt">${doMin(d,i)}</p><p class="mute">A Riot informa a posição uma vez por minuto. O que houve entre dois pontos não aparece.</p></section>
+    <section><h2>Onde você passou o tempo</h2><table class="cmp"><tr><th></th>${F.map((p,k)=>`<th class="n">${k?`${p.a} a ${p.b} min`:`Até ${p.b} min`}</th>`).join('')}</tr>${zs.map(z=>`<tr><td>${LUGAR[z].replace(/^n[oa] /,x=>x==='no '?'No ':'Na ')}</td>${cz[z].map((v,f)=>`<td class="n" style="--p:${v/tt[f]}"><span class="ocp">${v?Math.round(100*v/tt[f])+'%':'0%'}</span></td>`).join('')}</tr>`).join('')}</table>
+      <h2>Objetivos</h2>${d.objs.length?`<table class="cmp obj">${d.objs.map(o=>`<tr><td class="n"><b>${ms(o.t)}</b></td><td>${o.what==='larva'?pl(o.n,'larva','larvas'):MARCA[o.what]}</td><td class="${o.us?'v_':'d_'}">${o.us?'Seu time':'Eles'}</td><td class="mute">${o.part?'Você participou':!o.alive?'Você estava morto':o.near?'Você estava perto':`Vivo e longe, ${LUGAR[o.zone]}`}</td></tr>`).join('')}</table>`:'<p class="mute">Nenhum dragão, Arauto, larva ou Barão nesta partida.</p>'}</section></div>`;
+}
+const AULA_={ok:'Cumpriu',part:'Em parte',no:'Não cumpriu',na:'Sem dado'},ROTA_={B:'de ADC',S:'de suporte',M:'de mid'};
+function aulaH({j}){
+  const a=j.aula,v=a.rules.filter(x=>x.state!=='na'),ok=v.filter(x=>x.state==='ok').length;
+  return`<h2>Aula ${ROTA_[j.match.role]}: ${ok} de ${v.length} cumpridas</h2><p class="mute">As regras vêm da aula do ${esc(a.who)}, conferidas com os dados desta partida.${j.match.role==='M'?' A aula é de 2023, então as dicas de itens ficaram de fora.':''}</p><div class="aul">${a.rules.map(x=>`<div class="${x.state}"><span>${AULA_[x.state]}</span><div><b>${esc(x.title)}</b><p>${esc(x.text)}</p></div></div>`).join('')}</div>`;
+}
+function buildH({j,b}){
+  const m=j.match;
+  return`<div class="bd"><section>${m.buys?.length?`<h2>Ordem dos itens</h2><div class="odi">${m.buys.map(b=>`<span>${iti(b.item,38)}<small>${ms(b.t)}</small></span>`).join('')}</div>`:''}<h2>Feitiços</h2><div class="tl_" style="margin-top:0">${fei(m.spells,38)}</div>${nota('jogo:'+m.id,'Sua anotação','O que você faria diferente?')}</section><section>${m.runes?`<h2>Suas runas</h2>${arvore(m.runes,30)}`:''}</section></div>${b?`<h2>Os dois times</h2>${times(b)}`:'<p class="mute">Buscando os dois times…</p>'}`;
+}
+function meuH(t){
+  const j=t.j,fecha='<button class="fechar" data-a="l-fechad" aria-label="Fechar">×</button>';
+  if(!j)return`<div class="lol pd plc"><div class="topo"><h2 role="status">${t.erro?esc(t.erro):'Abrindo a partida…'}</h2>${fecha}</div></div>`;
+  const m=j.match,d=m.deep,s=j.summary,tem=!!d?.zones.length,A=[['resumo','Resumo'],['mortes','Mortes'],...(tem?[['mapa','Mapa e objetivos']]:[]),...(j.aula.rules.length?[['aula','Aula '+ROTA_[m.role]]]:[]),['build','Build e times']];
+  if(!A.some(a=>a[0]===t.ab))t.ab='resumo';
+  return`<div class="lol pd" data-sum="${esc(m.id)}">${capa_(m,s.lp==null?'':`<div class="big"><b class="${s.lp>=0?'v_':'d_'}">${s.lp>0?'+':s.lp<0?'−':''}${Math.abs(s.lp)}</b><span>PdL</span></div>`)}
+    <div class="tl_">${[m.champ,...(m.allies||[])].map(c=>pic(c,38)).join('')}<span class="mute">contra</span>${(m.foes||[]).map(c=>pic(c,38)).join('')}<span class="its_">${sac(m,34)}</span></div>
+    <div class="chips abp">${A.map(([k,n])=>`<button data-a="l-aba" data-v="${k}" aria-pressed="${k===t.ab}">${n}</button>`).join('')}</div>
+    ${t.busca?'<p class="mute" role="status">Buscando o resumo completo desta partida…</p>':t.falta?`<p class="mute">${esc(t.falta)}</p>`:d&&!tem?'<p class="mute">A Riot não tem a linha do tempo desta partida, então faltam as fases, o mapa e a aula.</p>':''}
+    ${({resumo:resumoH,mortes:mortesH,mapa:mapaH,aula:aulaH,build:buildH})[t.ab](t)}</div>`;
 }
 
 /* ---------- historico de um jogador e placar ---------- */
@@ -488,8 +578,8 @@ Object.assign(A,{
   'l-copia':()=>copia(JSON.stringify(conjunto()),'Conjunto copiado.'),
   'l-sub':D_(v=>{sub=v}),'l-quente':D_(v=>{quente=quente===v?'':v}),'l-mais':D_(()=>{most+=40}),
   'l-meta':async()=>{S.goal=(await api('goal',{next:true})).goal;await render();aviso('Meta trocada.')},
-  'l-abre':async b=>{const g=gres||await jogosDe('',false);let m=g.matches.find(x=>x.id===b.dataset.v);if(!m)m=(await jogosDe('',false)).matches.find(x=>x.id===b.dataset.v);if(m)partida(m)},
-  'l-resumo':b=>resumo(b.dataset.v),'l-fechad':()=>$('#dlg').close(),
+  'l-abre':b=>partida(b.dataset.v),'l-aba':b=>{const t=pilha.at(-1);t.ab=b.dataset.v;pinta(true)},'l-graf':b=>{pilha.at(-1).gf=b.dataset.v;pinta()},
+  'l-fechad':()=>$('#dlg').close(),
   'l-confere':async()=>{await api('live/now',{});aviso('Conferindo com a Riot.');setTimeout(()=>{if(pag==='lol'&&tb==='live')tenta(render)},1800)},
   'l-cli':async()=>{await salva({client:true});await api('live/now',{});aviso('Ligado. Procurando a partida.')},
   'l-diag':()=>copia(`Tsuzuku, patch ${S.version}, servidor ${S.platform}\nleitura do cliente: ${S.client?S.clientSt:'desligada'}\njogadores com nome no jogo: ${lv.live.players.filter(p=>!p.hidden).length} de 10\n${(lv.log||[]).join('\n')}`,'Diagnóstico copiado. Ele não tem nomes nem a sua chave.'),
@@ -498,7 +588,7 @@ Object.assign(A,{
   'l-esquece':()=>salva({forgetKey:true},'Chave apagada.'),
 });
 document.addEventListener('submit',e=>{if(e.target.id!=='l-conta')return;const t=e.target;tenta(async()=>{const c={riotId:t.rid.value,platform:t.pf.value},k=t.k.value.trim();if(k)c.key=k;const era=conn();t.k.value='';document.activeElement?.blur();await salva(c,'Salvo.');if(!era&&conn())await quero('games')})});
-document.addEventListener('input',e=>{const k=e.target.dataset.lo;if(k==='q'){q=e.target.value;tenta(render)}else if(k==='bq'){bq=e.target.value;tenta(render)}});
+document.addEventListener('input',e=>{const k=e.target.dataset.lo;if(k==='q'){q=e.target.value;tenta(render)}else if(k==='bq'){bq=e.target.value;tenta(render)}else if(k==='min'){const t=pilha.at(-1),d=t?.j?.match.deep;if(d){t.min=+e.target.value;$('#cam').innerHTML=caminho(d,t.j.match,t.min);$('#camt').innerHTML=doMin(d,t.min)}}});
 document.addEventListener('keydown',e=>{
   const k=e.target.dataset?.lo;
   if(pag==='lol'&&e.ctrlKey&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='f'){const c=$('[data-lo=q],[data-lo=bq]');if(c&&!$('#dlg').open){e.preventDefault();c.focus();c.select()}}
@@ -545,5 +635,5 @@ let ult2=0;
 function vigia(){olhando();if(!vT&&pag==='lol')vT=setTimeout(passo,!D?500:S.sel?900:S.syncDone<S.syncTotal||S.liveId?2000:3000)}
 /* veio de um aviso do Windows: "lol/live", "lol/resumo:ID" */
 window.lolVai=async a=>{const x=a.slice(4);await base();if(x.startsWith('resumo:')){await quero('games');await api('seen',{}).catch(()=>{});await resumo(x.slice(7))}else await quero(x in TB?x:'live')};
-window.LOL_={ocr,get S(){return S},get D(){return D},get F(){return F},lePrint,get tb(){return tb}};
+window.LOL_={ocr,get S(){return S},get D(){return D},get F(){return F},lePrint,get tb(){return tb},gres:()=>gres,partida};
 })();

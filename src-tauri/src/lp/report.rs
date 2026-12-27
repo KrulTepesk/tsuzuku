@@ -2,6 +2,7 @@
 
 use crate::lp::agg::{patch_of, pos_letter, spell_key, Count, WL};
 use crate::lp::buys::purchases;
+use crate::lp::deep::Deep;
 use crate::lp::riot::{Match, Participant, Timeline};
 use crate::lp::statics::Static;
 use crate::lp::stats::conf_level;
@@ -60,6 +61,8 @@ pub struct Report {
     #[serde(deserialize_with = "nz")]
     pub flags: Vec<String>,
     pub has_tl: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub deep: Option<Box<Deep>>, // o resumo completo; as partidas antigas ganham aos poucos
 }
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
 #[serde(default)]

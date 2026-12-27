@@ -7,6 +7,7 @@ use crate::lp::live::{self, Live};
 use crate::lp::local::{self, LocalPlayer, Select};
 use crate::lp::model::{guess_model, train, Model, MIN_DRAFTS};
 use crate::lp::os;
+use crate::lp::deep;
 use crate::lp::report::{build_report, Report, REPORT_VERSION};
 use crate::lp::riot::*;
 use crate::lp::server;
@@ -104,6 +105,7 @@ pub struct State {
     flop_at: i64,
     older: bool,       // as partidas mais antigas já foram lidas
     synced: bool,      // a primeira leitura das suas partidas terminou
+    deep_skip: BTreeSet<String>, // partidas antigas sem resumo completo possível
     pub fresh: String, // partida que acabou de entrar: a janela mostra o resumo
     pub nav: String,   // o que abrir quando a pessoa clica em um aviso
 }
@@ -441,9 +443,11 @@ impl App {
                     }
                 }
             }
+            // o resumo completo das partidas antigas entra aos poucos, com a pessoa fora de jogo
+            let more = self.deepen(ctx, 8);
             // logo depois de uma partida, confere mais vezes até a Riot publicar o resultado
             let just = now_ms() - self.lock().ended < 10 * 60_000;
-            if !ctx.wait(secs(if just { 20 } else { 180 }), Wake::Sync) {
+            if !ctx.wait(secs(if more { 5 } else if just { 20 } else { 180 }), Wake::Sync) {
                 return;
             }
         }
@@ -521,6 +525,9 @@ impl App {
                     }
                 };
                 rp = build_report(&m, tl.as_ref(), &me.puuid, &st);
+                if let Some(rp) = &mut rp {
+                    rp.deep = deep::build(&m, tl.as_ref(), &me.puuid).map(Box::new);
+                }
                 let mut s = self.lock();
                 if !ctx.done() {
                     s.ag.add(&m, tl.as_ref(), &st); // a sua ranqueada também conta para o elo
@@ -565,6 +572,65 @@ impl App {
             }
         }
         Ok(())
+    }
+
+    /// deep_of busca de novo uma partida sua e guarda o resumo completo. Ela já contou para o elo.
+    pub fn deep_of(&self, ctx: &Ctx, bg: bool, id: &str) -> Res<bool> {
+        let (r, me, mdir) = {
+            let s = self.lock();
+            (s.riot.clone().ok_or(Fail::Cancelled)?, s.me.puuid.clone(), s.mdir.clone())
+        };
+        let m = r.game(ctx, bg, id)?;
+        let tl = match r.timeline(ctx, bg, id) {
+            Ok(t) => Some(t),
+            Err(e) if e.not_found() => None,
+            Err(e) => return Err(e),
+        };
+        let Some(d) = deep::build(&m, tl.as_ref(), &me) else { return Ok(false) };
+        let mut s = self.lock();
+        if s.mdir != mdir {
+            return Ok(false); // trocou de conta no meio
+        }
+        let Some(rp) = s.reports.get_mut(id) else { return Ok(false) };
+        rp.deep = Some(Box::new(d));
+        let b = serde_json::to_vec(rp).unwrap_or_default();
+        drop(s);
+        let _ = write_atomic(&mdir.join(format!("{}.json", safe_name(id))), &b);
+        Ok(true)
+    }
+
+    /// deepen completa até n partidas antigas, da mais nova para a mais velha. Devolve se ainda faltam.
+    fn deepen(&self, ctx: &Ctx, n: usize) -> bool {
+        for i in 0..=n {
+            if ctx.done() || crate::lp::ocupado() {
+                return false;
+            }
+            let id = {
+                let s = self.lock();
+                if !s.synced || !s.err.is_empty() {
+                    return false;
+                }
+                let mut v: Vec<&Report> = s.reports.values().filter(|r| r.deep.as_ref().is_none_or(|d| d.v < deep::DEEP_VERSION) && !s.deep_skip.contains(&r.id)).collect();
+                v.sort_by_key(|r| -r.when);
+                match v.first() {
+                    None => return false,
+                    Some(_) if i == n => return true,
+                    Some(r) => r.id.clone(),
+                }
+            };
+            match self.deep_of(ctx, true, &id) {
+                Ok(true) => {}
+                // não existe mais ou veio incompleta: não tenta de novo até reabrir
+                Ok(false) => {
+                    self.lock().deep_skip.insert(id);
+                }
+                Err(e) if e.not_found() => {
+                    self.lock().deep_skip.insert(id);
+                }
+                Err(_) => return false,
+            }
+        }
+        false
     }
 
     /// run_elo junta estatística anônima de partidas ranqueadas do elo, sem pressa.

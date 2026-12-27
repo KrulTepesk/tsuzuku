@@ -425,6 +425,26 @@ pub struct Participant {
     pub quest: i64, // vaga da missão de rota; no atirador, a bota
     #[serde(rename = "challenges", deserialize_with = "nz")]
     pub ch: Challenges,
+    #[serde(rename = "champLevel", deserialize_with = "int")]
+    pub level: i64,
+    #[serde(rename = "totalDamageTaken", deserialize_with = "int")]
+    pub taken: i64,
+    #[serde(rename = "damageSelfMitigated", deserialize_with = "int")]
+    pub mitigated: i64,
+    #[serde(rename = "totalHealsOnTeammates", deserialize_with = "int")]
+    pub heal: i64,
+    #[serde(rename = "totalDamageShieldedOnTeammates", deserialize_with = "int")]
+    pub shield: i64,
+    #[serde(rename = "timeCCingOthers", deserialize_with = "int")]
+    pub cc: i64,
+    #[serde(rename = "totalTimeSpentDead", deserialize_with = "int")]
+    pub dead: i64,
+    #[serde(rename = "damageDealtToTurrets", deserialize_with = "int")]
+    pub turrets: i64,
+    #[serde(rename = "wardsPlaced", deserialize_with = "int")]
+    pub wards: i64,
+    #[serde(rename = "wardsKilled", deserialize_with = "int")]
+    pub cleared: i64,
     #[serde(deserialize_with = "nz")]
     pub perks: Perks,
 }
@@ -435,6 +455,10 @@ pub struct Challenges {
     pub lane10: f64,
     #[serde(rename = "jungleCsBefore10Minutes", deserialize_with = "flt")]
     pub jg10: f64,
+    #[serde(rename = "soloKills", deserialize_with = "flt")]
+    pub solo: f64,
+    #[serde(rename = "turretPlatesTaken", deserialize_with = "flt")]
+    pub plates: f64,
 }
 #[derive(Deserialize, Default)]
 #[serde(default)]
@@ -533,6 +557,18 @@ pub struct PFrame {
     pub jungle: i64,
     #[serde(rename = "position", deserialize_with = "nz")]
     pub pos: Pt,
+    #[serde(deserialize_with = "int")]
+    pub xp: i64,
+    #[serde(deserialize_with = "int")]
+    pub level: i64,
+    #[serde(rename = "damageStats", deserialize_with = "nz")]
+    pub dmg: DmgStats,
+}
+#[derive(Deserialize, Default, Clone, Copy)]
+#[serde(default)]
+pub struct DmgStats {
+    #[serde(rename = "totalDamageDoneToChampions", deserialize_with = "int")]
+    pub champs: i64,
 }
 impl Frame {
     pub fn of(&self, id: i64) -> PFrame {
@@ -570,6 +606,12 @@ pub struct Event {
     pub skill: i64,
     #[serde(rename = "levelUpType", deserialize_with = "txt")]
     pub level: String,
+    #[serde(rename = "monsterSubType", deserialize_with = "txt")]
+    pub sub: String,
+    #[serde(rename = "buildingType", deserialize_with = "txt")]
+    pub building: String,
+    #[serde(rename = "teamId", deserialize_with = "int")]
+    pub owner: i64, // dono da torre que caiu
 }
 
 #[cfg(test)]

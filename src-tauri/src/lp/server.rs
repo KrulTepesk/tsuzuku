@@ -11,6 +11,8 @@ use crate::lp::pros;
 use crate::lp::report::{analyze, FLAGS};
 use crate::lp::riot::region;
 use crate::lp::statics::{dd_base, fetch, Static};
+use crate::lp::aula;
+use crate::lp::deep::compare;
 use crate::lp::stats::bench_tips;
 use crate::lp::util::*;
 use crate::lp::vision::{smaller, Vision, NOT_FOUND};
@@ -147,21 +149,52 @@ fn route(a: &Arc<App>, q: &Req) -> Out {
         ("GET", "/api/matches") => {
             let s = a.lock();
             let rs = mine(&s.reports, arg("role"), arg("ranked") == "1");
+            // o resumo completo de cada partida vai so quando ela abre
+            let list: Vec<Value> = rs.iter().map(|r| {
+                let mut v = json!(r);
+                v.as_object_mut().map(|o| o.remove("deep"));
+                v
+            }).collect();
+            let aula: Vec<Value> = ["B", "S", "M"].iter().map(|x| json!({"role": x, "who": aula::teacher(x), "rules": aula::stats(&rs, x)})).filter(|v| v["rules"].as_array().is_some_and(|a| !a.is_empty())).collect();
+            let full = rs.iter().filter(|r| r.deep.is_some()).count();
             #[derive(Serialize)]
             struct Res<'a, A, B, C> {
-                matches: &'a [&'a crate::lp::report::Report],
+                matches: Vec<Value>,
+                aula: Vec<Value>,
+                full: usize,
                 analysis: A,
                 bench: B,
                 weeks: C,
                 pdl: &'a [crate::lp::evolve::Lp],
             }
-            ok(&Res { matches: &rs, analysis: analyze(&rs), bench: bench_tips(&s.ag, &rs), weeks: weeks(&rs, chrono::Local::now()), pdl: &s.lps })
+            ok(&Res { matches: list, aula, full, analysis: analyze(&rs), bench: bench_tips(&s.ag, &rs), weeks: weeks(&rs, chrono::Local::now()), pdl: &s.lps })
         }
         ("GET", "/api/summary") => {
             let s = a.lock();
             let Some(r) = s.reports.get(arg("id")) else { return bad(404, "partida não encontrada") };
-            let opp = s.st.as_ref().map(|st| st.name(&r.opp)).unwrap_or_else(|| r.opp.clone());
-            ok(&json!({"match": r, "summary": summary(r, &mine(&s.reports, "", false), &s.cfg.goal, &s.lps, &opp)}))
+            let name = |c: &str| s.st.as_ref().map(|st| st.name(c)).unwrap_or_else(|| c.into());
+            let rs = mine(&s.reports, "", false);
+            let (rows, n) = compare(r, &rs);
+            ok(&json!({"match": r, "summary": summary(r, &rs, &s.cfg.goal, &s.lps, &name(&r.opp)), "rows": rows, "rowsN": n,
+                "aula": {"who": aula::teacher(&r.role), "rules": aula::lessons(r, &name)}}))
+        }
+        // a pessoa abriu uma partida antiga que ainda nao tem o resumo completo
+        ("POST", "/api/deep") => {
+            let id = read::<Value>(q).and_then(|v| v["id"].as_str().map(String::from)).unwrap_or_default();
+            let ctx = {
+                let s = a.lock();
+                if !s.reports.contains_key(&id) {
+                    return bad(404, "partida não encontrada");
+                }
+                s.ctx.clone()
+            };
+            let Some(ctx) = ctx else { return bad(409, "Conecte com a Riot para ver o resumo completo desta partida.") };
+            match a.deep_of(&ctx, false, &id) {
+                Ok(true) => done(),
+                Ok(false) => bad(404, "A Riot não tem mais os dados desta partida."),
+                Err(e) if e.not_found() => bad(404, "A Riot não tem mais os dados desta partida."),
+                Err(e) => bad(502, &format!("Não consegui buscar os dados desta partida: {e}.")),
+            }
         }
         ("POST", "/api/goal") => {
             let next = read::<Value>(q).is_some_and(|v| v["next"] == true);
@@ -259,7 +292,7 @@ fn state(a: &Arc<App>) -> Out {
         "antigo": crate::lp::ANTIGO.load(Ordering::Relaxed), "liveId": s.live.as_ref().map_or(0, |l| l.id), "canRead": s.can_read, "ready": s.st.is_some(), "staticError": s.st_err,
         "version": s.st.as_ref().map_or("", |x| &x.version), "hasKey": !s.key.is_empty(), "keyEnd": tail(&s.key), "keyBad": s.key_bad, "error": s.err,
         "riotId": id, "platform": c.platform, "tiers": c.tiers, "collect": c.collect, "styles": c.styles, "notes": c.notes, "ui": c.ui, "model": s.model,
-        "leagues": lg, "games": s.reports.len(), "syncDone": s.sync.0, "syncTotal": s.sync.1, "eloGames": s.ag.games(),
+        "leagues": lg, "games": s.reports.len(), "full": s.reports.values().filter(|r| r.deep.is_some()).count(), "syncDone": s.sync.0, "syncTotal": s.sync.1, "eloGames": s.ag.games(),
         "sel": s.sel, "client": c.client, "clientSt": s.client_st, "noLive": c.no_live, "noPros": c.no_pros,
         "noNotify": c.no_notify, "fresh": s.fresh, "nav": s.nav, "goal": c.goal.view(&mine(&s.reports, "", false), "")
     }))
