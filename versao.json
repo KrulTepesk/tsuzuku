@@ -1,22 +1,26 @@
 {
-  "versao": "0.13.3",
-  "titulo": "Filme é filme",
+  "versao": "0.13.4",
+  "titulo": "Bot no bot",
   "itens": [
     {
       "tipo": "correcao",
-      "texto": "Filmes vistos na HBO Max, Netflix, Prime Video e Disney+ não são mais confundidos com série. Os que já estavam na lista de não achados também abrem certo."
+      "texto": "Mapa das mortes no LoL: de lado vermelho, o top e o bot apareciam trocados. Agora cada partida aparece como no minimapa, e as antigas também se corrigem."
     },
     {
       "tipo": "melhoria",
-      "texto": "Ao adicionar, se não houver nada em Séries, Filmes ou Animes, o app procura sozinho nas outras duas e avisa onde achou."
+      "texto": "O mapa mostra Top, Mid e Bot, e os horários das mortes não ficam mais um em cima do outro."
+    },
+    {
+      "tipo": "correcao",
+      "texto": "Ao adicionar uma série, se o nome completo não existir, o app procura pelo nome mais curto. Harry Potter e a Pedra Filosofal, por exemplo, está na base só como Harry Potter."
     }
   ],
   "windows": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.13.3/Tsuzuku.exe",
-    "sha256": "171b542987837ee1e436d0e16b4febd6f16d84cd324aa6e2bdb224a7ef68615d"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.13.4/Tsuzuku.exe",
+    "sha256": "c41915a5110d379ac81f7fc0cae4b10f3166ca0e425f1c1c361bf3ec6a3815e0"
   },
   "instalador": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.13.3/Tsuzuku-Instalador.exe",
-    "sha256": "f26466ae8e34ad24bfba9753941ae6d7ade248cdaabba7d6db0b4ef25e7c7618"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.13.4/Tsuzuku-Instalador.exe",
+    "sha256": "c9336ebcac86e0d4b966386fc6d545d21e6e24ff5ac42586b51251ce6d377690"
   }
 }
