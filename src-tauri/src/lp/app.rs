@@ -39,6 +39,7 @@ pub struct Config {
     pub goal: Goal,    // o erro que a pessoa está tentando eliminar
     pub no_tray: bool, // fechar a janela fecha o app
     pub no_notify: bool,
+    pub no_pause: bool, // não sugerir pausa depois de perder
     pub no_live: bool, // não reconhecer a partida pela API local do jogo
     pub client: bool,  // ler a seleção de campeões do cliente
     pub no_pros: bool, // não buscar as partidas dos pros
@@ -60,6 +61,7 @@ impl Default for Config {
             goal: Goal::default(),
             no_tray: false,
             no_notify: false,
+            no_pause: false,
             no_live: false,
             client: false,
             no_pros: false,
@@ -161,6 +163,13 @@ impl State {
         v.sort_by_key(|x| -x.1);
         f.extend(v.iter().take(3).map(|x| x.0.to_string()));
         f
+    }
+    /// pausa sugere parar um pouco, se a última partida foi perdida e os números mostram que vale.
+    pub fn pausa(&self) -> Option<crate::lp::pausa::Pausa> {
+        if self.cfg.no_pause {
+            return None;
+        }
+        crate::lp::pausa::pausa(self.reports.values(), now_ms(), crate::lp::pausa::hora_local)
     }
     fn match_title(&self, r: &Report) -> String {
         let n = self.st.as_ref().map(|s| s.name(&r.champ)).unwrap_or_else(|| r.champ.clone());
@@ -552,7 +561,12 @@ impl App {
                     let _ = self.save_config(&s);
                     s.fresh = id.clone();
                     s.ended = now_ms() - 9 * 60_000; // mais um minuto, para os PdL chegarem
-                    self.notify(&s, title, "O resumo está pronto. Clique para ver o que pesou e a sua meta.".into(), format!("resumo:{id}"));
+                    // a pausa vai no mesmo aviso, e nunca com outra partida já aberta
+                    let (title, text) = match s.pausa().filter(|p| p.id == *id && !crate::lp::ocupado()) {
+                        Some(p) => (p.title, format!("{} O resumo desta partida está pronto.", p.text)),
+                        None => (title, "O resumo está pronto. Clique para ver o que pesou e a sua meta.".into()),
+                    };
+                    self.notify(&s, title, text, format!("resumo:{id}"));
                 }
             } else {
                 s.skip.insert(id.clone());

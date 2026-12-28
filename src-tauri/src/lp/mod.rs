@@ -13,6 +13,7 @@ mod live;
 mod local;
 mod model;
 mod os;
+mod pausa;
 mod people;
 mod pros;
 mod report;

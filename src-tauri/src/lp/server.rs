@@ -293,7 +293,7 @@ fn state(a: &Arc<App>) -> Out {
         "version": s.st.as_ref().map_or("", |x| &x.version), "hasKey": !s.key.is_empty(), "keyEnd": tail(&s.key), "keyBad": s.key_bad, "error": s.err,
         "riotId": id, "platform": c.platform, "tiers": c.tiers, "collect": c.collect, "styles": c.styles, "notes": c.notes, "ui": c.ui, "model": s.model,
         "leagues": lg, "games": s.reports.len(), "full": s.reports.values().filter(|r| r.deep.is_some()).count(), "syncDone": s.sync.0, "syncTotal": s.sync.1, "eloGames": s.ag.games(),
-        "sel": s.sel, "client": c.client, "clientSt": s.client_st, "noLive": c.no_live, "noPros": c.no_pros,
+        "sel": s.sel, "client": c.client, "clientSt": s.client_st, "noLive": c.no_live, "noPros": c.no_pros, "noPause": c.no_pause, "pausa": s.pausa().filter(|_| s.live.is_none() && !crate::lp::ocupado()),
         "noNotify": c.no_notify, "fresh": s.fresh, "nav": s.nav, "goal": c.goal.view(&mine(&s.reports, "", false), "")
     }))
 }
@@ -310,6 +310,7 @@ struct ConfigReq {
     no_live: Option<bool>,
     client: Option<bool>,
     no_notify: Option<bool>,
+    no_pause: Option<bool>,
     no_pros: Option<bool>,
     forget_key: bool,
     ui: Option<BTreeMap<String, String>>,
@@ -375,6 +376,7 @@ fn config(a: &Arc<App>, q: &Req) -> Out {
     put(&mut s.cfg.client, c.client);
     put(&mut s.cfg.no_notify, c.no_notify);
     put(&mut s.cfg.no_pros, c.no_pros);
+    put(&mut s.cfg.no_pause, c.no_pause);
     put(&mut s.cfg.styles, c.styles);
     for (k, v) in c.ui.into_iter().flatten() {
         if k.len() < 20 && v.len() < 40 && (s.cfg.ui.len() < 20 || s.cfg.ui.contains_key(&k)) {

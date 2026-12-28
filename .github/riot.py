@@ -50,6 +50,8 @@ def jogo(mid):
         ts[lado][q]=c
     f=sum(forca(c) for c in ts[0])-sum(forca(c) for c in ts[1]);azul=r.random()<1/(1+2.718**(-f*.7))
     dur=r.randint(1320,2280);ps=[];mt=dur//60
+    perdeu=meu and i<2 and 'perdeu' in sys.argv # as duas mais novas: derrotas seguidas, agora ha pouco
+    if perdeu:azul=lado==1
     for t in(0,1):
         for k,x in enumerate(ORD):
             c=ts[t][k];w=azul==(t==0);kk=int(r.triangular(0,12 if x!='S' else 4,3 if x!='S' else 1));d=max(0,int(r.gauss(4 if w else 6.4,1.8)));a=int(r.gauss(9 if x!='S' else 15,3)*(1.2 if w else .7))
@@ -66,6 +68,7 @@ def jogo(mid):
         v=(n-9000000)//100;ps[lado*5+v%5]['puuid']=f'V-{v}';c0=[x for t in ESCALA for x in t][v]
         if r.random()<.45 and c0 not in ja:ps[lado*5+v%5]['championName']=c0
     when=AGORA-int((i*.62+.1)*86400000) if meu else AGORA-r.randint(1,9)*86400000
+    if perdeu:when=AGORA-(i+1)*45*60000
     bans=r.sample([c for c in ID if c not in ja],10)
     g=dict(metadata=dict(matchId=mid),info=dict(gameCreation=when,gameStartTimestamp=when+75000,gameDuration=dur,gameVersion='.'.join(ver.split('.')[:2])+'.1',queueId=(420 if not meu or r.random()<.8 else 400) if not pro or n%100<50 else (450,0,420,400)[n%4],mapId=11,teams=[dict(teamId=100+100*t,bans=[dict(championId=ID[b]) for b in bans[t*5:t*5+5]]) for t in(0,1)],participants=ps))
     G[mid]=g;return g
