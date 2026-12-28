@@ -27,6 +27,8 @@ fn guardado(m: &Mutex<Connection>, k: &str, f: impl FnOnce() -> Result<Value, St
         return Ok(v);
     }
     match f() {
+        // pela metade: mostra, mas da proxima vez procura de novo
+        Ok(v) if v["parcial"] == true => Ok(v),
         Ok(v) => {
             let _ = m.lock().unwrap().execute("INSERT OR REPLACE INTO obras(key,dados,ts) VALUES(?1,?2,?3)", params![k, v.to_string(), db::now()]);
             Ok(v)
@@ -68,14 +70,17 @@ fn principal(ini: i64, l: &[Liga], tem: &dyn Fn(i64) -> bool) -> BTreeSet<i64> {
 }
 
 fn anilist(id: i64, manga: bool) -> Result<Value, String> {
-    let q = format!("query($i:[Int]){{Page(perPage:50){{media(id_in:$i){{isAdult startDate{{year month day}} relations{{edges{{relationType(version:2) node{{id type format isAdult status}}}}}} {}}}}}}}", api::MEDIA);
+    // dois passos por pergunta: uma saga longa chega inteira em poucas
+    const NO: &str = "id type format isAdult status";
+    let q = format!("query($i:[Int]){{Page(perPage:50){{media(id_in:$i){{isAdult startDate{{year month day}} relations{{edges{{relationType(version:2) node{{{NO} relations{{edges{{relationType(version:2) node{{{NO}}}}}}}}}}}}} {}}}}}}}", api::MEDIA);
     let tipo = if manga { "MANGA" } else { "ANIME" };
     let mut nos: BTreeMap<i64, Value> = BTreeMap::new();
     let mut l: Vec<Liga> = vec![];
     let mut fila = vec![id];
     // quem entrou por derivado ou outra versao aparece, mas nao puxa mais ninguem
     let mut folha: BTreeSet<i64> = BTreeSet::new();
-    for volta in 0..6 {
+    let mut parcial = false;
+    for volta in 0..9 {
         fila.retain(|x| !nos.contains_key(x));
         fila.sort();
         fila.dedup();
@@ -89,13 +94,12 @@ fn anilist(id: i64, manga: bool) -> Result<Value, String> {
         let d = match api::anilist(&q, json!({"i": fila})) {
             Ok(d) => d,
             Err(e) if nos.is_empty() => return Err(e),
-            Err(_) => break, // fica com o que ja veio
+            Err(_) => { parcial = true; break } // fica com o que ja veio
         };
         fila.clear();
-        for m in d["Page"]["media"].as_array().unwrap_or(&vec![]) {
-            let Some(a) = m["id"].as_i64() else { continue };
-            nos.insert(a, m.clone());
-            for e in m["relations"]["edges"].as_array().unwrap_or(&vec![]) {
+        let mut lig = |a: i64, r: &Value, nos: &BTreeMap<i64, Value>, fila: &mut Vec<i64>| {
+            let mut segue = vec![];
+            for e in r["edges"].as_array().unwrap_or(&vec![]) {
                 let (n, r) = (&e["node"], e["relationType"].as_str().unwrap_or(""));
                 let Some(b) = n["id"].as_i64() else { continue };
                 let serve = n["type"] == tipo && n["isAdult"] != true && n["status"] != "CANCELLED" && !["MUSIC", "NOVEL"].iter().any(|f| n["format"] == *f);
@@ -109,6 +113,15 @@ fn anilist(id: i64, manga: bool) -> Result<Value, String> {
                 }
                 l.push((a, r.into(), b));
                 fila.push(b);
+                segue.push((b, n["relations"].clone()));
+            }
+            segue
+        };
+        for m in d["Page"]["media"].as_array().unwrap_or(&vec![]) {
+            let Some(a) = m["id"].as_i64() else { continue };
+            nos.insert(a, m.clone());
+            for (b, r) in lig(a, &m["relations"], &nos, &mut fila) {
+                lig(b, &r, &nos, &mut fila);
             }
         }
     }
@@ -133,7 +146,7 @@ fn anilist(id: i64, manga: bool) -> Result<Value, String> {
     for v in [&mut ordem, &mut extras] {
         v.sort_by_key(|x| (x["quando"].as_i64(), x["source_id"].as_str().and_then(|s| s.parse::<i64>().ok())));
     }
-    Ok(json!({"ordem": ordem, "extras": extras}))
+    Ok(json!({"ordem": ordem, "extras": extras, "parcial": parcial}))
 }
 
 /* ---------- filmes da mesma saga ---------- */
@@ -158,6 +171,7 @@ fn escolhe_saga(rows: &[Value], pt: bool) -> Value {
         let ano = d.get(..4).filter(|a| a.chars().all(|c| c.is_ascii_digit()));
         let orig = [&r["en"], &r["mul"], &r["pt"]].into_iter().find_map(|x| x.as_str()).unwrap_or("?");
         let mut x = filme(i, if pt { r["pt"].as_str().unwrap_or(orig) } else { orig }, ano);
+        x["original"] = json!(orig);
         x["saiu"] = json!(api::iso(d).is_some_and(|t| t <= hoje));
         (if d.is_empty() { "9999".into() } else { d.to_string() }, x)
     }).collect();
@@ -363,9 +377,9 @@ mod tests {
             println!("BUSCA {k} {q}: {:?}", api::search(k, q).map(|l| l.iter().take(4).map(|x| x["title"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>()));
             std::thread::sleep(Duration::from_secs(1));
         }
-        for (n, i, m) in [("Attack on Titan", 16498, false), ("Naruto", 20, false), ("Fate/Zero", 10087, false), ("Frieren", 154587, false), ("Demon Slayer: Mugen Train", 112151, false), ("One Piece mangá", 30013, true)] {
+        for (n, i, m) in [("Attack on Titan", 16498, false), ("Demon Slayer: Mugen Train", 112151, false), ("One Piece mangá", 30013, true), ("One Piece", 21, false), ("Haikyuu", 20464, false)] {
             match anilist(i, m) {
-                Ok(v) => println!("ORDEM {n}: {}\n   extras {}: {}", t(&v["ordem"]), v["extras"].as_array().unwrap().len(), t(&v["extras"]).chars().take(700).collect::<String>()),
+                Ok(v) => println!("ORDEM {n}: {}\n   extras {}: {}", format!("[parcial {}] {}", v["parcial"], t(&v["ordem"])), v["extras"].as_array().unwrap().len(), t(&v["extras"]).chars().take(700).collect::<String>()),
                 Err(e) => println!("ORDEM {n}: ERRO {e}"),
             }
             std::thread::sleep(Duration::from_secs(3));
