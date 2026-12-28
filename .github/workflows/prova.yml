@@ -1,0 +1,8 @@
+name: prova
+on: workflow_dispatch
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -u .github/prova_nomes.py
