@@ -1,30 +1,22 @@
 {
-  "versao": "0.15.0",
-  "titulo": "Suas mortes em vídeo",
+  "versao": "0.15.1",
+  "titulo": "Mortes ocupando menos espaço",
   "itens": [
     {
-      "tipo": "novo",
-      "texto": "Cada morte no LoL vira um vídeo de 18 segundos, para rever depois da partida na aba Mortes. O app guarda as das últimas 10 partidas e manda as mais velhas para a Lixeira. Dá para guardar, mudar a quantidade ou desligar em Gravar meus jogos."
-    },
-    {
-      "tipo": "novo",
-      "texto": "Cada partida mostra os clipes dela, também os da NVIDIA e do Discord, e uma barra com a partida inteira: clique numa morte ou num clipe para assistir."
-    },
-    {
-      "tipo": "novo",
-      "texto": "Diário das partidas: diga como foi, o que pesou e escreva o que quiser. Em Meus jogos, Diário, veja dia por dia e o que suas marcas mostram."
+      "tipo": "correcao",
+      "texto": "O app não grava mais suas mortes no ARAM: elas não aparecem em Meus jogos e só ocupavam espaço. As que já estavam gravadas vão sozinhas para a Lixeira, menos as que você marcou para guardar."
     },
     {
       "tipo": "melhoria",
-      "texto": "Clipes do LoL ganham nome sozinhos, com a jogada, o campeão e o minuto. O nome que você escreveu não muda."
+      "texto": "Os vídeos das mortes passam de uns 40 MB para uns 12 MB cada. O app faz isso sozinho, com o jogo fechado."
     }
   ],
   "windows": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.15.0/Tsuzuku.exe",
-    "sha256": "55dbfed5af611a50bfb78d128a6f979588de9495788c6067040f23748a57eae7"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.15.1/Tsuzuku.exe",
+    "sha256": "03088a869fe73ef6583050bb6a8c67ff2137a386a62f78e9ddb5ff9c0736d129"
   },
   "instalador": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.15.0/Tsuzuku-Instalador.exe",
-    "sha256": "ef58d80ba22e386307f5c1f293021cc667a152e9578be5f26e33865dd24f1ae5"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.15.1/Tsuzuku-Instalador.exe",
+    "sha256": "2cdce0974f1eaeb011b9a1216c3cbb467449b564869061d5a333a9715d0ccac3"
   }
 }
