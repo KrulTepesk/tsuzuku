@@ -1,34 +1,30 @@
 {
-  "versao": "0.14.0",
-  "titulo": "Resumo completo",
+  "versao": "0.15.0",
+  "titulo": "Suas mortes em vídeo",
   "itens": [
     {
       "tipo": "novo",
-      "texto": "Resumo novo de cada partida do LoL: o que decidiu, você ao lado do seu oponente e da sua média, a partida por fase, e o gráfico de ouro e XP com abates, mortes e objetivos."
+      "texto": "Cada morte no LoL vira um vídeo de 18 segundos, para rever depois da partida na aba Mortes. O app guarda as das últimas 10 partidas e manda as mais velhas para a Lixeira. Dá para guardar, mudar a quantidade ou desligar em Gravar meus jogos."
     },
     {
       "tipo": "novo",
-      "texto": "Cada morte mostra quanto ouro quem te matou tinha a mais e o que o time deles levou no minuto seguinte."
+      "texto": "Cada partida mostra os clipes dela, também os da NVIDIA e do Discord, e uma barra com a partida inteira: clique numa morte ou num clipe para assistir."
     },
     {
       "tipo": "novo",
-      "texto": "Mapa e objetivos: o seu caminho minuto a minuto, onde você passou o tempo e se estava perto de cada dragão, Arauto e Barão."
+      "texto": "Diário das partidas: diga como foi, o que pesou e escreva o que quiser. Em Meus jogos, Diário, veja dia por dia e o que suas marcas mostram."
     },
     {
-      "tipo": "novo",
-      "texto": "Aula da sua rota, para ADC, suporte e mid: o que você cumpriu em cada partida, com o minuto. Em O que melhorar, quantas vezes você cumpre cada regra."
-    },
-    {
-      "tipo": "aviso",
-      "texto": "As partidas antigas ganham o resumo completo aos poucos, com você fora de jogo. Se abrir uma antes, o app busca na hora."
+      "tipo": "melhoria",
+      "texto": "Clipes do LoL ganham nome sozinhos, com a jogada, o campeão e o minuto. O nome que você escreveu não muda."
     }
   ],
   "windows": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.14.0/Tsuzuku.exe",
-    "sha256": "86c09ec4f5eef323e59c8cf438ab539126975ba80963931b74ccb1af4592e164"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.15.0/Tsuzuku.exe",
+    "sha256": "55dbfed5af611a50bfb78d128a6f979588de9495788c6067040f23748a57eae7"
   },
   "instalador": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.14.0/Tsuzuku-Instalador.exe",
-    "sha256": "8e8442e926f4da1f2995d1026c48f6da7435a7d243d3b8c46642446e276f358b"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.15.0/Tsuzuku-Instalador.exe",
+    "sha256": "ef58d80ba22e386307f5c1f293021cc667a152e9578be5f26e33865dd24f1ae5"
   }
 }
