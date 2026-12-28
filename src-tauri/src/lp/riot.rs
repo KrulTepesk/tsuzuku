@@ -340,6 +340,8 @@ pub struct Meta {
 pub struct MatchInfo {
     #[serde(rename = "gameCreation", deserialize_with = "int")]
     pub creation: i64,
+    #[serde(rename = "gameStartTimestamp", deserialize_with = "int")]
+    pub start: i64, // depois do carregamento
     #[serde(rename = "gameDuration", deserialize_with = "int")]
     pub duration: i64,
     #[serde(rename = "gameVersion", deserialize_with = "txt")]

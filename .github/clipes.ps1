@@ -51,6 +51,16 @@ Espera 'clipe sozinho do triple' { (Banco "SELECT nome FROM clips WHERE tipo='au
 Add-Type 'using System;using System.Runtime.InteropServices;public static class T{[DllImport("user32.dll")]public static extern void keybd_event(byte k,byte s,uint f,UIntPtr e);}'
 foreach ($e in @(0x12, 0), @(0x77, 0), @(0x77, 2), @(0x12, 2)) { [T]::keybd_event($e[0], 0, $e[1], [UIntPtr]::Zero); Start-Sleep -Milliseconds 60 }
 Espera 'clipe pelo atalho Alt+F8' { (Banco "SELECT COUNT(*) FROM clips WHERE tipo='manual'") -eq '[[1]]' } 30
+# a morte aos 65 s vira video numa pasta separada, sem som e sem entrar nos clipes
+$cpu = { [math]::Round(((Filhos | ForEach-Object { Get-Process -Id $_.ProcessId }).CPU | Measure-Object -Sum).Sum, 2) }
+$antes = & $cpu
+Espera 'grava a morte' { (Banco "SELECT COUNT(*) FROM mortes WHERE champ='Ahri' AND t BETWEEN 62 AND 68") -eq '[[1]]' } 60
+Write-Host "processador do gravador ate a morte: $antes s -> $(& $cpu) s"
+Banco 'SELECT path, t, ini FROM mortes'; Get-Content $rel | Where-Object { $_ -like 'morte aos*' }
+$mt = @(Get-ChildItem "$env:TG_VIDEOS/Tsuzuku/Mortes no LoL" -Filter *.mp4); if ($mt.Count -ne 1) { throw 'Era para ter um video da morte' }
+Write-Host "video da morte: $($mt[0].Name) $([math]::Round($mt[0].Length/1KB)) KB"; python prova/ve.py $mt[0].FullName | Where-Object { $_ -notlike 'IMG*' }; if ($LASTEXITCODE) { throw 'O video da morte nao abre' }
+if ((Banco "SELECT nome FROM clips WHERE tipo='auto'") -notlike '*Triple kill de Ahri aos 0:2*') { throw 'O clipe nao ganhou o minuto' }
+Remove-Item -Recurse "$env:TG_VIDEOS/Tsuzuku/Mortes no LoL"
 Start-Sleep 2
 $ult = Get-ChildItem "$env:TG_VIDEOS/Tsuzuku" -Recurse -Filter *.mp4 | Sort-Object LastWriteTime | Select-Object -Last 1
 if ($temsom) { python prova/ouve.py $ult.FullName '~Tudo=700,1318' 'Tudo sem o microfone=700,1318' 'Jogo=1318' 'Discord=700'; if ($LASTEXITCODE) { Get-Content $rel -Tail 40; throw 'O som do Discord nao entrou no clipe' }; Write-Host 'ok: o Discord entra no clipe' } else { Write-Host 'aviso: sem placa de som, nao conferi o Discord' }

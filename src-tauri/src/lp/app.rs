@@ -574,6 +574,22 @@ impl App {
         Ok(())
     }
 
+    /// jogos diz quando foi cada partida sua, para ligar os vídeos a ela.
+    pub fn jogos(&self) -> Vec<crate::partidas::Jogo> {
+        let s = self.lock();
+        s.reports.values().map(|r| {
+            let d = r.deep.as_deref();
+            crate::partidas::Jogo {
+                id: r.id.clone(),
+                champ: s.st.as_ref().map(|st| st.name(&r.champ)).unwrap_or_else(|| r.champ.clone()),
+                criada: r.when / 1000,
+                ini: d.map_or(0, |d| d.start / 1000),
+                dur: r.dur,
+                marcas: d.map(|d| d.marks.iter().map(|m| (m.t, m.k.clone(), m.us)).collect()).unwrap_or_default(),
+            }
+        }).collect()
+    }
+
     /// deep_of busca de novo uma partida sua e guarda o resumo completo. Ela já contou para o elo.
     pub fn deep_of(&self, ctx: &Ctx, bg: bool, id: &str) -> Res<bool> {
         let (r, me, mdir) = {

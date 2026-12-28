@@ -315,12 +315,29 @@ function melhora(g){
 async function games(){
   const lendo=S.syncDone<S.syncTotal?`<p class="mute" style="margin:14px 0">Lendo suas partidas: ${S.syncDone} de ${S.syncTotal}. A análise melhora enquanto isso.</p>`:'';
   gres=await jogosDe(G.role,G.ranked);const a=gres.analysis,M=gres.matches;
-  const fl=`<div class="topo fl_"><div class="chips">${[['lista','Partidas'],['evolui','Evolução'],['melhora','O que melhorar']].map(([k,t])=>`<button data-a="l-sub" data-v="${k}" aria-pressed="${k===sub}">${t}</button>`).join('')}</div><div class="linha"><select data-lo="grota" aria-label="Rota"><option value="">Todas as rotas</option>${RO.map(r=>`<option value="${r}" ${r===G.role?'selected':''}>${RT[r]}</option>`).join('')}</select><label class="ck"><input type="checkbox" data-lo="rank" ${G.ranked?'checked':''}>Só ranqueadas</label></div></div>`;
+  const fl=`<div class="topo fl_"><div class="chips">${[['lista','Partidas'],['evolui','Evolução'],['melhora','O que melhorar'],['diario','Diário']].map(([k,t])=>`<button data-a="l-sub" data-v="${k}" aria-pressed="${k===sub}">${t}</button>`).join('')}</div><div class="linha"><select data-lo="grota" aria-label="Rota"><option value="">Todas as rotas</option>${RO.map(r=>`<option value="${r}" ${r===G.role?'selected':''}>${RT[r]}</option>`).join('')}</select><label class="ck"><input type="checkbox" data-lo="rank" ${G.ranked?'checked':''}>Só ranqueadas</label></div></div>`;
   if(!a.n)return(G.role||G.ranked?fl:'')+(lendo||`<p class="mute">${conn()?'Nenhuma partida com esse filtro.':'Conecte com a Riot para analisar suas partidas.'}</p>`);
   const t=M.reduce((q,m)=>[q[0]+m.k+m.a,q[1]+m.d],[0,0]),l=solo();
   const cab=`<div class="cab_">${S.goal?`<div class="mt"><small>Sua meta agora</small><b>${esc(S.goal.text)}</b><span class="linha"><span class="gd" role="img" aria-label="${S.goal.streak} de 3 seguidas">${[0,1,2].map(i=>`<i class="${i<S.goal.streak?'on':''}"></i>`).join('')}</span><button class="lk" data-a="l-meta">Trocar meta</button></span></div>`:''}<div><small>Últimas 20</small>${forma(M)}<span class="mute">${pc(M.slice(0,20).filter(x=>x.win).length,Math.min(20,M.length))} de vitória, ${num(t[0]/Math.max(1,t[1]))} de KDA</span></div>${l?`<div><small>Solo/duo</small><span class="eg">${elo(l.tier,52)}<b>${eloN(l)}</b></span></div>`:''}</div>`;
   const ln=m=>`<div class="pt_"><button data-a="l-abre" data-v="${esc(m.id)}" aria-label="Abrir ${esc(nm(m.champ))} contra ${esc(nm(m.opp))}"></button><span class="du">${pic(m.champ,54)}${pic(m.opp,26,'adv')}</span><div><b>${esc(nm(m.champ))}</b><span class="mute">contra ${esc(nm(m.opp))}, ${Math.round(m.dur/60)} min</span></div><div><div class="k">${m.k} / ${m.d} / ${m.a}</div><span class="${m.win?'v_':'d_'}">${m.win?'Vitória':'Derrota'}</span> <span class="mute">${dm(m.when)}</span></div><div class="bg_"><span>${fei(m.spells,26)}</span><span>${sac(m,30)}</span></div><span class="mute fg">${(m.flags||[]).slice(0,1).map(f=>esc(D.flags[f]?.Title||'')).join('')}</span><span class="bt" aria-hidden="true">Abrir</span></div>`;
-  return cab+fl+lendo+(sub==='evolui'?evolui(gres):sub==='melhora'?melhora(gres):`<div class="pts_">${M.slice(0,most).map(ln).join('')}</div>${M.length>most?'<p style="margin-top:18px"><button class="bt" data-a="l-mais">Mostrar mais</button></p>':''}`);
+  return cab+fl+lendo+(sub==='evolui'?evolui(gres):sub==='melhora'?melhora(gres):sub==='diario'?diario(gres):`<div class="pts_">${M.slice(0,most).map(ln).join('')}</div>${M.length>most?'<p style="margin-top:18px"><button class="bt" data-a="l-mais">Mostrar mais</button></p>':''}`);
+}
+const anota=async(k,v)=>{await api('note',{key:k,text:v});S.notes={...S.notes,[k]:v}};
+/* o diario: um cartao por dia, com o que voce marcou, e o que as marcas mostram */
+let dias=14,vdia=null;
+function padroes(M){
+  const mk=M.filter(m=>comoFoi(m.id));
+  if(mk.length<5)return`<p class="mute">${mk.length?`Você marcou ${pl(mk.length,'partida','partidas')}. `:'Abra uma partida e diga como foi. '}Com 5 marcadas, os padrões começam a aparecer aqui.</p>`;
+  const g=[...Object.entries(COMO).map(([k,t])=>[t,m=>comoFoi(m.id)===k]),...Object.entries(POR).map(([k,t])=>[t,m=>porque_(m.id).includes(k)])].map(([t,f])=>{const a=mk.filter(f),b=mk.filter(m=>!f(m)),w=l=>l.filter(m=>m.win).length;return{t,a:a.length,wa:w(a),b:b.length,wb:w(b)}}).filter(x=>x.a);
+  return`<h2>O que suas marcas mostram</h2><table class="cmp"><tr><th>Quando você marca</th><th class="n">Partidas</th><th class="n">Vence</th><th class="n">Nas outras marcadas</th></tr>${g.map(x=>`<tr><td>${x.t}</td><td class="n">${x.a}</td><td class="n">${x.a>=5?`<b>${pc(x.wa,x.a)}</b>`:'<span class="mute">poucas</span>'}</td><td class="n">${x.a>=5&&x.b>=5?pc(x.wb,x.b):'<span class="mute">poucas</span>'}</td></tr>`).join('')}</table><p class="mute pq_">A vitória só aparece com 5 partidas ou mais. Com poucas, ainda pode ser sorte.</p>`;
+}
+function diario(g){
+  if(!vdia){vdia={};call('lol_videos').then(v=>{for(const c of v.clipes)vdia[c.partida]=(vdia[c.partida]||0)+1;if(sub==='diario')render()}).catch(()=>{})}
+  const D=new Map();for(const m of g.matches){const k=new Date(m.when).toDateString();D.has(k)?D.get(k).push(m):D.set(k,[m])}
+  const P=(g.pdl||[]).filter(p=>p.q==='RANKED_SOLO_5x5').sort((a,b)=>a.t-b.t),L=[...D.entries()];
+  const lp=k=>{const a=new Date(k),i=+a,f=i+864e5,no=P.filter(p=>p.t>=i&&p.t<f).at(-1),an=P.filter(p=>p.t<i).at(-1);return no&&an?no.v-an.v:null};
+  return`${padroes(g.matches)}${L.slice(0,dias).map(([k,M])=>{const w=M.filter(m=>m.win).length,p=lp(k),c=M.reduce((t,m)=>t+(vdia[m.id]||0),0);
+    return`<section class="djd"><h2>${new Date(k).toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</h2><p class="linha">${w?`<b class="v_">${pl(w,'vitória','vitórias')}</b>`:''}${M.length>w?`<b class="d_">${pl(M.length-w,'derrota','derrotas')}</b>`:''}${p?`<span class="${cor(p)}">${sinal(p)} PdL</span>`:''}${c?`<span class="mute">${pl(c,'clipe','clipes')}</span>`:''}</p>${M.map(m=>{const q=comoFoi(m.id),n=S.notes?.['jogo:'+m.id];return`<div class="dl_"><button data-a="l-abre" data-v="${esc(m.id)}" aria-label="Abrir ${esc(nm(m.champ))} contra ${esc(nm(m.opp))}"></button>${pic(m.champ,40)}<div><b>${esc(nm(m.champ))}</b> <span class="mute">contra ${esc(nm(m.opp))}</span><div><span class="${m.win?'v_':'d_'}">${m.win?'Vitória':'Derrota'}</span>, ${m.k} / ${m.d} / ${m.a}${vdia[m.id]?`<span class="mute">, ${pl(vdia[m.id],'clipe','clipes')}</span>`:''}</div></div><div>${q?`<b>${COMO[q]}</b>${porque_(m.id).length?`<span class="mute">, ${porque_(m.id).map(x=>POR[x].toLowerCase()).join(', ')}</span>`:''}`:'<span class="mute">Sem marca</span>'}${n?`<p>${esc(n)}</p>`:''}</div></div>`}).join('')}</section>`}).join('')}${L.length>dias?'<p style="margin-top:18px"><button class="bt" data-a="l-dias">Mostrar mais dias</button></p>':''}`;
 }
 const capa_=(m,h)=>`<div class="hero dlgh"><i class="arte" style="${art(m.champ,1)}"></i><div><h2>${esc(nm(m.champ))} contra ${esc(nm(m.opp))}</h2><p><span class="${m.win?'v_':'d_'}">${m.win?'Vitória':'Derrota'}</span> em ${ms(m.dur)}, ${FILA[m.queue]||'Partida'}, ${m.k} / ${m.d} / ${m.a}, ${Math.round(m.kp*100)}% dos abates</p></div>${h||''}<button class="fechar" data-a="l-fechad" aria-label="Fechar">×</button></div>`;
 /* uma partida sua: resumo, mortes, mapa, aula da rota e build. id abre; os dados chegam em seguida */
@@ -329,8 +346,11 @@ const resumo=id=>partida(id);
 async function carrega(t){
   const viva=()=>pilha.includes(t)&&$('#dlg').open,ve=()=>{if(pilha.at(-1)===t)pinta()};
   try{t.j=await api('summary?id='+encodeURIComponent(t.id));ve()}catch(e){t.erro=String(e);return ve()}
-  if(!t.j.match.deep){
-    if(conn()){t.busca=1;ve();try{await api('deep',{id:t.id});if(!viva())return;t.j=await api('summary?id='+encodeURIComponent(t.id))}catch(e){t.falta=String(e)}t.busca=0;ve()}
+  videos(t);
+  const velho=!t.j.match.deep;
+  /* start: quando o relogio comecou, para ligar os clipes. as lidas antes da 0.15 nao tem */
+  if(velho||!t.j.match.deep.start){
+    if(!velho&&!conn());else if(conn()){t.busca=velho;ve();try{await api('deep',{id:t.id});if(!viva())return;t.j=await api('summary?id='+encodeURIComponent(t.id));videos(t)}catch(e){if(velho)t.falta=String(e)}t.busca=0;ve()}
     else t.falta='Conecte com a Riot para ver o resumo completo desta partida.';
   }
   if(!viva())return;
@@ -363,30 +383,55 @@ function fases(d,m){
     ${l('Abates, mortes e assistências',p=>`${p.k} / ${p.d} / ${p.ass}`)}${l('Abates do time com você',p=>p.kills?`${p.k+p.ass} de ${p.kills}`:'nenhum abate')}</table>`;
 }
 const MARCA={dragao:'Dragão',anciao:'Dragão Ancião',barao:'Barão',arauto:'Arauto',larva:'Larvas',torre:'Torre',inibidor:'Inibidor'},SIGLA={dragao:'D',anciao:'DA',barao:'B',arauto:'A',larva:'L',torre:'T',inibidor:'I'};
-function grafico(d,m,qual){
+/* a partida inteira numa barra. o que tem video e botao */
+function linhaT(d,m,v){
+  const n=Math.max(1,(m.goldDiff||[]).length-1),X=t=>Math.min(100,Math.max(0,t/60/n*100)),x=t=>X(t).toFixed(2)+'%',eu=d.marks.filter(k=>['abate','assist','morte'].includes(k.k)),ob=d.marks.filter(k=>MARCA[k.k]);let ant=-9;
+  const DIZ={abate:'você matou',assist:'você ajudou',morte:'você morreu'};
+  const E=k=>{const f=k.k==='morte'&&videoM(v,k.t),t=`${ms(k.t)}: ${DIZ[k.k]}`;return f?`<button class="m_ morte" style="left:${x(k.t)}" data-a="l-ver" data-g="m" data-v="${esc(f.path)}" title="${t}. Assistir" aria-label="${t}. Assistir"></button>`:`<i class="m_ ${k.k}" style="left:${x(k.t)}" title="${t}"></i>`};
+  const O=k=>{const p=Math.max(X(k.t),ant+2.05);ant=p;return`<i class="o_ ${k.us?'':'eles'}" style="left:${p.toFixed(2)}%" title="${ms(k.t)}: ${MARCA[k.k]}, ${k.us?'seu time':'eles'}">${SIGLA[k.k]}</i>`};
+  const cs=(v?.clipes||[]).filter(c=>c.jt!=null);
+  return`<div class="tlp"><span>Você</span><div>${eu.map(E).join('')}</div><span>Mapa</span><div>${ob.map(O).join('')}</div>${cs.length?`<span>Clipes</span><div>${cs.map(c=>`<button class="c_" style="left:${x(c.de??c.jt)};width:max(20px,${(X(c.ate??c.jt+20)-X(c.de??c.jt)).toFixed(2)}%)" data-a="l-ver" data-g="c" data-v="${esc(c.path)}" title="${esc(c.titulo||'Clipe')}" aria-label="Assistir ${esc(c.titulo||'clipe')}"></button>`).join('')}</div>`:''}</div>`;
+}
+function grafico(d,m,qual,v){
   const T=qual==='time',s1=T?d.team:m.goldDiff,s2=T?null:d.xp;if(!s1||s1.length<3)return'';
-  const W=900,H=300,l=54,rt=14,t0=64,b=24,n=s1.length,all=[...s1,...(s2||[])],mx=Math.max(500,...all.map(Math.abs)),st=[500,1000,2000,2500,5000,10000].find(v=>mx/v<=2)||20000,top=Math.ceil(mx/st)*st,x=i=>l+i*(W-l-rt)/Math.max(1,n-1),y=v=>t0+(H-b-t0)*(1-(v+top)/(2*top)),gr=[];for(let v=-top;v<=top;v+=st)gr.push(v);
-  const li=(s,c)=>`<polyline points="${s.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/>`,xt=t=>x(Math.min(n-1,t/60)),o=esc(nm(m.opp));
-  const eu=d.marks.filter(k=>['abate','assist','morte'].includes(k.k)),ob=d.marks.filter(k=>MARCA[k.k]);let ant=-99;
-  const M=k=>{const X=xt(k.t).toFixed(1);return`<g><title>${ms(k.t)}: ${{abate:'você matou',assist:'você ajudou',morte:'você morreu'}[k.k]}</title><rect x="${X-7}" y="3" width="14" height="20" fill="transparent"/>${k.k==='morte'?`<path d="M${X-4} 9l8 8m0-8l-8 8" stroke="var(--ruim)" stroke-width="2.4" stroke-linecap="round"/>`:k.k==='abate'?`<circle cx="${X}" cy="13" r="4.6" fill="var(--bom)"/>`:`<circle cx="${X}" cy="13" r="3.7" fill="none" stroke="var(--bom)" stroke-width="1.8"/>`}</g>`};
-  const O=k=>{let X=xt(k.t);const w=SIGLA[k.k].length>1?20:15;X=Math.max(X,ant+w+1);ant=X;return`<g><title>${ms(k.t)}: ${MARCA[k.k]}, ${k.us?'seu time':'eles'}</title><rect x="${X-w/2}" y="33" width="${w}" height="16" rx="3" fill="${k.us?'var(--bom)':'var(--ruim)'}"/><text x="${X}" y="45" text-anchor="middle" font-size="11.5" font-weight="700" fill="#191b22">${SIGLA[k.k]}</text></g>`};
-  return`<div class="topo" style="align-items:center"><h2>${T?'Ouro do seu time contra o deles':`Ouro e XP contra ${o}`}</h2><div class="chips">${[['rota','Na rota'],['time','Os times']].map(([k,t])=>`<button data-a="l-graf" data-v="${k}" aria-pressed="${(k==='time')===T}">${t}</button>`).join('')}</div></div>
-  <svg class="gfc" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${T?'Diferença de ouro entre os times':'Diferença de ouro e XP contra o oponente'} por minuto, com seus abates, mortes e os objetivos"><g font-size="12" fill="var(--mute)"><text x="${l-10}" y="17" text-anchor="end">Você</text><text x="${l-10}" y="45" text-anchor="end">Mapa</text>${gr.map(v=>`<line x1="${l}" x2="${W-rt}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'var(--line)':'var(--mute)'}"/><text x="${l-8}" y="${y(v)+4}" text-anchor="end">${sinal(v)}</text>`).join('')}${s1.map((_,i)=>i&&i%5===0?`<text x="${x(i)}" y="${H-5}" text-anchor="middle">${i} min</text>`:'').join('')}</g>
-  ${d.quest&&!T?`<g><title>Missão de rota feita aos ${ms(d.quest.t)}${d.quest.exact?'':' (estimativa)'}</title><line x1="${xt(d.quest.t)}" x2="${xt(d.quest.t)}" y1="${t0-6}" y2="${H-b}" stroke="var(--ink)" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${xt(d.quest.t)+6}" y="${H-b-7}" font-size="12" fill="var(--ink)">missão</text></g>`:''}
-  ${s2?li(s2,'var(--xp)'):''}${li(s1,'var(--acc)')}${s1.map((v,i)=>`<rect x="${x(i)-(W-l)/n/2}" y="${t0-8}" width="${(W-l)/n}" height="${H-b-t0+8}" fill="transparent"><title>${i} min: ${sinal(v)} de ouro${s2?`, ${sinal(s2[i])} de XP`:''}</title></rect>`).join('')}${eu.map(M).join('')}${ob.map(O).join('')}</svg>
-  <p class="lgd mute">${T?'':`<span><i style="background:var(--acc)"></i>Ouro</span><span><i style="background:var(--xp)"></i>XP</span>`}<span><svg width="12" height="12"><circle cx="6" cy="6" r="4.6" fill="var(--bom)"/></svg>Abate</span><span><svg width="12" height="12"><circle cx="6" cy="6" r="3.7" fill="none" stroke="var(--bom)" stroke-width="1.8"/></svg>Assistência</span><span><svg width="12" height="12"><path d="M2 2l8 8m0-8l-8 8" stroke="var(--ruim)" stroke-width="2.4"/></svg>Morte</span>${[...new Set(ob.map(k=>k.k))].map(k=>`<span><b>${SIGLA[k]}</b> ${MARCA[k]}</span>`).join('')}<span>Verde é do seu time</span></p>`;
+  const W=900,H=250,l=54,rt=14,t0=14,b=24,n=s1.length,all=[...s1,...(s2||[])],mx=Math.max(500,...all.map(Math.abs)),st=[500,1000,2000,2500,5000,10000].find(v=>mx/v<=2)||20000,top=Math.ceil(mx/st)*st,x=i=>l+i*(W-l-rt)/Math.max(1,n-1),y=v=>t0+(H-b-t0)*(1-(v+top)/(2*top)),gr=[];for(let v=-top;v<=top;v+=st)gr.push(v);
+  const li=(s,c)=>`<polyline points="${s.map((v,i)=>`${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"/>`,xt=t=>x(Math.min(n-1,t/60)),o=esc(nm(m.opp)),obs=[...new Set(d.marks.filter(k=>MARCA[k.k]).map(k=>k.k))];
+  return`<div class="topo" style="align-items:center"><h2>A partida inteira</h2><div class="chips">${[['rota',`Ouro e XP contra ${o}`],['time','Ouro dos times']].map(([k,t])=>`<button data-a="l-graf" data-v="${k}" aria-pressed="${(k==='time')===T}">${t}</button>`).join('')}</div></div>
+  ${linhaT(d,m,v)}
+  <svg class="gfc" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${T?'Diferença de ouro entre os times':'Diferença de ouro e XP contra o oponente'} por minuto"><g font-size="12" fill="var(--mute)">${gr.map(v=>`<line x1="${l}" x2="${W-rt}" y1="${y(v)}" y2="${y(v)}" stroke="${v?'var(--line)':'var(--mute)'}"/><text x="${l-8}" y="${y(v)+4}" text-anchor="end">${sinal(v)}</text>`).join('')}${s1.map((_,i)=>i&&i%5===0?`<text x="${x(i)}" y="${H-5}" text-anchor="middle">${i} min</text>`:'').join('')}</g>
+  ${d.quest&&!T?`<g><title>Missão de rota feita aos ${ms(d.quest.t)}${d.quest.exact?'':' (estimativa)'}</title><line x1="${xt(d.quest.t)}" x2="${xt(d.quest.t)}" y1="${t0}" y2="${H-b}" stroke="var(--ink)" stroke-opacity=".55" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${xt(d.quest.t)+6}" y="${H-b-7}" font-size="12" fill="var(--ink)">missão</text></g>`:''}
+  ${s2?li(s2,'var(--xp)'):''}${li(s1,'var(--acc)')}${s1.map((v,i)=>`<rect x="${x(i)-(W-l)/n/2}" y="${t0-8}" width="${(W-l)/n}" height="${H-b-t0+8}" fill="transparent"><title>${i} min: ${sinal(v)} de ouro${s2?`, ${sinal(s2[i])} de XP`:''}</title></rect>`).join('')}</svg>
+  <p class="lgd mute">${T?'':`<span><i style="background:var(--acc)"></i>Ouro</span><span><i style="background:var(--xp)"></i>XP</span>`}<span><i class="m_ abate"></i>Abate</span><span><i class="m_ assist"></i>Assistência</span><span><i class="m_ morte"></i>Morte${v?.mortes.length?', clique para assistir':''}</span>${obs.map(k=>`<span><b>${SIGLA[k]}</b> ${MARCA[k]}</span>`).join('')}<span>Verde é do seu time</span></p>`;
 }
 const missao=d=>d.quest?`<p class="mute">${d.quest.exact?`Missão de rota feita aos <b>${ms(d.quest.t)}</b>.`:`Missão de rota feita por volta dos <b>${ms(d.quest.t)}</b>. É uma estimativa: a Riot não informou o momento, então o app somou os pontos pelas regras do jogo.`}</p>`:'';
-function resumoH({j,gf}){
+/* o diario: como voce jogou, por que, e o que quiser escrever. fica junto das anotacoes */
+const COMO={bem:'Joguei bem',normal:'Normal',mal:'Joguei mal'},POR={morri:'Morri demais',draft:'Draft',time:'Time',cansado:'Cansado'};
+const comoFoi=id=>S.notes?.['como:'+id]||'',porque_=id=>(S.notes?.['por:'+id]||'').split(',').filter(x=>POR[x]);
+function comoH(id){
+  const c=comoFoi(id),p=porque_(id);
+  return`<div class="como"><b>Como foi?</b><div class="chips">${Object.entries(COMO).map(([k,t])=>`<button data-a="l-como" data-v="${k}" aria-pressed="${c===k}">${t}</button>`).join('')}</div>${c?`<b>O que pesou?</b><div class="chips">${Object.entries(POR).map(([k,t])=>`<button data-a="l-por" data-v="${k}" aria-pressed="${p.includes(k)}">${t}</button>`).join('')}</div>`:''}${c||S.notes?.['jogo:'+id]?`<textarea data-lo="nota" data-k="${esc('jogo:'+id)}" aria-label="Sua anotação" placeholder="O que você faria diferente?">${esc(S.notes?.['jogo:'+id]||'')}</textarea>`:''}</div>`;
+}
+function resumoH({j,gf,vid}){
   const m=j.match,s=j.summary,d=m.deep,g=s.goal;
   return`${s.won?`<p class="cx"><b>Meta cumprida 3 vezes seguidas:</b> ${esc(s.won)}. A próxima está aqui embaixo.</p>`:''}
+    ${comoH(m.id)}
+    ${d?grafico(d,m,gf,vid)+missao(d):''}
     ${d?.zones.length?`<h2>${m.win?'O que decidiu a vitória':'O que decidiu a derrota'}</h2>${viradas(d)}`:''}
     <div class="bd inv"><section>${d?`<h2>Você e ${esc(nm(m.opp))}</h2>${compara(j)}`:''}</section>
     <section><h2>${s.faults.length?'O que rever':'Partida limpa'}</h2>${s.faults.length?s.faults.map(f=>`<div class="nt_"><b>${esc(f.title)}</b>${f.why?`<p>${esc(f.why)}</p>`:''}<p class="mute">${esc(f.tip)}</p></div>`).join(''):'<p class="mute">Nenhum dos erros que o app acompanha apareceu.</p>'}
       ${s.good.length?`<h2>O que foi bem</h2>${s.good.map(t=>`<p class="nt_ ok">${esc(t)}</p>`).join('')}`:''}${s.moments.length?`<h2>Contra ${esc(nm(m.opp))}</h2>${s.moments.map(t=>`<p class="nt_">${esc(t)}</p>`).join('')}`:''}</section></div>
-    ${d?grafico(d,m,gf)+missao(d)+fases(d,m):''}${g?metaC(g):''}`;
+    ${d?fases(d,m):''}${g?metaC(g):''}`;
 }
-function mortesH({j}){
+/* os videos desta partida. a morte do video e a da Riot podem ter um ou dois segundos de diferenca */
+const videoM=(v,t)=>v?.mortes.filter(x=>Math.abs(x.t-t)<=8).sort((a,b)=>Math.abs(a.t-t)-Math.abs(b.t-t))[0];
+function videosM(t){
+  const v=t.vid,l=v?.mortes||[];if(!v)return'';
+  if(!l.length)return`<p class="mute">${v.liga?'Esta partida não tem vídeo das mortes. Eles são gravados nas partidas novas.':'Para rever suas mortes em vídeo, ligue <b>Gravar meus jogos</b> em Clipes.'}</p>`;
+  if(t.apg)return`<div class="linha"><b>Mandar ${pl(l.length,'vídeo','vídeos')} desta partida para a Lixeira?</b><button class="bt p" data-a="l-mtira">Mandar</button><button class="bt" data-a="l-mapg">Cancelar</button></div>`;
+  const g=l.every(x=>x.guarda);
+  return`<div class="linha vm_">${l.length>1?`<button class="bt p" data-a="l-ver" data-g="m" data-v="${esc(l[0].path)}">Assistir todas</button>`:''}<button class="bt" data-a="l-mguarda" aria-pressed="${g}">${g?'Guardadas':'Guardar para sempre'}</button><button class="lk" data-a="l-mapg">Apagar</button></div><p class="mute pq_">${g?'A limpeza automática não mexe nestes vídeos.':`O app guarda as mortes das últimas ${v.n} partidas. As mais velhas vão para a Lixeira.`}</p>`;
+}
+function mortesH({j,vid,apg}){
   const m=j.match,d=m.deep,dz=m.deaths||[];
   if(!dz.length)return`<h2>Mortes</h2><p class="mute">${m.d?'A Riot não tem a linha do tempo desta partida.':'Você não morreu nesta partida.'}</p>`;
   const ln=(x,i)=>{const c=d?.deaths[i],q=esc(nm(x.by)),v=[];
@@ -394,8 +439,19 @@ function mortesH({j}){
     const w=(x.why||[]).map(w=>PQ[w]);if(w.length)v.push(w.join('. '));
     if(c?.back)v.push(`Na mesma luta, seu time matou ${c.back}`);
     const dep=c?[c.lost.length?`eles levaram ${ganhos(c.lost)}`:'',c.gain.length?`seu time levou ${ganhos(c.gain)}`:''].filter(Boolean):[];
-    return`<div><b>${ms(x.t)}</b>${x.by?pic(x.by,38):'<span class="ic cp" style="--s:38px"></span>'}<span>${x.by?`Para ${q}${x.n>1?` e mais ${x.n-1}`:', sozinho'}`:'Para torre, tropas ou monstro'}${c?`, ${LUGAR[c.zone]}`:''}${v.map(t=>`<small>${t}.</small>`).join('')}${c?`<small class="${c.lost.length?'d_':c.gain.length?'v_':''}">No minuto seguinte: ${dep.length?junta(dep):'nada mudou no mapa'}.</small>`:''}</span></div>`};
-  return`<div class="bd mt__"><section><h2>Onde você morreu</h2>${mapa(dz,'',1,!m.blue)}</section><section><h2>${pl(dz.length,'morte','mortes')}${d?.me.dead?`, ${ms(d.me.dead)} morto`:''}</h2><div class="mrs">${dz.map(ln).join('')}</div></section></div>`;
+    return`<div><b>${ms(x.t)}</b>${x.by?pic(x.by,38):'<span class="ic cp" style="--s:38px"></span>'}<span>${x.by?`Para ${q}${x.n>1?` e mais ${x.n-1}`:', sozinho'}`:'Para torre, tropas ou monstro'}${c?`, ${LUGAR[c.zone]}`:''}${v.map(t=>`<small>${t}.</small>`).join('')}${c?`<small class="${c.lost.length?'d_':c.gain.length?'v_':''}">No minuto seguinte: ${dep.length?junta(dep):'nada mudou no mapa'}.</small>`:''}</span>${(f=>f?`<button class="bt" data-a="l-ver" data-g="m" data-v="${esc(f.path)}" aria-label="Assistir a morte aos ${ms(x.t)}">Assistir</button>`:'')(videoM(vid,x.t))}</div>`};
+  return`<div class="bd mt__"><section><h2>Onde você morreu</h2>${mapa(dz,'',1,!m.blue)}</section><section><h2>${pl(dz.length,'morte','mortes')}${d?.me.dead?`, ${ms(d.me.dead)} morto`:''}</h2>${videosM({vid,apg})}<div class="mrs">${dz.map(ln).join('')}</div></section></div>`;
+}
+/* os clipes desta partida, de qualquer programa */
+const minV=new Map();
+function clipesH({vid}){
+  return`<h2>${pl(vid.clipes.length,'clipe','clipes')} desta partida</h2><div class="clips">${vid.clipes.map(c=>{const r=minV.get(c.path);return`<article class="clip"><div class="cx"><button class="cv" data-a="l-ver" data-g="c" data-v="${esc(c.path)}" aria-label="Assistir ${esc(c.titulo||'clipe')}"><span class="cm" data-mp="${esc(c.path)}">${r?.img?`<img src="${esc(r.img)}" alt="">`:''}</span></button></div><div class="ci"><div><b title="${esc(c.titulo||'')}">${esc(c.titulo||'Clipe')}</b><small class="mute">${esc({nvidia:'NVIDIA App',discord:'Discord',tsuzuku:'Tsuzuku'}[c.fonte]||'')}</small></div></div></article>`}).join('')}</div><p class="mute" style="margin-top:14px">Para cortar, renomear ou apagar, abra a aba Clipes do app.</p>`;
+}
+async function miniV(){
+  for(const e of $$('#dlg [data-mp]')){const p=e.dataset.mp;if(minV.has(p))continue;minV.set(p,null);try{const r=await call('miniatura',{path:p});minV.set(p,r)}catch{}if(!$('#dlg').open)return;if(pilha.at(-1)?.ab==='clipes')pinta()}
+}
+async function videos(t){
+  try{const v=await call('lol_videos'),de=x=>x.partida===t.id;t.vid={liga:v.liga,n:v.n,clipes:v.clipes.filter(de).sort((a,b)=>a.ts-b.ts),mortes:v.mortes.filter(de).sort((a,b)=>a.t-b.t)};if(pilha.at(-1)===t)pinta()}catch(e){console.warn('videos',e)}
 }
 /* o seu caminho: um ponto por minuto, com o minuto escolhido e os 3 anteriores em destaque */
 function caminho(d,m,min){
@@ -419,18 +475,18 @@ function aulaH({j}){
 }
 function buildH({j,b}){
   const m=j.match;
-  return`<div class="bd"><section>${m.buys?.length?`<h2>Ordem dos itens</h2><div class="odi">${m.buys.map(b=>`<span>${iti(b.item,38)}<small>${ms(b.t)}</small></span>`).join('')}</div>`:''}<h2>Feitiços</h2><div class="tl_" style="margin-top:0">${fei(m.spells,38)}</div>${nota('jogo:'+m.id,'Sua anotação','O que você faria diferente?')}</section><section>${m.runes?`<h2>Suas runas</h2>${arvore(m.runes,30)}`:''}</section></div>${b?`<h2>Os dois times</h2>${times(b)}`:'<p class="mute">Buscando os dois times…</p>'}`;
+  return`<div class="bd"><section>${m.buys?.length?`<h2>Ordem dos itens</h2><div class="odi">${m.buys.map(b=>`<span>${iti(b.item,38)}<small>${ms(b.t)}</small></span>`).join('')}</div>`:''}<h2>Feitiços</h2><div class="tl_" style="margin-top:0">${fei(m.spells,38)}</div></section><section>${m.runes?`<h2>Suas runas</h2>${arvore(m.runes,30)}`:''}</section></div>${b?`<h2>Os dois times</h2>${times(b)}`:'<p class="mute">Buscando os dois times…</p>'}`;
 }
 function meuH(t){
   const j=t.j,fecha='<button class="fechar" data-a="l-fechad" aria-label="Fechar">×</button>';
   if(!j)return`<div class="lol pd plc"><div class="topo"><h2 role="status">${t.erro?esc(t.erro):'Abrindo a partida…'}</h2>${fecha}</div></div>`;
-  const m=j.match,d=m.deep,s=j.summary,tem=!!d?.zones.length,A=[['resumo','Resumo'],['mortes','Mortes'],...(tem?[['mapa','Mapa e objetivos']]:[]),...(j.aula.rules.length?[['aula','Aula '+ROTA_[m.role]]]:[]),['build','Build e times']];
+  const m=j.match,d=m.deep,s=j.summary,tem=!!d?.zones.length,A=[['resumo','Resumo'],['mortes','Mortes'],...(t.vid?.clipes.length?[['clipes','Clipes']]:[]),...(tem?[['mapa','Mapa e objetivos']]:[]),...(j.aula.rules.length?[['aula','Aula '+ROTA_[m.role]]]:[]),['build','Build e times']];
   if(!A.some(a=>a[0]===t.ab))t.ab='resumo';
   return`<div class="lol pd" data-sum="${esc(m.id)}">${capa_(m,s.lp==null?'':`<div class="big"><b class="${s.lp>=0?'v_':'d_'}">${s.lp>0?'+':s.lp<0?'−':''}${Math.abs(s.lp)}</b><span>PdL</span></div>`)}
     <div class="tl_">${[m.champ,...(m.allies||[])].map(c=>pic(c,38)).join('')}<span class="mute">contra</span>${(m.foes||[]).map(c=>pic(c,38)).join('')}<span class="its_">${sac(m,34)}</span></div>
     <div class="chips abp">${A.map(([k,n])=>`<button data-a="l-aba" data-v="${k}" aria-pressed="${k===t.ab}">${n}</button>`).join('')}</div>
     ${t.busca?'<p class="mute" role="status">Buscando o resumo completo desta partida…</p>':t.falta?`<p class="mute">${esc(t.falta)}</p>`:d&&!tem?'<p class="mute">A Riot não tem a linha do tempo desta partida, então faltam as fases, o mapa e a aula.</p>':''}
-    ${({resumo:resumoH,mortes:mortesH,mapa:mapaH,aula:aulaH,build:buildH})[t.ab](t)}</div>`;
+    ${({resumo:resumoH,mortes:mortesH,clipes:clipesH,mapa:mapaH,aula:aulaH,build:buildH})[t.ab](t)}</div>`;
 }
 
 /* ---------- historico de um jogador e placar ---------- */
@@ -577,9 +633,15 @@ Object.assign(A,{
   'l-jog':b=>abreJog(b.dataset.id,b.dataset.n,b.dataset.v),'l-placar':b=>abrePlacar(b.dataset.v,b.dataset.w),'l-volta':volta,
   'l-hmais':()=>{const t=pilha.at(-1);return maisJog(t)},'l-hrank':()=>{const t=pilha.at(-1);return reJog(t,{ranked:!t.ranked})},'l-hso':()=>{const t=pilha.at(-1);t.so=!t.so;pinta()},'l-hde':()=>{const t=pilha.at(-1);t.err='';return enche(t)},
   'l-copia':()=>copia(JSON.stringify(conjunto()),'Conjunto copiado.'),
-  'l-sub':D_(v=>{sub=v}),'l-quente':D_(v=>{quente=quente===v?'':v}),'l-mais':D_(()=>{most+=40}),
+  'l-sub':D_(v=>{sub=v;vdia=null}),'l-quente':D_(v=>{quente=quente===v?'':v}),'l-mais':D_(()=>{most+=40}),'l-dias':D_(()=>{dias+=14}),
   'l-meta':async()=>{S.goal=(await api('goal',{next:true})).goal;await render();aviso('Meta trocada.')},
-  'l-abre':b=>partida(b.dataset.v),'l-aba':b=>{const t=pilha.at(-1);t.ab=b.dataset.v;pinta(true)},'l-graf':b=>{pilha.at(-1).gf=b.dataset.v;pinta()},
+  'l-abre':b=>partida(b.dataset.v),'l-aba':b=>{const t=pilha.at(-1);t.ab=b.dataset.v;t.apg=0;pinta(true);if(t.ab==='clipes')miniV()},
+  'l-ver':b=>{const t=pilha.at(-1),m=t.j.match,l=b.dataset.g==='c'?t.vid.clipes:t.vid.mortes;return call('assistir',{path:b.dataset.v,lista:l.map(x=>x.path),nomes:l.map(x=>x.titulo||`Morte aos ${ms(Math.round(x.t))}`),titulo:`${nm(m.champ)} contra ${nm(m.opp)}`})},
+  'l-mguarda':async()=>{const t=pilha.at(-1),l=t.vid.mortes,sim=!l.every(x=>x.guarda);await call('morte_guarda',{paths:l.map(x=>x.path),sim});l.forEach(x=>x.guarda=sim);pinta()},
+  'l-mapg':()=>{const t=pilha.at(-1);t.apg=!t.apg;pinta()},
+  'l-mtira':async()=>{const t=pilha.at(-1);t.apg=0;const n=await call('morte_tira',{paths:t.vid.mortes.map(x=>x.path)});aviso(`${pl(n,'vídeo foi','vídeos foram')} para a Lixeira.`);await videos(t)},
+  'l-como':async b=>{const t=pilha.at(-1),k='como:'+t.id,v=S.notes?.[k]===b.dataset.v?'':b.dataset.v;await anota(k,v);if(!v)await anota('por:'+t.id,'');pinta()},
+  'l-por':async b=>{const t=pilha.at(-1),p=porque_(t.id),v=b.dataset.v;await anota('por:'+t.id,(p.includes(v)?p.filter(x=>x!==v):[...p,v]).join(','));pinta()},'l-graf':b=>{pilha.at(-1).gf=b.dataset.v;pinta()},
   'l-fechad':()=>$('#dlg').close(),
   'l-confere':async()=>{await api('live/now',{});aviso('Conferindo com a Riot.');setTimeout(()=>{if(pag==='lol'&&tb==='live')tenta(render)},1800)},
   'l-cli':async()=>{await salva({client:true});await api('live/now',{});aviso('Ligado. Procurando a partida.')},

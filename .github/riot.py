@@ -67,7 +67,7 @@ def jogo(mid):
         if r.random()<.45 and c0 not in ja:ps[lado*5+v%5]['championName']=c0
     when=AGORA-int((i*.62+.1)*86400000) if meu else AGORA-r.randint(1,9)*86400000
     bans=r.sample([c for c in ID if c not in ja],10)
-    g=dict(metadata=dict(matchId=mid),info=dict(gameCreation=when,gameDuration=dur,gameVersion='.'.join(ver.split('.')[:2])+'.1',queueId=(420 if not meu or r.random()<.8 else 400) if not pro or n%100<50 else (450,0,420,400)[n%4],mapId=11,teams=[dict(teamId=100+100*t,bans=[dict(championId=ID[b]) for b in bans[t*5:t*5+5]]) for t in(0,1)],participants=ps))
+    g=dict(metadata=dict(matchId=mid),info=dict(gameCreation=when,gameStartTimestamp=when+75000,gameDuration=dur,gameVersion='.'.join(ver.split('.')[:2])+'.1',queueId=(420 if not meu or r.random()<.8 else 400) if not pro or n%100<50 else (450,0,420,400)[n%4],mapId=11,teams=[dict(teamId=100+100*t,bans=[dict(championId=ID[b]) for b in bans[t*5:t*5+5]]) for t in(0,1)],participants=ps))
     G[mid]=g;return g
 LUG=dict(T=(2200,12000),J=(6000,8500),M=(7400,7400),B=(12200,2400),S=(11600,2600))
 def tempo(mid):

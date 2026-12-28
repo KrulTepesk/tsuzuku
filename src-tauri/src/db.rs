@@ -7,6 +7,11 @@ pub const TABLES: [&str; 14] = [
     "items", "events", "schedule", "tracks", "covers", "listens", "sessions", "tasks", "metas", "settings", "clips", "notas", "listas", "na_lista",
 ];
 
+/// Os videos das mortes no LoL: o segundo da partida, e quando ela comecou.
+pub fn tabela_mortes(c: &Connection) -> Result<()> {
+    c.execute_batch("CREATE TABLE IF NOT EXISTS mortes(path TEXT PRIMARY KEY, champ TEXT, t REAL NOT NULL, ini INTEGER NOT NULL, guarda INTEGER NOT NULL DEFAULT 0); CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT NOT NULL)")
+}
+
 pub fn now() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -102,6 +107,11 @@ pub fn init(c: &Connection) -> Result<()> {
     if !c.query_row("SELECT COUNT(*) FROM pragma_table_info('clips') WHERE name='tipo'", [], |r| r.get::<_, bool>(0))? {
         c.execute("ALTER TABLE clips ADD COLUMN tipo TEXT", [])?;
     }
+    // em que momento da partida o clipe foi salvo
+    if !c.query_row("SELECT COUNT(*) FROM pragma_table_info('clips') WHERE name='ini'", [], |r| r.get::<_, bool>(0))? {
+        c.execute_batch("ALTER TABLE clips ADD COLUMN t REAL; ALTER TABLE clips ADD COLUMN seg REAL; ALTER TABLE clips ADD COLUMN champ TEXT; ALTER TABLE clips ADD COLUMN ini INTEGER")?;
+    }
+    tabela_mortes(c)?;
     // como estava antes de cada marca, para poder voltar
     if !c.query_row("SELECT COUNT(*) FROM pragma_table_info('events') WHERE name='antes'", [], |r| r.get::<_, bool>(0))? {
         c.execute_batch("ALTER TABLE events ADD COLUMN antes TEXT; ALTER TABLE events ADD COLUMN depois TEXT")?;

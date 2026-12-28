@@ -5,7 +5,7 @@ c,k=os.path.join(D,'lol.crt'),os.path.join(D,'lol.key')
 if not os.path.exists(c):subprocess.run(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-keyout',k,'-out',c,'-days','30','-subj','/CN=rclient'],check=True,capture_output=True)
 t0=time.time();P=float(sys.argv[1]) if len(sys.argv)>1 else 20;M=sys.argv[2] if len(sys.argv)>2 else 'CLASSIC'
 def evs(t):
-    e=[(0,'GameStart',{}),(P,'ChampionKill',{'KillerName':'Krul','VictimName':'a','Assisters':[]}),(P+4,'ChampionKill',{'KillerName':'Krul','VictimName':'b','Assisters':[]}),(P+4,'Multikill',{'KillerName':'Krul','KillStreak':2}),(P+8,'ChampionKill',{'KillerName':'Krul','VictimName':'c','Assisters':[]}),(P+8,'Multikill',{'KillerName':'Krul','KillStreak':3})]
+    e=[(0,'GameStart',{}),(P,'ChampionKill',{'KillerName':'Krul','VictimName':'a','Assisters':[]}),(P+4,'ChampionKill',{'KillerName':'Krul','VictimName':'b','Assisters':[]}),(P+4,'Multikill',{'KillerName':'Krul','KillStreak':2}),(P+8,'ChampionKill',{'KillerName':'Krul','VictimName':'c','Assisters':[]}),(P+8,'Multikill',{'KillerName':'Krul','KillStreak':3}),(P+40,'ChampionKill',{'KillerName':'a','VictimName':'Krul','Assisters':['b']})]
     return{'Events':[{'EventID':i,'EventName':n,'EventTime':x,**m} for i,(x,n,m) in enumerate(e) if x<=t]}
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(s,*a):pass

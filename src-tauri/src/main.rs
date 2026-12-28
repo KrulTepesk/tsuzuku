@@ -21,6 +21,7 @@ mod mp4;
 mod nvenc;
 #[cfg(windows)]
 mod nvenc_sys;
+mod partidas;
 mod player;
 mod phone;
 mod reader;
@@ -594,9 +595,9 @@ fn mapa(c: &Connection, k: &str) -> serde_json::Map<String, Value> {
 }
 
 #[tauri::command]
-async fn clipes(app: AppHandle, s: State<'_, App>) -> R<Value> {
+async fn clipes(app: AppHandle, s: State<'_, App>, l: State<'_, Arc<lp::Lol>>) -> R<Value> {
     local::ADIANTA.store(true, Ordering::SeqCst);
-    let a = s.inner().clone();
+    let (a, lol) = (s.inner().clone(), l.inner().clone());
     bg(move || {
         let v = videos_dir(&app);
         let fontes = local::fontes(&a.db.lock().unwrap(), v.clone());
@@ -604,9 +605,45 @@ async fn clipes(app: AppHandle, s: State<'_, App>) -> R<Value> {
         let c = a.db.lock().unwrap();
         local::por_jogo(&c, &mut l, &mapa(&c, "clip_alias"), &mapa(&c, "clip_mover"));
         local::com_nome(&c, &mut l);
+        drop(c);
+        partidas::liga(&mut l, &lol.pega().map(|x| x.jogos()).unwrap_or_default());
         Ok(json!({"fontes": fontes, "clipes": l}))
     })
     .await
+}
+
+/// Os videos de todas as partidas do LoL: os clipes ligados a uma e as mortes gravadas.
+#[tauri::command]
+async fn lol_videos(app: AppHandle, s: State<'_, App>, l: State<'_, Arc<lp::Lol>>) -> R<Value> {
+    let (a, lol) = (s.inner().clone(), l.inner().clone());
+    bg(move || {
+        let v = videos_dir(&app);
+        let fontes = local::fontes(&a.db.lock().unwrap(), v.clone());
+        let mut l = local::clipes(&fontes, v);
+        let js = lol.pega().map(|x| x.jogos()).unwrap_or_default();
+        let c = a.db.lock().unwrap();
+        local::por_jogo(&c, &mut l, &mapa(&c, "clip_alias"), &mapa(&c, "clip_mover"));
+        local::com_nome(&c, &mut l);
+        let m = partidas::mortes(&c, &js);
+        let liga = db::setting(&c, "grava").as_deref() == Some("1") && db::setting(&c, "g_mortes").as_deref() != Some("0");
+        let n = partidas::quantas(&c);
+        drop(c);
+        partidas::liga(&mut l, &js);
+        l.retain(|x| x["partida"].is_string() && x["tipo"] != "talvez");
+        Ok(json!({"clipes": l, "mortes": m, "liga": liga, "n": n}))
+    })
+    .await
+}
+
+/// Guarda para sempre, ou volta a deixar a limpeza decidir.
+#[tauri::command]
+fn morte_guarda(s: State<App>, paths: Vec<String>, sim: bool) -> R<()> {
+    partidas::guarda(&s.db.lock().unwrap(), &paths, sim)
+}
+#[tauri::command]
+async fn morte_tira(app: AppHandle, s: State<'_, App>, paths: Vec<String>) -> R<usize> {
+    let a = s.inner().clone();
+    bg(move || partidas::tira(&a, &paths, player::tocando(&app))).await
 }
 
 /// Poe um clipe em outro jogo, ou renomeia a sessao inteira (`de`), o que tambem junta duas sessoes.
@@ -1594,7 +1631,7 @@ fn grava_estado() -> Value {
 /// Muda uma escolha da gravacao.
 #[tauri::command]
 fn grava_muda(app: AppHandle, s: State<App>, k: String, v: String) -> R<()> {
-    if !["grava", "g_seg", "g_q", "g_mic", "g_micid", "g_pc", "g_voz", "g_tecla", "g_lol", "g_talvez", "g_som"].contains(&k.as_str()) {
+    if !["grava", "g_seg", "g_q", "g_mic", "g_micid", "g_pc", "g_voz", "g_tecla", "g_lol", "g_talvez", "g_som", "g_mortes", "g_mortes_n"].contains(&k.as_str()) {
         return Err("Não conheço essa opção.".into());
     }
     let r = if k == "g_tecla" { troca_tecla(&app, &s, &k, &v) } else { db::set_setting(&s.db.lock().unwrap(), &k, &v).map_err(e) };
@@ -2183,7 +2220,7 @@ fn main() {
             ext_ver, ext_liga, ext_aponta, desfaz, historico, nota_pend, nota_pede, nota_nao, nota_da, notas, listas, lista_salva, lista_poe, pl_abertura, pl_abertura_marca, pl_abertura_tira, cap_adianta,
             hide_track, hidden_tracks, players, stats, tasks, add_task, del_task, do_task, settings, set_setting, bgs, get_bg, add_bg, del_bg, autostart, sug, sug_resp, ler, metas, add_meta, del_meta, conquistas, ofertas, recs, rec_no, img_data, save_png, tel, mal_ligar, mal_desligar, atalho, fecha_rapida, abre_rapida, abre_ficha,
             escolhe_musica, quadro, duracao, momentos, faixas_nome, diminui, programas, icone, junto, jogo_dados, continuacoes, continua_nao, continua_volta, animes_da_temporada, area_trabalho, jogo_atalho, jogar, clip_marca, clip_apaga, corta, corta_para, baixados_ver, baixados_pasta, baixados_liga, prontos, discord_liga, pl_cortar, pendente,
-            grava_estado, grava_muda, grava_clipa, grava_fps, grava_testa, grava_relatorio, grava_mics, grava_mede, clip_fica, clipes, clip_jogo, clip_pasta, miniatura, arquivo, local_poe, local_lista, assistir, pl_inicia, pl_estado, pl_cmd, pl_vai, pl_junta, pl_janela, cap_estado, cap_abre, cap_pagina,
+            grava_estado, grava_muda, grava_clipa, grava_fps, grava_testa, grava_relatorio, grava_mics, grava_mede, clip_fica, clipes, lol_videos, morte_guarda, morte_tira, clip_jogo, clip_pasta, miniatura, arquivo, local_poe, local_lista, assistir, pl_inicia, pl_estado, pl_cmd, pl_vai, pl_junta, pl_janela, cap_estado, cap_abre, cap_pagina,
             procs, open_url, export, import, find_images, set_image, proc_icon, update_state, check_update, install_update, changelog, pronto, lol_pede, lol_print, lol_olha
         ])
         // paginas do capitulo aberto: http://paginas.localhost/CAPITULO/PAGINA

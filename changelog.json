@@ -1,5 +1,16 @@
 [
   {
+    "versao": "0.15.0",
+    "data": "2026-12-28",
+    "titulo": "Suas mortes em vídeo",
+    "itens": [
+      {"tipo": "novo", "texto": "Cada morte no LoL vira um vídeo de 18 segundos, para rever depois da partida na aba Mortes. O app guarda as das últimas 10 partidas e manda as mais velhas para a Lixeira. Dá para guardar, mudar a quantidade ou desligar em Gravar meus jogos."},
+      {"tipo": "novo", "texto": "Cada partida mostra os clipes dela, também os da NVIDIA e do Discord, e uma barra com a partida inteira: clique numa morte ou num clipe para assistir."},
+      {"tipo": "novo", "texto": "Diário das partidas: diga como foi, o que pesou e escreva o que quiser. Em Meus jogos, Diário, veja dia por dia e o que suas marcas mostram."},
+      {"tipo": "melhoria", "texto": "Clipes do LoL ganham nome sozinhos, com a jogada, o campeão e o minuto. O nome que você escreveu não muda."}
+    ]
+  },
+  {
     "versao": "0.14.0",
     "data": "2026-12-27",
     "titulo": "Resumo completo",

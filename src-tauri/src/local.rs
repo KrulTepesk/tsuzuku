@@ -276,7 +276,7 @@ pub fn clipes(fs: &[Value], videos: Option<PathBuf>) -> Vec<Value> {
         walk(&raiz, 3, &mut 60_000, &mut |p, m| {
             let dentro = pastas.iter().any(|x| x != &raiz && x.starts_with(&raiz) && p.starts_with(x));
             let n = nome(p);
-            if !is_video(p) || dentro || m.len() < 1024 || !(tudo || n.to_lowercase().contains(".dvr.")) || !ja.insert(p.to_path_buf()) {
+            if !is_video(p) || dentro || crate::partidas::da_morte(p) || m.len() < 1024 || !(tudo || n.to_lowercase().contains(".dvr.")) || !ja.insert(p.to_path_buf()) {
                 return;
             }
             let sub = p.strip_prefix(&raiz).ok().and_then(|r| (r.components().count() > 1).then(|| r.components().next().unwrap().as_os_str().to_string_lossy().to_string()));
@@ -303,6 +303,9 @@ pub fn com_nome(c: &Connection, l: &mut [Value]) {
         let i = m.get(&clip_chave(x["path"].as_str().unwrap_or(""), x["tam"].as_u64().unwrap_or(0)));
         x["fav"] = json!(i.is_some_and(|i| i["fav"] == 1));
         x["tipo"] = i.map(|i| i["tipo"].clone()).unwrap_or(Value::Null);
+        for k in ["t", "seg", "champ", "ini"] {
+            x[k] = i.map(|i| i[k].clone()).unwrap_or(Value::Null);
+        }
         x["titulo"] = i.map(|i| i["nome"].clone()).filter(|v| !v.is_null()).unwrap_or(if x["fonte"] == "tsuzuku" && x["tipo"].is_null() { x["nome"].clone() } else { Value::Null });
     }
 }

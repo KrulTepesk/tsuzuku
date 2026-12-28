@@ -48,10 +48,14 @@ pub struct Lol {
     pub eu: String,
     pub campeao: String,
     pub time: Vec<String>,
+    /// As suas mortes que ainda nao viraram video, no relogio do gravador.
+    pub mortes: Vec<i64>,
 }
 
-const ANTES: i64 = 10 * SEG;
+pub const ANTES: i64 = 10 * SEG;
 const DEPOIS: i64 = 5 * SEG;
+/// O video de uma morte: o que levou a ela e um pouco depois.
+pub const MORTE: (i64, i64) = (15 * SEG, 3 * SEG);
 
 /// "Krul#BR1" e "krul" sao a mesma pessoa.
 pub fn so_nome(n: &str) -> String {
@@ -90,6 +94,10 @@ impl Lol {
             }
             match nome {
                 "ChampionKill" => {
+                    // o app abriu no meio da partida: as mortes antigas nao estao na memoria
+                    if sou("VictimName") && agora - t < 30 * SEG {
+                        self.mortes.push(t);
+                    }
                     if sou("KillerName") {
                         self.abates.push(t);
                     }
@@ -273,6 +281,18 @@ mod tests {
         // com a ajuda no ace do meu time, conta
         let e = [k(1, 10.0, "Amigo", &["Krul"]), json!({"EventID": 2, "EventName": "Ace", "EventTime": 15.0, "Acer": "Amigo", "AcingTeam": "ORDER"})];
         assert_eq!(roda(&mut novo(), &e, 50, &Regras::default())[0].nome, "Ace de Ahri");
+    }
+    #[test]
+    fn mortes_minhas() {
+        let m = |id: i64, t: f64, v: &str| json!({"EventID": id, "EventName": "ChampionKill", "EventTime": t, "KillerName": "Rival", "Assisters": [], "VictimName": v});
+        let e = [m(1, 10.0, "Amigo"), m(2, 20.0, "Krul#BR1"), m(3, 95.0, "krul")];
+        let mut l = novo();
+        assert!(roda(&mut l, &e, 120, &Regras::default()).is_empty());
+        assert_eq!(l.mortes, [1020 * SEG, 1095 * SEG]);
+        // abriu com 5 minutos de partida: so entra o que acabou de acontecer
+        let mut l = novo();
+        l.passo(1300 * SEG, 300.0, &json!({"Events": [m(1, 100.0, "Krul"), m(2, 290.0, "Krul")]}), &Regras::default());
+        assert_eq!(l.mortes, [1290 * SEG]);
     }
     #[test]
     fn roubo_e_escolhas() {

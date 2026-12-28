@@ -43,7 +43,7 @@ try:
         g.fill('#l-conta [name=k]','RGAPI-11111111-1111-1111-1111-111111111111');g.fill('#l-conta [name=rid]','Krul#BR1');c('#l-conta .bt.p')
         esp(g,"$('#main').innerText.includes('Sua meta agora')",120);print('coleta:',esp(g,"LOL_.S.eloGames>2600",420,'coleta'),'s')
         c('[data-a=l-tab][data-v=games]');time.sleep(1);icones(g,'01-meus-jogos')
-        c('[data-a=l-sub][data-v=evolui]');time.sleep(.6);icones(g,'02-evolucao');c('[data-a=l-sub][data-v=melhora]');time.sleep(.6);icones(g,'03-melhorar');c('[data-a=l-sub][data-v=lista]');time.sleep(.5)
+        c('[data-a=l-sub][data-v=evolui]');time.sleep(.6);icones(g,'02-evolucao');c('[data-a=l-sub][data-v=melhora]');time.sleep(.6);icones(g,'03-melhorar');c('[data-a=l-sub][data-v=diario]');time.sleep(1.5);icones(g,'03b-diario');c('[data-a=l-sub][data-v=lista]');time.sleep(.5)
         for r in 'BSM':
             g.evaluate("async r=>{const m=LOL_.gres().matches.find(x=>x.role===r);await LOL_.partida(m.id)}",r);esp(g,"$('#dlg .abp')&&$('#dlg').innerText.includes('Por fase')",60);time.sleep(.6);icones(g,f'04-{r}-resumo')
             t=g.evaluate("$('#dlg').innerText");assert 'O que decidiu' in t and 'NaN' not in t and 'undefined' not in t,t[:400]

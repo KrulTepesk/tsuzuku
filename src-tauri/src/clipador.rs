@@ -2,6 +2,7 @@
 use crate::grava::{self, Alvo, Cfg, PESOU, SEG};
 use crate::gravador::Gravador;
 use crate::lol::{self, Lance, Lol, Regras, Talvez};
+use crate::partidas::{self, Hora};
 use crate::{corte, db, fps, local, sys, App, R};
 use rusqlite::params;
 use serde_json::{json, Value};
@@ -34,6 +35,11 @@ static MUDOU: AtomicBool = AtomicBool::new(true);
 static TESTANDO: AtomicBool = AtomicBool::new(false);
 static ERRO: Mutex<Option<String>> = Mutex::new(None);
 static FILA: Mutex<Vec<(Arc<Gravador>, Lance, String, &'static str)>> = Mutex::new(vec![]);
+/// A ultima leitura do relogio da partida do LoL: hora do gravador, segundo da partida, campeao e quando ela comecou.
+static RELOGIO: Mutex<Option<(i64, f64, String, i64)>> = Mutex::new(None);
+fn hora(t: i64) -> Option<Hora> {
+    RELOGIO.lock().unwrap().as_ref().map(|(a, j, c, i)| Hora { t: (j + (t - a) as f64 / SEG as f64).max(0.0), champ: c.clone(), ini: *i })
+}
 
 /// Em que pe esta o teste e por que nao esta gravando agora.
 static AVISO: Mutex<Option<&'static str>> = Mutex::new(None);
@@ -60,6 +66,7 @@ struct Opc {
     cfg: Cfg,
     regras: Regras,
     talvez: bool,
+    mortes: bool,
     som: bool,
     /// Passou no teste de 3 minutos.
     testado: bool,
@@ -92,6 +99,7 @@ fn opcoes(a: &App) -> Opc {
         cfg: Cfg { altura, mbps, fps: 60, mic: s("g_mic").as_deref() != Some("0"), mic_id: s("g_micid").unwrap_or_default(), voz: s("g_voz").as_deref() != Some("0"), pc: s("g_pc").as_deref() != Some("0"), so_som: false, guarda: seg.max(90) + 15, so_leve: t["leve"] == true, direto: false },
         regras: Regras::le(s("g_lol")),
         talvez: s("g_talvez").as_deref() != Some("0"),
+        mortes: s("g_mortes").as_deref() != Some("0"),
         som: s("g_som").as_deref() != Some("0"),
         testado: t["ok"] == true,
     }
@@ -138,6 +146,8 @@ pub fn roda(app: AppHandle, a: App) {
     let mut prova: Option<f64> = None;
     let mut volta = Instant::now();
     let mut dito = Value::Null;
+    // as mortes das partidas antigas saem com a pessoa fora de jogo
+    let mut limpar = true;
     let espera = if std::env::var("TG_AUTOTESTE").is_ok() || cfg!(not(windows)) { 2 } else { 15 };
     loop {
         std::thread::sleep(Duration::from_millis(500));
@@ -204,6 +214,8 @@ pub fn roda(app: AppHandle, a: App) {
                             *ERRO.lock().unwrap() = None;
                         }
                         lo = Lol::default();
+                        *RELOGIO.lock().unwrap() = None;
+                        limpar = true;
                         tv = Talvez::default();
                         (sem_api, quieto, prova) = (0, None, None);
                         let cfg = Cfg { direto: teste == 2, ..o.cfg.clone() };
@@ -255,6 +267,9 @@ pub fn roda(app: AppHandle, a: App) {
                                 tv.descansa(grava::agora());
                                 FILA.lock().unwrap().push((g.clone(), l, nome.clone(), "auto"));
                             }
+                            for t in lo.mortes.drain(..).filter(|_| o.mortes && o.testado) {
+                                FILA.lock().unwrap().push((g.clone(), Lance { de: t - lol::MORTE.0, ate: t + lol::MORTE.1, nome: String::new() }, nome.clone(), "morte"));
+                            }
                         }
                         Err(assistindo) => {
                             sem_api += 1;
@@ -287,6 +302,15 @@ pub fn roda(app: AppHandle, a: App) {
         let prontos: Vec<_> = { let mut f = FILA.lock().unwrap(); let (p, r) = std::mem::take(&mut *f).into_iter().partition(|x| x.1.ate <= agora || x.0.acabou()); *f = r; p };
         for (g, l, nome, tipo) in prontos {
             guarda(&app, &a, g, l, nome, tipo, o.som);
+        }
+
+        if limpar && FILA.lock().unwrap().is_empty() && VIVO.lock().unwrap().is_none() && !local::EM_JOGO.load(SeqCst) {
+            limpar = false;
+            let b = a.clone();
+            std::thread::spawn(move || {
+                sys::init();
+                partidas::limpa(&b);
+            });
         }
 
         let e = estado();
@@ -354,7 +378,18 @@ fn jogada(lo: &mut Lol, r: &Regras) -> Result<Option<Lance>, bool> {
         lo.jogadores(n, &l);
     }
     let e = lol::pede("eventdata").ok_or(false)?;
-    Ok(lo.passo(agora, t, &e, r))
+    // no Modo Treino nao ha partida para ligar
+    let treino = g["gameMode"] == "PRACTICETOOL";
+    let mut v = RELOGIO.lock().unwrap();
+    // o comeco e o mesmo a partida inteira; so muda se o relogio voltou
+    let ini = v.as_ref().filter(|x| x.1 <= t + 5.0).map(|x| x.3).unwrap_or(db::now() - t as i64);
+    *v = (!treino).then(|| (agora, t, lo.campeao.clone(), ini));
+    drop(v);
+    let l = lo.passo(agora, t, &e, r);
+    if treino {
+        lo.mortes.clear();
+    }
+    Ok(l)
 }
 
 pub fn estado() -> Value {
@@ -424,13 +459,16 @@ pub fn agora(app: &AppHandle, a: &App) -> R<()> {
 }
 
 fn guarda(app: &AppHandle, a: &App, st: Arc<Gravador>, l: Lance, jogo: String, tipo: &'static str, som: bool) {
-    let (app, a) = (app.clone(), a.clone());
+    let (app, a, h) = (app.clone(), a.clone(), hora(l.ate));
     std::thread::spawn(move || {
         sys::init();
         // um de cada vez, para nao pesar no jogo
         static VEZ: Mutex<()> = Mutex::new(());
         let _v = VEZ.lock().unwrap_or_else(|e| e.into_inner());
-        match salva(&app, &a, &st, &l, &jogo, tipo) {
+        match salva(&app, &a, &st, &l, &jogo, tipo, h) {
+            Ok(Some(_)) if tipo == "morte" => {
+                let _ = app.emit("morte", ());
+            }
             Ok(Some(v)) => {
                 if som && tipo != "talvez" {
                     grava::toca(true);
@@ -438,6 +476,8 @@ fn guarda(app: &AppHandle, a: &App, st: Arc<Gravador>, l: Lance, jogo: String, t
                 let _ = app.emit("clipou", v);
             }
             Ok(None) => {}
+            // sem barulho no meio da partida: a morte so fica sem video
+            Err(_) if tipo == "morte" => {}
             Err(e) => {
                 if som && tipo == "manual" {
                     grava::toca(false);
@@ -448,21 +488,40 @@ fn guarda(app: &AppHandle, a: &App, st: Arc<Gravador>, l: Lance, jogo: String, t
     });
 }
 
-fn salva(app: &AppHandle, a: &App, st: &Gravador, l: &Lance, jogo: &str, tipo: &str) -> R<Option<Value>> {
+fn salva(app: &AppHandle, a: &App, st: &Gravador, l: &Lance, jogo: &str, tipo: &str, h: Option<Hora>) -> R<Option<Value>> {
     let ini = st.desde().unwrap_or(i64::MAX);
     if l.ate - SEG * 2 < ini {
         // aconteceu antes de comecar a gravar
         return if tipo == "manual" { Err("A gravação acabou de começar. Tente de novo em alguns segundos.".into()) } else { Ok(None) };
     }
     let quando: String = a.db.lock().unwrap().query_row("SELECT strftime('%Y.%m.%d - %H.%M.%S','now','localtime')", [], |r| r.get(0)).map_err(|e| e.to_string())?;
+    if tipo == "morte" {
+        let Some(mut h) = h else { return Ok(None) };
+        h.t = (h.t - lol::MORTE.1 as f64 / SEG as f64).max(0.0); // o segundo da morte, nao o do fim do video
+        let d = partidas::pasta(corte::pasta(app, a));
+        let b = format!("{} {quando} aos {}", corte::limpo(&h.champ), partidas::relogio(h.t as i64).replace(':', "-"));
+        let p = (1..).map(|n| d.join(if n > 1 { format!("{b} ({n}).mp4") } else { format!("{b}.mp4") })).find(|p| !p.exists()).unwrap();
+        let t0 = Instant::now();
+        st.salva(l.de, l.ate, &p)?;
+        if let Ok(mut f) = std::fs::OpenOptions::new().append(true).open(a.dir.join("gravacao.txt")) {
+            use std::io::Write;
+            let _ = writeln!(f, "morte aos {} salva em {} ms", partidas::relogio(h.t as i64), t0.elapsed().as_millis());
+        }
+        partidas::anota(&a.db.lock().unwrap(), &p, &h)?;
+        return Ok(Some(Value::Null));
+    }
     let nj = corte::limpo(jogo);
     let d = corte::pasta(app, a).join(&nj);
     let p = (1..).map(|n| d.join(format!("{nj} {quando}{}.mp4", if n > 1 { format!(" ({n})") } else { String::new() }))).find(|p| !p.exists()).unwrap();
     let s = st.salva(l.de, l.ate, &p)?;
     let tam = std::fs::metadata(&p).map(|m| m.len()).unwrap_or(0);
     let ps = p.display().to_string();
-    let nome = Some(&l.nome).filter(|x| !x.is_empty() && tipo == "auto");
-    a.db.lock().unwrap().execute("INSERT INTO clips(key,nome,tipo) VALUES(?1,?2,?3) ON CONFLICT(key) DO UPDATE SET nome=?2, tipo=?3", params![local::clip_chave(&ps, tam), nome, tipo]).map_err(|e| e.to_string())?;
+    // "Double kill de Jhin aos 5:32": o minuto em que a jogada comecou
+    let nome = Some(&l.nome).filter(|x| !x.is_empty() && tipo == "auto").map(|x| match &h {
+        Some(h) => format!("{x} aos {}", partidas::relogio((h.t - (l.ate - l.de - lol::ANTES) as f64 / SEG as f64) as i64)),
+        None => x.clone(),
+    });
+    a.db.lock().unwrap().execute("INSERT INTO clips(key,nome,tipo,t,seg,champ,ini) VALUES(?1,?2,?3,?4,?5,?6,?7) ON CONFLICT(key) DO UPDATE SET nome=?2, tipo=?3, t=?4, seg=?5, champ=?6, ini=?7", params![local::clip_chave(&ps, tam), nome, tipo, h.as_ref().map(|h| h.t), h.as_ref().map(|_| s.seg), h.as_ref().map(|h| &h.champ), h.as_ref().map(|h| h.ini)]).map_err(|e| e.to_string())?;
     Ok(Some(json!({"path": ps, "jogo": jogo, "nome": nome, "tipo": tipo, "seg": s.seg, "faixas": s.faixas})))
 }
 

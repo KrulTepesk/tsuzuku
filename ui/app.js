@@ -601,7 +601,7 @@ async function gravJ(){
   gr=await call('grava_estado');const mics=await call('grava_mics').catch(()=>[]),mi=conf.g_micid||'';const g=gCf(),L=g.lol,op=(t,p,c)=>`<div class="op"><div><b>${t}</b>${p?`<p>${p}</p>`:''}</div>${c}</div>`;
   const ck=(k,on,l)=>`<input type="checkbox" data-g="${k}" aria-label="${l}" ${on?'checked':''}>`,sel=(k,o,v,l)=>`<select data-g="${k}" style="width:auto" aria-label="${l}">${o.map(([a,b])=>`<option value="${a}" ${String(a)===String(v)?'selected':''}>${b}</option>`).join('')}</select>`,lk=(k,t)=>`<label class="linha"><input type="checkbox" data-gl="${k}" ${L[k]?'checked':''}> ${t}</label>`;
   abre(`${cab('Gravar meus jogos')}
-  ${op('Gravar enquanto eu jogo','Os últimos momentos ficam só na memória do PC. Um arquivo só é criado quando sai um clipe.',ck('grava',g.liga,'Gravar enquanto eu jogo'))}
+  ${op('Gravar enquanto eu jogo','Os últimos momentos ficam só na memória do PC. Um arquivo só é criado quando sai um clipe ou, no LoL, quando você morre.',ck('grava',g.liga,'Gravar enquanto eu jogo'))}
   <div ${g.liga?'':'hidden'}>
   ${op('Teste de 3 minutos',g.ts.ok?`Passou ${dataC(g.ts.quando).toLowerCase()}${g.ts.leve?', em 720p a 30 quadros. Na qualidade maior ela pesou.':'.'}`:'Falta fazer, no Modo Treino do LoL. Até lá, partidas normais não são gravadas.',g.ts.ok?'<button class="bt" data-a="gravt">Testar de novo</button>':'')}
   ${op('Atalho para guardar','Funciona dentro do jogo. Um toque curto avisa que salvou.',sel('g_tecla',[...new Set([...TECLAS,g.tecla])].map(k=>[k,k||'Nenhum']),g.tecla,'Atalho'))}
@@ -617,6 +617,8 @@ async function gravJ(){
   <h2>League of Legends</h2><p class="mute" style="margin-bottom:12px">O próprio jogo conta para o app o que você fez. Lances seguidos viram um clipe só, e só entram as suas jogadas.</p>
   ${op('Sequência de abates','',`<select data-gl="multi" style="width:auto" aria-label="Sequência de abates">${[[2,'Double kill ou mais'],[3,'Triple kill ou mais'],[4,'Quadra kill ou mais'],[5,'Só penta kill'],[0,'Não clipar']].map(([a,b])=>`<option value="${a}" ${a===L.multi?'selected':''}>${b}</option>`).join('')}</select>`)}
   <div class="linha" style="gap:12px 22px;padding:14px 0;border-top:1px solid var(--line)">${lk('ace','Ace do meu time')}${lk('roubo','Barão ou dragão roubado')}${lk('objetivo','Todo barão e dragão que eu pegar')}${lk('primeiro','First blood')}</div>
+  ${op('Gravar minhas mortes','Um vídeo de 18 segundos de cada uma, para rever depois da partida em LoL, Meus jogos. Ficam separados dos clipes, na pasta Mortes no LoL.',ck('g_mortes',conf.g_mortes!=='0','Gravar minhas mortes'))}
+  ${conf.g_mortes==='0'?'':op('Guardar as mortes das últimas','As mais velhas vão sozinhas para a Lixeira. As que você marcar para guardar ficam.',sel('g_mortes_n',[5,10,20,30].map(n=>[n,`${n} partidas`]),+(conf.g_mortes_n||10),'Partidas guardadas'))}
   <h2>Outros jogos</h2>
   ${op('Separar os “talvez”','Quando o jogo fica barulhento e você grita junto, o app guarda o momento na aba Talvez para você decidir. Precisa do microfone.',ck('g_talvez',conf.g_talvez!=='0','Separar os talvez'))}
   <h2>Isso pesa no meu jogo?</h2><p class="mute">A gravação começa em 720p e só sobe para a qualidade escolhida se o PC estiver folgado. Se pesar por 3 segundos, ela baixa; se continuar, desliga até a próxima partida.</p><p class="mute" style="margin-top:8px">Para ver os números, entre numa partida de treino, clique em Contar quadros e volte para o jogo. Em pouco mais de um minuto o app compara gravando e sem gravar. O Windows pede sua permissão.</p>

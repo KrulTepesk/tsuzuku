@@ -7,7 +7,7 @@ use crate::lp::riot::{Event, Match, Participant, Timeline};
 use crate::lp::util::nz;
 use serde::{Deserialize, Serialize};
 
-pub const DEEP_VERSION: i64 = 1;
+pub const DEEP_VERSION: i64 = 2; // 2: a hora em que a partida comecou
 /// Quanto dura "logo depois" de uma morte.
 const AFTER: i64 = 60_000;
 /// Distancia de quem ainda participa de uma luta.
@@ -136,6 +136,7 @@ pub struct Quest {
 #[serde(default)]
 pub struct Deep {
     pub v: i64,
+    pub start: i64, // quando o relogio da partida comecou, em milissegundos
     pub me: Tot,
     pub opp: Tot,
     #[serde(deserialize_with = "nz")]
@@ -288,7 +289,7 @@ pub fn build(m: &Match, tl: Option<&Timeline>, puuid: &str) -> Option<Deep> {
     let me = ps.iter().find(|p| p.puuid == puuid)?;
     let op = ps.iter().find(|p| p.team != me.team && p.pos == me.pos)?;
     let team = |t: i64| ps.iter().filter(|p| p.team == t).collect::<Vec<_>>();
-    let mut o = Deep { v: DEEP_VERSION, me: tot(me, &team(me.team)), opp: tot(op, &team(op.team)), ..Default::default() };
+    let mut o = Deep { v: DEEP_VERSION, start: m.info.start, me: tot(me, &team(me.team)), opp: tot(op, &team(op.team)), ..Default::default() };
     let Some(fr) = tl.map(|t| &t.info.frames).filter(|f| f.len() > 5) else { return Some(o) };
     let (blue, role) = (me.team == 100, pos_letter(&me.pos));
     let ours = |id: i64| ps.iter().any(|p| p.id == id && p.team == me.team);
