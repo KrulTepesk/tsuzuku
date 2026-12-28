@@ -1,5 +1,16 @@
 [
   {
+    "versao": "0.17.0",
+    "data": "2026-12-28",
+    "titulo": "Tudo numa busca só",
+    "itens": [
+      {"tipo": "novo", "texto": "Busca geral em Hoje: uma barra só para obras, jogos, clipes, músicas e partidas do LoL. Aperte Enter para procurar também na internet."},
+      {"tipo": "novo", "texto": "Página da obra: na ficha, veja a ordem para assistir, com filmes e especiais, o que você já viu e um botão para pôr o resto na fila. Em Parecidos, outras obras do mesmo tipo."},
+      {"tipo": "novo", "texto": "Procure séries e animes pelo nome brasileiro: Ruptura, Arquivo X, Ataque dos Titãs."},
+      {"tipo": "novo", "texto": "Em Ajustes, Assistir e ler, escolha entre o nome original e o brasileiro nas séries e filmes. O app passa a reconhecer os dois na Netflix e nos arquivos baixados."}
+    ]
+  },
+  {
     "versao": "0.16.0",
     "data": "2026-12-28",
     "titulo": "Aprender com cada morte",

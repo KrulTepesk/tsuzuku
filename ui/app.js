@@ -150,7 +150,7 @@ function obD(){
   const O=d.ordem||[],X=d.extras||[],vi=x=>naEst(x)?.status==='completo',eu=x=>x.source===i.source&&x.source_id===i.source_id,px=O.find(x=>!vi(x)&&!eu(x)&&x.saiu!==false&&!naEst(x));
   const ln=(x,n)=>{const m=naEst(x);return`<div class="${eu(x)?'eu':''}"><b class="num">${n}</b><span class="im">${x.cover?`<img src="${esc(x.cover)}" alt="" loading="lazy">`:`<span class="semimg">${glifo(x.kind)}</span>`}</span><div>${m&&!eu(x)?`<button type="button" class="lk" data-a="ficha" data-id="${m.id}">${esc(x.title)}</button>`:`<b>${esc(x.title)}</b>`}<small class="mute">${[x.rel&&REL[x.rel],x.formato?FMT[x.formato]||'':'',x.total>1&&(read(x)?pl(x.total,'capítulo','capítulos'):pl(x.total,'episódio','episódios')),x.ano].filter(Boolean).join(', ')}</small></div>${obSit(x,eu(x),x===px)}</div>`};
   if(O.length<2&&!X.length)return e.innerHTML=`<p class="mute">${i.source==='imdb'?'Não achei outros filmes da mesma saga.':`Esta obra não tem continuação nem história ligada a ela.`}</p>`;
-  e.innerHTML=`${O.length>1?`${d.saga?`<h2>${esc(d.saga)}</h2>`:''}<div class="obl">${O.map((x,n)=>ln(x,n+1)).join('')}</div><p class="mute pq">Na ordem em que saíram.</p>`:''}${d.parcial?'<p class="mute">O AniList pediu para esperar um pouco, então pode faltar alguma obra. Abra de novo daqui a um minuto.</p>':''}${X.length?`<h2>Extras</h2><p class="mute">Especiais, resumos e histórias derivadas.</p><div class="obl">${X.map(x=>ln(x,'')).join('')}</div>`:''}`;
+  e.innerHTML=`${O.length>1?`${d.saga?`<h2>${esc(d.saga)}</h2>`:''}<div class="obl">${O.map((x,n)=>ln(x,n+1)).join('')}</div><p class="mute pq">Na ordem em que saíram.</p>`:''}${d.parcial?'<p class="mute">O AniList pediu para esperar um pouco, então pode faltar alguma obra. Abra de novo daqui a um minuto.</p>':''}${X.length?`<h2>Extras</h2><p class="mute">Especiais, resumos e histórias derivadas.</p><div class="obl">${X.slice(0,ob.tudo?999:10).map(x=>ln(x,'')).join('')}</div>${X.length>10&&!ob.tudo?`<p style="margin-top:12px"><button type="button" class="lk" data-a="obtudo">Mostrar os ${X.length}</button></p>`:''}`:''}`;
 }
 async function obAba(v){
   const i=$('#fic')?._i;if(!i)return;if(ob.id!==i.id)ob={id:i.id};ob.ab=v;ob.erro='';
@@ -936,7 +936,7 @@ const A={
   jogospc(){ad.kind='jogo';ad.q='';add()},
   async liga(b){const x=ad.res[b.dataset.n],t=igual(x);await call('save_item',{item:{id:t.id,link:t.link||x.link,exe:t.exe||x.exe,cover:t.cover||x.cover||null}});b.disabled=true;b.textContent='Na estante';await loadItens();render();aviso(`${t.title} ligado à ${x.loja}.`)},
   async todos(b){b.disabled=true;let n=0;for(const x of ad.res)if(!igual(x)){const{loja,...y}=x;try{await call('save_item',{item:{...y,status:'quero'}});n++}catch{}}await loadItens();render();jogosPc();aviso(`${pl(n,'jogo entrou','jogos entraram')} na estante.`)},
-  obab:b=>obAba(b.dataset.v),gfora:gFora,
+  obab:b=>obAba(b.dataset.v),obtudo(){ob.tudo=1;obD()},gfora:gFora,
   async obpoe(b){
     const x=[...(ob.ordem?.ordem||[]),...(ob.ordem?.extras||[]),...(ob.igual||[])].find(x=>x.source===b.dataset.s&&x.source_id===b.dataset.id);if(!x)return;b.disabled=true;
     try{const y=x.source==='imdb-serie'?await call('serie_imdb',{id:x.source_id}):x,{info,original,...z}=y;if(original)z.title=original;if(!naEst(y))await call('save_item',{item:{...z,status:'quero'}});await loadItens();obD();render();aviso(`${y.title} entrou na fila.`)}catch(e){b.disabled=false;throw e}},
