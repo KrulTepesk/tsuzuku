@@ -173,3 +173,4 @@ class H(http.server.BaseHTTPRequestHandler):
 print('riot de mentira na porta',PT,ver,len(ID),flush=True)
 class S(http.server.ThreadingHTTPServer):request_queue_size=128;daemon_threads=True
 S(('127.0.0.1',PT),H).serve_forever()
+
