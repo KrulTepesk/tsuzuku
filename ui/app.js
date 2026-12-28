@@ -641,7 +641,7 @@ function gravF(){
   const g=gCf(),t=g.ts,fx=(on,h,p,b)=>`<div class="grv ${on?'on':''}">${g.liga?'<i></i>':''}<div><b>${h}</b><p>${p}</p></div>${b}</div>`,op='<button class="bt" data-a="grav">Opções</button>',nao='<button class="lk" data-a="gravn">Agora não</button>';
   if(!g.liga){
     if(t.ok===false)return conf.g_visto==='1'?'':fx(0,'A gravação não passou no teste, então deixei desligada',`${esc(t.erro)}${t.freio?` Motivo: ${esc(t.freio)}.`:''}`,`<button class="bt" data-a="gravr">Ver o relatório</button><button class="bt" data-a="gravt">Testar de novo</button>${nao}`);
-    return conf.g_visto==='1'?'':fx(0,'O app pode gravar suas jogadas','Ele guarda sozinho as suas sequências no LoL e, em qualquer jogo, um atalho salva o que acabou de acontecer. Antes de valer nas partidas, ele passa por um teste de 3 minutos no Modo Treino.',`<button class="bt p" data-a="grav">Ligar a gravação</button>${nao}`)}
+    return conf.g_visto==='1'?'':fx(0,'O app pode gravar suas jogadas','Ele guarda sozinho as suas sequências no LoL, no CS2 e no Dota 2 e, em qualquer jogo, um atalho salva o que acabou de acontecer. Antes de valer nas partidas, ele passa por um teste de 3 minutos no Modo Treino.',`<button class="bt p" data-a="grav">Ligar a gravação</button>${nao}`)}
   const av=(gr.avisos||[]).map(a=>` ${esc(a)}`).join('');
   if(gr.testando)return fx(gr.grava,'Testando os quadros por segundo','Continue no jogo.',op);
   if(gr.grava){
@@ -671,9 +671,19 @@ function sonsD(){
   $$('#mede progress').forEach((p,i)=>p.value=Math.max(sBar(l[i].alto||0),p.value-6));
 }
 async function somPara(){if(sM||sMt){sM=null;sMt=0;sonsD();await call('grava_mede',{liga:false})}}
+/* CS2 e Dota 2: o que vale clipe, se o jogo esta avisando e o passo que so a pessoa pode fazer */
+const gVr=()=>({cs:3,dota:2,luta:true,...JSON.parse(conf.g_valve||'{}')});
+function valveF(x,R,op,ck){
+  const dota=x.id==='g_dota',novo=x.visto>seg()-60,sl=(k,o)=>`<select data-gv="${k}" style="width:auto" aria-label="Abates em ${x.nome}">${o.map(([a,b])=>`<option value="${a}" ${a===R[k]?'selected':''}>${b}</option>`).join('')}</select>`;
+  const st=!x.liga?dota?'Vem desligado porque, segundo a Valve, esse recurso pode baixar os quadros por segundo no Dota.':'':!x.arquivo?'Não consegui pôr o arquivo na pasta do jogo. Desligue e ligue de novo.':x.aberto&&novo?'Funcionando: o jogo está avisando o app.':!x.opcao?'Falta um passo, na Steam.':x.aberto?'O jogo ainda não avisou nada. Se ele já estava aberto, feche e abra de novo.':x.visto?`Pronto. Último aviso: ${dataC(x.visto).toLowerCase()}.`:'Pronto. Começa na próxima vez que você abrir o jogo.';
+  return`${op(`Clipar sozinho no ${x.nome}`,st,ck(x.id,x.liga,`Clipar sozinho no ${x.nome}`))}
+  ${x.liga&&dota&&!x.opcao?`<ol class="passos"><li>Abra as propriedades do Dota na Steam: <button type="button" class="bt" data-a="url" data-v="steam://gameproperties/570">Abrir</button></li><li>Em <b>Opções de inicialização</b>, cole isto depois do que já estiver escrito: <button type="button" class="bt" data-a="gvcopia">Copiar -gamestateintegration</button></li><li>Feche a janela da Steam e abra o Dota de novo. Se o jogo ficar mais pesado, apague essa opção.</li></ol>`:''}
+  ${x.liga?op(dota?'Sequência de abates':'Abates no mesmo round',dota?'':'O CS2 não conta para o app quem está vivo, então ele não reconhece quando você ganha sozinho.',dota?sl('dota',[[2,'Double kill ou mais'],[3,'Triple kill ou mais'],[4,'Ultra kill ou mais'],[5,'Só rampage'],[0,'Não clipar']]):sl('cs',[[2,'2 ou mais'],[3,'3 ou mais'],[4,'4 ou mais'],[5,'Só 5']])):''}
+  ${x.liga&&dota?op('Lutas em que eu ajudei','Quando você participa de 4 abates ou mais em 20 segundos, com pelo menos 3 assistências.',`<input type="checkbox" data-gv="luta" aria-label="Lutas em que eu ajudei" ${R.luta?'checked':''}>`):''}`;
+}
 async function gravJ(){
   const y=$('#dlg').open&&$('#mede')?$('#dlg').scrollTop:0;
-  gr=await call('grava_estado');const mics=await call('grava_mics').catch(()=>[]),mi=conf.g_micid||'';const g=gCf(),L=g.lol,op=(t,p,c)=>`<div class="op"><div><b>${t}</b>${p?`<p>${p}</p>`:''}</div>${c}</div>`;
+  gr=await call('grava_estado');const [mics,vl]=await Promise.all([call('grava_mics').catch(()=>[]),call('grava_valve').catch(()=>[])]),V_=gVr(),mi=conf.g_micid||'';const g=gCf(),L=g.lol,op=(t,p,c)=>`<div class="op"><div><b>${t}</b>${p?`<p>${p}</p>`:''}</div>${c}</div>`;
   const ck=(k,on,l)=>`<input type="checkbox" data-g="${k}" aria-label="${l}" ${on?'checked':''}>`,sel=(k,o,v,l)=>`<select data-g="${k}" style="width:auto" aria-label="${l}">${o.map(([a,b])=>`<option value="${a}" ${String(a)===String(v)?'selected':''}>${b}</option>`).join('')}</select>`,lk=(k,t)=>`<label class="linha"><input type="checkbox" data-gl="${k}" ${L[k]?'checked':''}> ${t}</label>`;
   abre(`${cab('Gravar meus jogos')}
   ${op('Gravar enquanto eu jogo','Os últimos momentos ficam só na memória do PC. Um arquivo só é criado quando sai um clipe ou, no LoL, quando você morre.',ck('grava',g.liga,'Gravar enquanto eu jogo'))}
@@ -694,6 +704,7 @@ async function gravJ(){
   <div class="linha" style="gap:12px 22px;padding:14px 0;border-top:1px solid var(--line)">${lk('ace','Ace do meu time')}${lk('roubo','Barão ou dragão roubado')}${lk('objetivo','Todo barão e dragão que eu pegar')}${lk('primeiro','First blood')}</div>
   ${op('Gravar minhas mortes','Um vídeo de 18 segundos de cada uma, para rever depois da partida em LoL, Meus jogos. Só nas partidas de Summoner’s Rift, que são as que aparecem lá. Com o jogo fechado, o app diminui os vídeos para uns 12 MB cada.',ck('g_mortes',conf.g_mortes!=='0','Gravar minhas mortes'))}
   ${conf.g_mortes==='0'?'':op('Guardar as mortes das últimas','As mais velhas vão sozinhas para a Lixeira. As que você marcar para guardar ficam.',sel('g_mortes_n',[5,10,20,30].map(n=>[n,`${n} partidas`]),+(conf.g_mortes_n||10),'Partidas guardadas'))}
+  <h2>Counter-Strike 2 e Dota 2</h2>${vl.length?`<p class="mute" style="margin-bottom:12px">Os próprios jogos avisam o app, por um recurso oficial da Valve. O app só põe um arquivo de texto na pasta de configuração de cada um, e tira quando você desliga.</p>${vl.map(x=>valveF(x,V_,op,ck)).join('')}`:'<p class="mute">Não achei nenhum dos dois na Steam deste PC.</p>'}
   <h2>Outros jogos</h2>
   ${op('Separar os “talvez”','Quando o jogo fica barulhento e você grita junto, o app guarda o momento na aba Talvez para você decidir. Precisa do microfone.',ck('g_talvez',conf.g_talvez!=='0','Separar os talvez'))}
   <h2>Isso pesa no meu jogo?</h2><p class="mute">A gravação começa em 720p e só sobe para a qualidade escolhida se o PC estiver folgado. Se pesar por 3 segundos, ela baixa; se continuar, desliga até a próxima partida.</p><p class="mute" style="margin-top:8px">Para ver os números, entre numa partida de treino, clique em Contar quadros e volte para o jogo. Em pouco mais de um minuto o app compara gravando e sem gravar. O Windows pede sua permissão.</p>
@@ -974,6 +985,7 @@ const A={
   tocar:b=>call('assistir',{id:+b.dataset.id,path:b.dataset.v||null}),lpasta:b=>poeLocal(+b.dataset.id,true),larq:b=>poeLocal(+b.dataset.id,false),ltira:b=>poeLocal(+b.dataset.id,false,true),
   grav:()=>gravJ(),async gravn(){conf.g_visto='1';await call('set_setting',{k:'g_visto',v:'1'});gravP()},gravc:()=>call('grava_clipa'),gravr:()=>call('grava_relatorio'),
   async somt(){if(sM)return somPara();sMt=1;await call('grava_mede',{liga:true})},
+  async gvcopia(){await navigator.clipboard.writeText('-gamestateintegration').catch(()=>{throw'O Windows não deixou copiar. Escreva -gamestateintegration no campo.'});aviso('Copiado. Agora cole na Steam.')},
   async micu(b){const v=b.dataset.v;await call('grava_muda',{k:'g_micid',v});conf.g_micid=v;await gravJ();sonsD()},
   async gravt(){try{await call('grava_testa')}finally{conf.grava='1';delete conf.g_teste;delete conf.g_visto;gr={};gravP();if($('#dlg').open)await gravJ()}},
   async gravf(b){b.disabled=true;gfT='Abrindo o contador do Windows…';$('#fpsr').innerHTML=fpsT();try{await call('grava_fps')}catch(e){b.disabled=false;gfT=null;$('#fpsr').innerHTML='';throw e}},
@@ -1063,6 +1075,8 @@ document.addEventListener('change',e=>{const t=e.target;tenta(async()=>{
     const k=t.dataset.g,v=t.type==='checkbox'?t.checked?'1':'0':t.value,ant=conf[k];conf[k]=v;
     try{await call('grava_muda',{k,v})}catch(x){if(k==='grava')conf.g_visto='1';else conf[k]=ant;await gravJ();gravP();throw x}
     if(['grava','g_seg','g_q','g_pc','g_mic','g_micid'].includes(k))await gravJ();gravP();
+    if(k==='g_cs2'||k==='g_dota')setTimeout(()=>{if($('#dlg').open&&$('#mede'))tenta(gravJ)},900);
+  }else if(t.dataset.gv){const R=gVr();R[t.dataset.gv]=t.type==='checkbox'?t.checked:+t.value;conf.g_valve=JSON.stringify(R);await call('grava_muda',{k:'g_valve',v:conf.g_valve})
   }else if(t.dataset.gl){const L=gCf().lol;L[t.dataset.gl]=t.type==='checkbox'?t.checked:+t.value;conf.g_lol=JSON.stringify(L);await call('grava_muda',{k:'g_lol',v:conf.g_lol})}
   else if(t.dataset.c==='autostart'){try{await call('autostart',{on:t.checked})}catch(x){t.checked=!t.checked;throw x}conf.autostart=t.checked}
   else if(t.dataset.c){const v=t.checked?'1':'0';await call('set_setting',{k:t.dataset.c,v});conf[t.dataset.c]=v;if(t.dataset.c==='comfundo')tema();if(t.dataset.c==='navegador')await render()}

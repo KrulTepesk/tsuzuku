@@ -17,6 +17,12 @@ function Fecha($x) { if ($x) { Stop-Process -Id $x.Id -Force -ErrorAction Silent
 function Lol($seg, $modo) { Fecha $script:lol; $script:lol = Start-Process python -ArgumentList '.github/lol.py', $seg, $modo -PassThru -NoNewWindow }
 function Jogo { Fecha $script:jogo; $script:jogo = Start-Process './League of Legends.exe' -ArgumentList 'jogo', '600' -PassThru }
 function Filhos { @(Get-CimInstance Win32_Process -Filter "Name='Tsuzuku.exe'" | Where-Object { $_.CommandLine -like '*--grava*' }) }
+# uma Steam com CS2 e Dota 2 instalados
+$steam = Join-Path $env:RUNNER_TEMP 'SteamValve'
+$cfgcs = "$steam/steamapps/common/Counter-Strike Global Offensive/game/csgo/cfg"; $cfgdota = "$steam/steamapps/common/dota 2 beta/game/dota/cfg"
+New-Item -ItemType Directory -Force $cfgcs, $cfgdota, "$steam/userdata/1/config" | Out-Null
+$steamantes = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
+New-Item 'HKCU:\Software\Valve\Steam' -Force | Out-Null; Set-ItemProperty 'HKCU:\Software\Valve\Steam' SteamPath ($steam -replace '\\', '/')
 $p = Start-Process ./Tsuzuku.exe -ArgumentList '--bandeja' -PassThru
 Espera 'cria o banco' { Test-Path "$env:TG_DIR/dados.db" }; Start-Sleep 3
 Stop-Process -Id $p.Id -Force; Start-Sleep 1
@@ -83,6 +89,32 @@ Stop-Process -Id $jogo.Id -Force; Start-Sleep 12
 $m = Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -eq $p.Id }; Write-Host "memoria parado: $([math]::Round($m.WorkingSetSize/1MB)) MB, processador $([math]::Round($p.TotalProcessorTime.TotalSeconds, 1)) s no teste todo"
 if ($p.HasExited) { throw 'O app fechou sozinho' }
 if ((Filhos).Count) { throw 'O gravador ficou aberto' }
+# CS2 e Dota 2: o app pos o arquivo na pasta do jogo e clipa pelos avisos dele
+$gs = 'gamestate_integration_tsuzuku.cfg'
+Espera 'o arquivo do CS2 esta no lugar' { Test-Path "$cfgcs/$gs" } 20
+if (Test-Path "$cfgdota/gamestate_integration/$gs") { throw 'O Dota vem desligado' }
+function Valve($exe, $jogo, $cfg) {
+  Copy-Item prova/target/release/prova.exe $exe -Force; $script:jv = Start-Process "./$exe" -ArgumentList 'jogo', '600' -PassThru
+  $script:gsi = Start-Process python -ArgumentList '.github/gsi.py', $jogo, "`"$cfg`"", '25' -PassThru -NoNewWindow
+}
+Valve 'cs2.exe' 'cs2' "$cfgcs/$gs"
+Espera 'dois clipes do CS2' { (Banco "SELECT COUNT(*) FROM clips WHERE nome IN ('Ace, Mirage','3 abates no round, Mirage')") -eq '[[2]]' } 110
+$l = @(Get-ChildItem "$env:TG_VIDEOS/Tsuzuku/Counter-Strike 2" -Filter *.mp4); if ($l.Count -ne 2) { throw 'Eram para ser 2 videos do CS2' }
+$l | ForEach-Object { Write-Host "$($_.Name) $([math]::Round($_.Length/1KB)) KB"; python prova/ve.py $_.FullName | Where-Object { $_ -notlike 'IMG*' }; if ($LASTEXITCODE) { throw 'O clipe do CS2 nao abre' } }
+Fecha $gsi; Fecha $jv; Start-Sleep 8
+# liga o Dota como quem marca em Ajustes: ao reabrir, o arquivo aparece
+Fecha $p; Banco "INSERT OR REPLACE INTO settings(k,v) VALUES('g_dota','1')" | Out-Null
+$p = Start-Process ./Tsuzuku.exe -ArgumentList '--bandeja' -PassThru
+Espera 'o arquivo do Dota aparece' { Test-Path "$cfgdota/gamestate_integration/$gs" } 30
+Valve 'dota2.exe' 'dota' "$cfgdota/gamestate_integration/$gs"
+Espera 'dois clipes do Dota' { (Banco "SELECT COUNT(*) FROM clips WHERE nome LIKE '%de Crystal Maiden'") -eq '[[2]]' } 130
+Banco "SELECT nome FROM clips WHERE nome LIKE '%de Crystal Maiden'"
+Fecha $gsi; Fecha $jv
+# desligou a gravacao: os arquivos saem
+Fecha $p; Banco "UPDATE settings SET v='0' WHERE k='grava'" | Out-Null
+$p = Start-Process ./Tsuzuku.exe -ArgumentList '--bandeja' -PassThru
+Espera 'os arquivos saem das pastas dos jogos' { -not (Test-Path "$cfgcs/$gs") -and -not (Test-Path "$cfgdota/gamestate_integration/$gs") } 30
+if ($steamantes) { Set-ItemProperty 'HKCU:\Software\Valve\Steam' SteamPath $steamantes }
 Get-Content $rel | Where-Object { $_ -notmatch 'n[01] imagens' }; Get-Content $rel -Tail 3
 Get-Content $nvlog; if ((Get-Content $nvlog -Raw) -like '*ERRADO*') { throw 'O app falou errado com o driver' }
 $lol, $p | Stop-Process -Force -ErrorAction SilentlyContinue

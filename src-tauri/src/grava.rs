@@ -522,7 +522,11 @@ mod imp {
     }
     pub fn aac(_: &[i16]) -> Result<(Vec<u8>, Vec<Vec<u8>>, u32), String> { Err("Só no Windows.".into()) }
     pub fn agora() -> i64 { std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos() as i64 / 100 }
-    pub fn janela(_: &[String]) -> Option<Alvo> { std::env::var("TG_GRAVA").ok().map(|_| Alvo { pid: 1, hwnd: 1 }) }
+    pub fn janela(e: &[String]) -> Option<Alvo> {
+        // no teste, /tmp/tg-exe diz qual programa esta aberto
+        let x = std::fs::read_to_string("/tmp/tg-exe").ok();
+        std::env::var("TG_GRAVA").ok().filter(|_| x.as_ref().is_none_or(|x| e.iter().any(|e| *e == x.trim()))).map(|_| Alvo { pid: 1, hwnd: x.map_or(1, |x| x.trim().len() as isize) })
+    }
     pub fn toca(_: bool) {}
     pub fn hora() -> String { "00:00:00".into() }
     pub fn janela_steam() -> Option<Alvo> { janela(&[]) }

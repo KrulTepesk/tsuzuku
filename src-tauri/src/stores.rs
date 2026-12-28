@@ -107,13 +107,18 @@ fn vdf<'a>(t: &'a str, key: &str) -> Vec<&'a str> {
     }).collect()
 }
 
-pub fn steam(dir: &Path) -> Vec<Value> {
+/// As pastas onde a Steam instala jogos neste PC.
+pub fn bibliotecas(dir: &Path) -> Vec<PathBuf> {
     let mut libs = vec![dir.to_path_buf()];
     if let Ok(t) = std::fs::read_to_string(dir.join("steamapps").join("libraryfolders.vdf")) {
         libs.extend(vdf(&t, "path").iter().map(|p| PathBuf::from(p.replace("\\\\", "\\"))));
     }
+    libs
+}
+
+pub fn steam(dir: &Path) -> Vec<Value> {
     let mut v: Vec<Value> = vec![];
-    for l in libs {
+    for l in bibliotecas(dir) {
         for f in files(&l.join("steamapps"), "acf") {
             let Ok(t) = std::fs::read_to_string(f) else { continue };
             if let (Some(id), Some(n)) = (vdf(&t, "appid").first(), vdf(&t, "name").first()) {

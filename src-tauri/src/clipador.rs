@@ -3,7 +3,7 @@ use crate::grava::{self, Alvo, Cfg, PESOU, SEG};
 use crate::gravador::Gravador;
 use crate::lol::{self, Lance, Lol, Regras, Talvez};
 use crate::partidas::{self, Hora};
-use crate::{corte, db, fps, local, sys, App, R};
+use crate::{corte, db, fps, local, sys, valve, App, R};
 use rusqlite::params;
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU8, Ordering::SeqCst};
@@ -13,10 +13,18 @@ use tauri::{AppHandle, Emitter};
 
 pub const TECLA: &str = "Alt+F8";
 
+/// Quem conta para o app o que aconteceu na partida.
+#[derive(Clone, Copy, PartialEq)]
+enum Fonte {
+    Lol,
+    Valve(valve::Jogo),
+    Nenhuma,
+}
+
 struct Vivo {
     g: Arc<Gravador>,
     jogo: String,
-    lol: bool,
+    fonte: Fonte,
     direto: bool,
 }
 impl Drop for Vivo {
@@ -109,12 +117,15 @@ fn opcoes(a: &App) -> Opc {
 
 const LOL: &str = "league of legends.exe";
 
-/// A janela a gravar, o nome do jogo e se e o LoL.
-fn procura(a: &App) -> Option<(Alvo, String, bool)> {
+/// A janela a gravar, o nome do jogo e de onde vem os avisos dele.
+fn procura(a: &App) -> Option<(Alvo, String, Fonte)> {
     // na partida, o LoL e outro programa, diferente do cliente
     if let Some(x) = grava::janela(&[LOL.into()]) {
         let n: Option<String> = a.db.lock().unwrap().query_row("SELECT title FROM items WHERE kind='jogo' AND title LIKE 'league of legends%' LIMIT 1", [], |r| r.get(0)).ok();
-        return Some((x, n.unwrap_or("League of Legends".into()), true));
+        return Some((x, n.unwrap_or("League of Legends".into()), Fonte::Lol));
+    }
+    if let Some((x, n, j)) = valve::procura(a) {
+        return Some((x, n, Fonte::Valve(j)));
     }
     let id = JOGO.load(SeqCst);
     if id == 0 {
@@ -126,7 +137,7 @@ fn procura(a: &App) -> Option<(Alvo, String, bool)> {
     }
     let l: Vec<String> = exe.split(',').map(|x| x.trim().to_lowercase()).filter(|x| !x.is_empty()).collect();
     let x = if l.is_empty() && steam { grava::janela_steam() } else { grava::janela(&l) }?;
-    Some((x, t, false))
+    Some((x, t, Fonte::Nenhuma))
 }
 
 /// Encerra a gravacao. Esperar o processo fechar nao pode segurar a tela do app.
@@ -147,6 +158,7 @@ pub fn roda(app: AppHandle, a: App) {
     // o teste: segundos ja gravados com o jogo na frente
     let mut prova: Option<f64> = None;
     let mut volta = Instant::now();
+    let (mut t_valve, mut valve_ja) = (Instant::now(), false);
     let mut dito = Value::Null;
     // as mortes das partidas antigas saem com a pessoa fora de jogo
     let mut limpar = true;
@@ -156,7 +168,12 @@ pub fn roda(app: AppHandle, a: App) {
         std::thread::sleep(Duration::from_millis(500));
         let passo = volta.elapsed().as_secs_f64();
         volta = Instant::now();
-        if MUDOU.swap(false, SeqCst) || t_opc.elapsed() > Duration::from_secs(10) {
+        let mexeu = MUDOU.swap(false, SeqCst);
+        if mexeu || !valve_ja || t_valve.elapsed() > valve::VOLTA {
+            (t_valve, valve_ja) = (Instant::now(), true);
+            valve::ajusta(&a);
+        }
+        if mexeu || t_opc.elapsed() > Duration::from_secs(10) {
             t_opc = Instant::now();
             let n = opcoes(&a);
             if n.cfg != o.cfg {
@@ -176,8 +193,8 @@ pub fn roda(app: AppHandle, a: App) {
         }
 
         // terminou, caiu ou nao e mais para gravar
-        let g = VIVO.lock().unwrap().as_ref().map(|v| (v.g.clone(), v.jogo.clone(), v.direto));
-        if let Some((g, nome, direto)) = &g {
+        let g = VIVO.lock().unwrap().as_ref().map(|v| (v.g.clone(), v.jogo.clone(), v.direto, v.fonte));
+        if let Some((g, nome, direto, fonte)) = &g {
             let caiu = g.acabou();
             if let Some(e) = g.erro().filter(|_| caiu) {
                 // se o freio desligou, nesta partida nao tenta de novo
@@ -189,7 +206,8 @@ pub fn roda(app: AppHandle, a: App) {
                 *ERRO.lock().unwrap() = Some(e);
             }
             if caiu || !quer || *direto != (teste == 2) {
-                if let Some(l) = lo.fecha() {
+                let resto = if let Fonte::Valve(j) = fonte { valve::tira(*j, true) } else { lo.fecha().into_iter().collect() };
+                for l in resto {
                     FILA.lock().unwrap().push((g.clone(), l, nome.clone(), "auto"));
                 }
                 solta();
@@ -202,7 +220,7 @@ pub fn roda(app: AppHandle, a: App) {
             t_acha = Some(Instant::now());
             let atual = VIVO.lock().unwrap().as_ref().map(|v| v.g.alvo);
             match procura(&a) {
-                Some((al, nome, e_lol)) if atual != Some(al) => {
+                Some((al, nome, fonte)) if atual != Some(al) => {
                     local::EM_JOGO.store(true, SeqCst);
                     if vista.is_none_or(|v| v.0 != al) {
                         vista = Some((al, Instant::now()));
@@ -210,7 +228,7 @@ pub fn roda(app: AppHandle, a: App) {
                     let desde = vista.unwrap().1.elapsed().as_secs();
                     // tentou e nao deu: espera antes de insistir, e desiste depois de 3
                     let descansa = falhou.is_some_and(|f| f.0 == al && (f.2 >= 3 || f.1.elapsed() < Duration::from_secs(20)));
-                    let pode = teste == 2 || !descansa && pronto(&o, e_lol, desde, espera);
+                    let pode = teste == 2 || !descansa && pronto(&o, fonte == Fonte::Lol, desde, espera);
                     if pode {
                         solta();
                         if falhou.is_none_or(|f| f.0 != al) {
@@ -220,10 +238,13 @@ pub fn roda(app: AppHandle, a: App) {
                         *RELOGIO.lock().unwrap() = None;
                         limpar = true;
                         tv = Talvez::default();
+                        if let Fonte::Valve(j) = fonte {
+                            valve::comeca(j);
+                        }
                         (sem_api, quieto, prova) = (0, None, None);
                         let cfg = Cfg { direto: teste == 2, ..o.cfg.clone() };
                         match Gravador::liga(al, &cfg, Some(&rel)) {
-                            Ok(g) => *VIVO.lock().unwrap() = Some(Vivo { g, jogo: nome, lol: e_lol, direto: teste == 2 }),
+                            Ok(g) => *VIVO.lock().unwrap() = Some(Vivo { g, jogo: nome, fonte, direto: teste == 2 }),
                             Err(e) => {
                                 falhou = Some((al, Instant::now(), 3));
                                 *ERRO.lock().unwrap() = Some(e);
@@ -239,8 +260,8 @@ pub fn roda(app: AppHandle, a: App) {
             }
         }
 
-        let vivo = VIVO.lock().unwrap().as_ref().map(|v| (v.g.clone(), v.jogo.clone(), v.lol));
-        if let Some((g, nome, e_lol)) = &vivo {
+        let vivo = VIVO.lock().unwrap().as_ref().map(|v| (v.g.clone(), v.jogo.clone(), v.fonte));
+        if let Some((g, nome, fonte)) = &vivo {
             // o teste: gravar um tempo sem o freio precisar desligar
             if teste == 0 && !o.testado && g.quadros() > 0 {
                 let e = g.estado();
@@ -262,7 +283,7 @@ pub fn roda(app: AppHandle, a: App) {
             }
             if teste == 0 && t_seg.elapsed() >= Duration::from_secs(1) {
                 t_seg = Instant::now();
-                if *e_lol && quieto.is_none_or(|q| q.elapsed() > Duration::from_secs(10)) {
+                if *fonte == Fonte::Lol && quieto.is_none_or(|q| q.elapsed() > Duration::from_secs(10)) {
                     match jogada(&mut lo, &o.regras) {
                         Ok(l) => {
                             (sem_api, quieto) = (0, None);
@@ -289,7 +310,15 @@ pub fn roda(app: AppHandle, a: App) {
                         }
                     }
                 }
-                if o.talvez && !lo.tem_aberto() {
+                let mut aberto = lo.tem_aberto();
+                if let Fonte::Valve(j) = fonte {
+                    for l in valve::tira(*j, false).into_iter().filter(|_| o.testado) {
+                        tv.descansa(grava::agora());
+                        FILA.lock().unwrap().push((g.clone(), l, nome.clone(), "auto"));
+                    }
+                    aberto = valve::tem_aberto(*j);
+                }
+                if o.talvez && !aberto {
                     if let Some(l) = tv.passo(grava::agora(), &g.picos("Jogo"), &g.picos("Microfone")) {
                         FILA.lock().unwrap().push((g.clone(), l, nome.clone(), "talvez"));
                     }

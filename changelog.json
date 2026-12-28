@@ -1,5 +1,15 @@
 [
   {
+    "versao": "0.18.0",
+    "data": "2026-12-28",
+    "titulo": "Clipes sozinhos no CS2 e no Dota 2",
+    "itens": [
+      {"tipo": "novo", "texto": "CS2: 3 abates ou mais no mesmo round viram clipe sozinhos, até o ace. Já vem ligado para quem usa a gravação."},
+      {"tipo": "novo", "texto": "Dota 2: de double kill a rampage, e também as lutas em que você ajudou com várias assistências. Vem desligado, porque esse recurso do jogo pode baixar os quadros por segundo. Ligue em Clipes, Opções, e siga o passo a passo."},
+      {"tipo": "aviso", "texto": "Os jogos avisam o app por um recurso oficial da Valve. O app põe um arquivo de texto na pasta de configuração de cada jogo, e tira quando você desliga."}
+    ]
+  },
+  {
     "versao": "0.17.0",
     "data": "2026-12-28",
     "titulo": "Tudo numa busca só",

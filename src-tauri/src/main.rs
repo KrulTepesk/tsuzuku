@@ -33,6 +33,7 @@ mod som;
 mod sys;
 mod temporada;
 mod tracker;
+mod valve;
 mod update;
 
 use rusqlite::{params, Connection};
@@ -1669,7 +1670,7 @@ fn grava_estado() -> Value {
 /// Muda uma escolha da gravacao.
 #[tauri::command]
 fn grava_muda(app: AppHandle, s: State<App>, k: String, v: String) -> R<()> {
-    if !["grava", "g_seg", "g_q", "g_mic", "g_micid", "g_pc", "g_voz", "g_tecla", "g_lol", "g_talvez", "g_som", "g_mortes", "g_mortes_n"].contains(&k.as_str()) {
+    if !["grava", "g_seg", "g_q", "g_mic", "g_micid", "g_pc", "g_voz", "g_tecla", "g_lol", "g_talvez", "g_som", "g_mortes", "g_mortes_n", "g_cs2", "g_dota", "g_valve"].contains(&k.as_str()) {
         return Err("Não conheço essa opção.".into());
     }
     let r = if k == "g_tecla" { troca_tecla(&app, &s, &k, &v) } else { db::set_setting(&s.db.lock().unwrap(), &k, &v).map_err(e) };
@@ -1680,6 +1681,13 @@ fn grava_muda(app: AppHandle, s: State<App>, k: String, v: String) -> R<()> {
     }
     if k == "grava" && v == "1" { clipador::de_novo() } else { clipador::mudou() }
     r
+}
+
+/// CS2 e Dota 2 neste PC: ligados, com o arquivo no lugar e quando deram noticia.
+#[tauri::command]
+async fn grava_valve(s: State<'_, App>) -> R<Value> {
+    let a = s.inner().clone();
+    bg(move || Ok(valve::estado(&a))).await
 }
 
 #[tauri::command]
@@ -2254,7 +2262,7 @@ fn main() {
             }
         }).build())
         .invoke_handler(tauri::generate_handler![
-            obra_ordem, obra_parecidos, serie_imdb, acha_musicas, lol_ligado, items, save_item, del_item, bump, search, import_anilist, import_mal, import_mal_file, mal_agora, pc_games, agenda, sync_now, now_playing, media_cmd, top, history,
+            grava_valve, obra_ordem, obra_parecidos, serie_imdb, acha_musicas, lol_ligado, items, save_item, del_item, bump, search, import_anilist, import_mal, import_mal_file, mal_agora, pc_games, agenda, sync_now, now_playing, media_cmd, top, history,
             ext_ver, ext_liga, ext_aponta, desfaz, historico, nota_pend, nota_pede, nota_nao, nota_da, notas, listas, lista_salva, lista_poe, pl_abertura, pl_abertura_marca, pl_abertura_tira, cap_adianta,
             hide_track, hidden_tracks, players, stats, tasks, add_task, del_task, do_task, settings, set_setting, bgs, get_bg, add_bg, del_bg, autostart, sug, sug_resp, ler, metas, add_meta, del_meta, conquistas, ofertas, recs, rec_no, img_data, save_png, tel, mal_ligar, mal_desligar, atalho, fecha_rapida, abre_rapida, abre_ficha,
             escolhe_musica, quadro, duracao, momentos, faixas_nome, diminui, programas, icone, junto, jogo_dados, continuacoes, continua_nao, continua_volta, animes_da_temporada, area_trabalho, jogo_atalho, jogar, clip_marca, clip_apaga, corta, corta_para, baixados_ver, baixados_pasta, baixados_liga, prontos, discord_liga, pl_cortar, pendente,
