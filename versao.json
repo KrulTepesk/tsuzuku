@@ -1,22 +1,26 @@
 {
-  "versao": "0.15.1",
-  "titulo": "Mortes ocupando menos espaço",
+  "versao": "0.16.0",
+  "titulo": "Aprender com cada morte",
   "itens": [
     {
-      "tipo": "correcao",
-      "texto": "O app não grava mais suas mortes no ARAM: elas não aparecem em Meus jogos e só ocupavam espaço. As que já estavam gravadas vão sozinhas para a Lixeira, menos as que você marcou para guardar."
+      "tipo": "novo",
+      "texto": "Marque o motivo de cada morte na aba Mortes: posição, sem visão, ganância, sem Flash, luta ruim ou não tinha o que fazer. O app sugere um quando os dados mostram. Em Meus jogos, O que melhorar, veja o que mais se repete e se está diminuindo."
     },
     {
-      "tipo": "melhoria",
-      "texto": "Os vídeos das mortes passam de uns 40 MB para uns 12 MB cada. O app faz isso sozinho, com o jogo fechado."
+      "tipo": "novo",
+      "texto": "Aviso de pausa: depois da partida, se você perdeu 2 seguidas ou perdeu de madrugada, o app mostra como costuma ir a próxima. Nunca aparece durante o jogo e dá para desligar em Conta e ajustes, na aba LoL."
+    },
+    {
+      "tipo": "novo",
+      "texto": "Antes da partida: no Draft, com o seu campeão ou o oponente escolhido, veja seu histórico, o erro a evitar e sua última anotação."
     }
   ],
   "windows": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.15.1/Tsuzuku.exe",
-    "sha256": "03088a869fe73ef6583050bb6a8c67ff2137a386a62f78e9ddb5ff9c0736d129"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.16.0/Tsuzuku.exe",
+    "sha256": "10fc6807a3881400f89781c8ce788eed72c2ae2b3fae138d33de16375e4d5442"
   },
   "instalador": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.15.1/Tsuzuku-Instalador.exe",
-    "sha256": "2cdce0974f1eaeb011b9a1216c3cbb467449b564869061d5a333a9715d0ccac3"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.16.0/Tsuzuku-Instalador.exe",
+    "sha256": "2a2aa5560ef20fdb261bb84062cb1c11304577509ee7b21f8d3bcd1a3076a809"
   }
 }
