@@ -1,26 +1,30 @@
 {
-  "versao": "0.16.0",
-  "titulo": "Aprender com cada morte",
+  "versao": "0.17.0",
+  "titulo": "Tudo numa busca só",
   "itens": [
     {
       "tipo": "novo",
-      "texto": "Marque o motivo de cada morte na aba Mortes: posição, sem visão, ganância, sem Flash, luta ruim ou não tinha o que fazer. O app sugere um quando os dados mostram. Em Meus jogos, O que melhorar, veja o que mais se repete e se está diminuindo."
+      "texto": "Busca geral em Hoje: uma barra só para obras, jogos, clipes, músicas e partidas do LoL. Aperte Enter para procurar também na internet."
     },
     {
       "tipo": "novo",
-      "texto": "Aviso de pausa: depois da partida, se você perdeu 2 seguidas ou perdeu de madrugada, o app mostra como costuma ir a próxima. Nunca aparece durante o jogo e dá para desligar em Conta e ajustes, na aba LoL."
+      "texto": "Página da obra: na ficha, veja a ordem para assistir, com filmes e especiais, o que você já viu e um botão para pôr o resto na fila. Em Parecidos, outras obras do mesmo tipo."
     },
     {
       "tipo": "novo",
-      "texto": "Antes da partida: no Draft, com o seu campeão ou o oponente escolhido, veja seu histórico, o erro a evitar e sua última anotação."
+      "texto": "Procure séries e animes pelo nome brasileiro: Ruptura, Arquivo X, Ataque dos Titãs."
+    },
+    {
+      "tipo": "novo",
+      "texto": "Em Ajustes, Assistir e ler, escolha entre o nome original e o brasileiro nas séries e filmes. O app passa a reconhecer os dois na Netflix e nos arquivos baixados."
     }
   ],
   "windows": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.16.0/Tsuzuku.exe",
-    "sha256": "10fc6807a3881400f89781c8ce788eed72c2ae2b3fae138d33de16375e4d5442"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.17.0/Tsuzuku.exe",
+    "sha256": "dae0ca824f1e21274339b3ef90609a6257e6cc61060179cf98e40e90be9689df"
   },
   "instalador": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.16.0/Tsuzuku-Instalador.exe",
-    "sha256": "2a2aa5560ef20fdb261bb84062cb1c11304577509ee7b21f8d3bcd1a3076a809"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.17.0/Tsuzuku-Instalador.exe",
+    "sha256": "7409e03c730b9b78057d23fc2028c36da7153c9017be415426dce5b085f0dd6c"
   }
 }
