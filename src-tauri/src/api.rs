@@ -73,6 +73,42 @@ pub fn from_media(m: &Value) -> Value {
     })
 }
 
+fn busca_anilist(decl: &str, arg: &str, vars: Value) -> Result<Vec<Value>, String> {
+    anilist(&format!("query($q:String,$t:MediaType{decl}){{Page(perPage:18){{media(search:$q,type:$t,isAdult:false,sort:SEARCH_MATCH{arg}){{{MEDIA}}}}}}}"), vars)
+        .map(|d| d["Page"]["media"].as_array().cloned().unwrap_or_default().iter().map(from_media).collect())
+}
+
+fn from_show(s: &Value) -> Value {
+    json!({"kind":"serie","title":s["name"],"alt":s["premiered"].as_str().map(|d| d.chars().take(4).collect::<String>()),
+        "cover": s["image"]["original"].as_str().or(s["image"]["medium"].as_str()),
+        "minutes": s["averageRuntime"].as_i64().or(s["runtime"].as_i64()), "genres": s["genres"],
+        "source":"tvmaze","source_id":s["id"].to_string(),"info":s["url"]})
+}
+
+/// A serie do TVmaze com esse codigo do IMDb. None = ele nao tem essa serie.
+pub fn serie_imdb(id: &str) -> Result<Option<Value>, String> {
+    static JA: std::sync::Mutex<std::collections::BTreeMap<String, Option<Value>>> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+    if let Some(v) = JA.lock().unwrap().get(id) {
+        return Ok(v.clone());
+    }
+    let u = base("TG_TVMAZE", "https://api.tvmaze.com");
+    let v = match agent().get(&format!("{u}/lookup/shows")).query("imdb", id).call() {
+        Err(ureq::Error::Status(404, _)) => None,
+        r => Some(done("TVmaze", r)?).filter(|s| s["id"].is_i64()).map(|s| from_show(&s)),
+    };
+    JA.lock().unwrap().insert(id.into(), v.clone());
+    Ok(v)
+}
+
+/// O nome que a serie tem no Brasil, se o TVmaze souber.
+pub fn tvmaze_br(id: &str) -> Result<Option<String>, String> {
+    let u = base("TG_TVMAZE", "https://api.tvmaze.com");
+    match agent().get(&format!("{u}/shows/{id}/akas")).call() {
+        Err(ureq::Error::Status(404, _)) => Ok(None),
+        r => Ok(done("TVmaze", r)?.as_array().and_then(|l| l.iter().find(|x| x["country"]["code"] == "BR")).and_then(|x| x["name"].as_str()).map(String::from)),
+    }
+}
+
 pub fn search(kind: &str, q: &str) -> Result<Vec<Value>, String> {
     match kind {
         "jogo" => {
@@ -95,14 +131,28 @@ pub fn search(kind: &str, q: &str) -> Result<Vec<Value>, String> {
         }
         "serie" => {
             let u = base("TG_TVMAZE", "https://api.tvmaze.com");
-            let r = done("TVmaze", agent().get(&format!("{u}/search/shows")).query("q", q).call())?;
-            Ok(r.as_array().cloned().unwrap_or_default().iter().map(|x| {
-                let s = &x["show"];
-                json!({"kind":"serie","title":s["name"],"alt":s["premiered"].as_str().map(|d| d.chars().take(4).collect::<String>()),
-                    "cover": s["image"]["original"].as_str().or(s["image"]["medium"].as_str()),
-                    "minutes": s["averageRuntime"].as_i64().or(s["runtime"].as_i64()), "genres": s["genres"],
-                    "source":"tvmaze","source_id":s["id"].to_string(),"info":s["url"]})
-            }).collect())
+            let a = done("TVmaze", agent().get(&format!("{u}/search/shows")).query("q", q).call())
+                .map(|r| r.as_array().cloned().unwrap_or_default().iter().map(|x| from_show(&x["show"])).collect::<Vec<_>>());
+            let igual = |x: &Value| norm(x["title"].as_str().unwrap_or("")) == norm(q);
+            if a.as_ref().is_ok_and(|l| l.first().is_some_and(igual)) {
+                return a;
+            }
+            // o TVmaze conhece poucos nomes brasileiros: a outra base acha a serie, e ele da os dados
+            let b: Vec<Value> = std::thread::scope(|s| {
+                let l = crate::extras::por_nome(true, q).unwrap_or_default();
+                let h: Vec<_> = l.iter().take(3).filter_map(|x| x["id"].as_str()).map(|i| i.to_string()).map(|i| s.spawn(move || serie_imdb(&i).ok().flatten())).collect();
+                h.into_iter().filter_map(|h| h.join().ok().flatten()).collect()
+            });
+            if b.is_empty() {
+                return a;
+            }
+            let mut v = b;
+            for x in a.unwrap_or_default() {
+                if !v.iter().any(|y| y["source_id"] == x["source_id"]) {
+                    v.push(x);
+                }
+            }
+            Ok(v)
         }
         _ => {
             let ty = if kind == "anime" || kind == "filme" { "ANIME" } else { "MANGA" };
@@ -121,9 +171,18 @@ pub fn search(kind: &str, q: &str) -> Result<Vec<Value>, String> {
             if kind == "ler" {
                 arg.push_str(",format_not:NOVEL");
             }
-            let r = anilist(&format!("query($q:String,$t:MediaType{decl}){{Page(perPage:18){{media(search:$q,type:$t,isAdult:false,sort:SEARCH_MATCH{arg}){{{MEDIA}}}}}}}"), vars)
-                .map(|d| d["Page"]["media"].as_array().cloned().unwrap_or_default().iter().map(from_media).collect::<Vec<_>>());
+            let mut vars2 = vars.clone();
+            let r = busca_anilist(&decl, &arg, vars);
             if kind != "filme" {
+                // nome brasileiro: descobre o nome original na outra base e procura de novo
+                if r.as_ref().is_ok_and(|l| l.is_empty()) {
+                    if let Some(n) = crate::extras::por_nome(true, q).ok().and_then(|l| l.first()?["name"].as_str().map(String::from)).filter(|n| norm(n) != norm(q) && norm(n).len() > 3) {
+                        vars2["q"] = json!(n);
+                        let l = busca_anilist(&decl, &arg, vars2)?;
+                        let k = norm(&n);
+                        return Ok(l.into_iter().filter(|x| [&x["title"], &x["alt"]].iter().any(|t| norm(t.as_str().unwrap_or("")).starts_with(&k))).collect());
+                    }
+                }
                 return r;
             }
             // cinema primeiro, depois os filmes de anime que ainda nao apareceram

@@ -57,7 +57,7 @@ pub fn detect(win: &str, items: &[Value]) -> Option<Hit> {
         if k == "jogo" || ler(k) != (cap.is_some() && crunchy.is_none()) {
             continue;
         }
-        for nome in [&i["title"], &i["alt"]] {
+        for nome in [&i["title"], &i["alt"], &i["nome_pt"], &i["orig"]] {
             let n = norm(nome.as_str().unwrap_or(""));
             let len = n.chars().count();
             let achou = len >= 3 && (alvo.starts_with(&n) || crunchy.is_none() && len >= 8 && alvo.contains(&n));
@@ -95,7 +95,7 @@ pub struct Watcher {
     cur: HashMap<(i64, String), Cur>,
 }
 
-pub const Q: &str = "SELECT id, kind, title, alt, season, progress, total, minutes, seasons, status FROM items WHERE kind<>'jogo' AND status IN ('andamento','quero','pausado')";
+pub const Q: &str = "SELECT id, kind, title, alt, nome_pt, orig, season, progress, total, minutes, seasons, status FROM items WHERE kind<>'jogo' AND status IN ('andamento','quero','pausado')";
 
 impl Watcher {
     /// Devolve a proposta quando a pessoa ja viu o bastante.

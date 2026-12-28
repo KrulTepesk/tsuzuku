@@ -96,10 +96,11 @@ pub fn init(c: &Connection) -> Result<()> {
         CREATE TABLE IF NOT EXISTS na_lista(lista INTEGER NOT NULL REFERENCES listas(id) ON DELETE CASCADE, item INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE, ts INTEGER NOT NULL, PRIMARY KEY(lista,item));
         CREATE TABLE IF NOT EXISTS aberturas(id INTEGER PRIMARY KEY, item INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE, path TEXT NOT NULL, marcas TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS abertura_em(path TEXT PRIMARY KEY, item INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE, quais TEXT NOT NULL, de REAL NOT NULL, ate REAL NOT NULL);
+        CREATE TABLE IF NOT EXISTS obras(key TEXT PRIMARY KEY, dados TEXT NOT NULL, ts INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);",
     )?;
     // colunas que chegaram depois da 0.1.0
-    for (col, ty) in [("icon", "TEXT"), ("img_try", "INTEGER NOT NULL DEFAULT 0"), ("mal_id", "TEXT"), ("base", "REAL NOT NULL DEFAULT 0"), ("last_url", "TEXT"), ("local", "TEXT"), ("abre", "TEXT"), ("junto", "TEXT")] {
+    for (col, ty) in [("icon", "TEXT"), ("img_try", "INTEGER NOT NULL DEFAULT 0"), ("mal_id", "TEXT"), ("base", "REAL NOT NULL DEFAULT 0"), ("last_url", "TEXT"), ("local", "TEXT"), ("abre", "TEXT"), ("junto", "TEXT"), ("nome_pt", "TEXT"), ("orig", "TEXT")] {
         let has: bool = c.query_row("SELECT COUNT(*) FROM pragma_table_info('items') WHERE name=?1", [col], |r| r.get(0))?;
         if !has {
             c.execute(&format!("ALTER TABLE items ADD COLUMN {col} {ty}"), [])?;
@@ -438,6 +439,24 @@ pub fn top_music(c: &Connection, from: i64, to: i64, limit: i64) -> Result<Value
         "albums": rows(c, &format!("SELECT t.album, t.artist, COALESCE((SELECT NULLIF(data,'') FROM covers WHERE key='album|'||t.artist||'|'||t.album), MAX(c.data)) AS cover, COUNT(*) AS plays, SUM(l.seconds) AS seconds {w} AND COALESCE(t.album,'')<>'' GROUP BY t.album, t.artist ORDER BY plays DESC, seconds DESC LIMIT ?3"), p)?,
         "sum": rows(c, &format!("SELECT COUNT(*) AS plays, COALESCE(SUM(l.seconds),0) AS seconds, COUNT(DISTINCT t.id) AS tracks, COUNT(DISTINCT t.artist) AS artists {w} AND ?3>0"), p)?[0],
     }))
+}
+
+/// Musicas com esse nome ou desse artista, das mais ouvidas para as menos.
+pub fn acha_musicas(c: &Connection, q: &str) -> Result<Vec<Value>> {
+    let q = crate::ext::norm(q);
+    let ps: Vec<&str> = q.split(' ').filter(|p| !p.is_empty()).collect();
+    if ps.is_empty() {
+        return Ok(vec![]);
+    }
+    let l = rows(c, "SELECT t.id, t.title, t.artist, COUNT(*) AS plays, MAX(l.ts) AS ts FROM ouvidas l JOIN tracks t ON t.id=l.track WHERE t.hidden=0 GROUP BY t.id ORDER BY plays DESC, ts DESC", &[])?;
+    let mut v: Vec<Value> = l.into_iter().filter(|x| {
+        let t = crate::ext::norm(&format!("{} {}", x["title"].as_str().unwrap_or(""), x["artist"].as_str().unwrap_or("")));
+        ps.iter().all(|p| t.contains(p))
+    }).take(6).collect();
+    for x in &mut v {
+        x["cover"] = json!(c.query_row("SELECT c.data FROM tracks t JOIN covers c ON c.key=t.cover WHERE t.id=?1", [x["id"].as_i64()], |r| r.get::<_, String>(0)).ok());
+    }
+    Ok(v)
 }
 
 pub fn stats(c: &Connection, from: i64, to: i64) -> Result<Value> {

@@ -17,6 +17,7 @@ mod lol;
 mod lp;
 mod mal;
 mod mp4;
+mod obras;
 #[cfg(windows)]
 mod nvenc;
 #[cfg(windows)]
@@ -105,6 +106,7 @@ fn save_item(app: AppHandle, s: State<App>, mut item: Value) -> R<i64> {
             }
             sync::run(&a.db, Some(id));
             sync::images(&a.db);
+            obras::nomes(&a.db);
             if let (Some(d), true) = (sys::steam_dir(), item["source"] == "steam") {
                 extras::steam_hours(&a.db.lock().unwrap(), &d);
             }
@@ -1189,6 +1191,7 @@ fn spawn_sync(app: AppHandle, a: App) {
         extras::offers(&a.db);
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| temporada::continuacoes(&a.db)));
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| temporada::series(&a.db)));
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| obras::nomes(&a.db)));
         let (av, on) = {
             let c = a.db.lock().unwrap();
             (temporada::avisos(&c), db::setting(&c, "av_continua").as_deref() != Some("0"))
@@ -1285,7 +1288,42 @@ fn settings(s: State<App>) -> R<Value> {
 
 #[tauri::command]
 fn set_setting(s: State<App>, k: String, v: String) -> R<()> {
-    db::set_setting(&s.db.lock().unwrap(), &k, &v).map_err(e)
+    let c = s.db.lock().unwrap();
+    db::set_setting(&c, &k, &v).map_err(e)?;
+    if k == "nomes" {
+        obras::aplica(&c);
+    }
+    Ok(())
+}
+
+/// A ordem para assistir (ou ler) uma obra da estante.
+#[tauri::command]
+async fn obra_ordem(s: State<'_, App>, id: i64) -> R<Value> {
+    let a = s.inner().clone();
+    bg(move || obras::ordem(&a.db, id)).await
+}
+
+#[tauri::command]
+async fn obra_parecidos(s: State<'_, App>, id: i64) -> R<Value> {
+    let a = s.inner().clone();
+    bg(move || obras::parecidos(&a.db, id)).await
+}
+
+/// Os parecidos de serie vem com o codigo do IMDb: acha a mesma serie no TVmaze, que avisa dos episodios.
+#[tauri::command]
+async fn serie_imdb(id: String) -> R<Value> {
+    bg(move || api::serie_imdb(&id)?.ok_or_else(|| "Não achei os episódios dessa série. Procure pelo nome em Séries.".to_string())).await
+}
+
+#[tauri::command]
+fn acha_musicas(s: State<App>, q: String) -> R<Vec<Value>> {
+    db::acha_musicas(&s.db.lock().unwrap(), &q).map_err(e)
+}
+
+/// O motor da aba LoL esta ligado? A busca geral nao liga ele a toa.
+#[tauri::command]
+fn lol_ligado(l: State<'_, Arc<lp::Lol>>) -> bool {
+    l.pega().is_some()
 }
 
 /// Imagens de fundo da pessoa (chave e miniatura). Ficam so no banco dela, nunca no app.
@@ -2216,7 +2254,7 @@ fn main() {
             }
         }).build())
         .invoke_handler(tauri::generate_handler![
-            items, save_item, del_item, bump, search, import_anilist, import_mal, import_mal_file, mal_agora, pc_games, agenda, sync_now, now_playing, media_cmd, top, history,
+            obra_ordem, obra_parecidos, serie_imdb, acha_musicas, lol_ligado, items, save_item, del_item, bump, search, import_anilist, import_mal, import_mal_file, mal_agora, pc_games, agenda, sync_now, now_playing, media_cmd, top, history,
             ext_ver, ext_liga, ext_aponta, desfaz, historico, nota_pend, nota_pede, nota_nao, nota_da, notas, listas, lista_salva, lista_poe, pl_abertura, pl_abertura_marca, pl_abertura_tira, cap_adianta,
             hide_track, hidden_tracks, players, stats, tasks, add_task, del_task, do_task, settings, set_setting, bgs, get_bg, add_bg, del_bg, autostart, sug, sug_resp, ler, metas, add_meta, del_meta, conquistas, ofertas, recs, rec_no, img_data, save_png, tel, mal_ligar, mal_desligar, atalho, fecha_rapida, abre_rapida, abre_ficha,
             escolhe_musica, quadro, duracao, momentos, faixas_nome, diminui, programas, icone, junto, jogo_dados, continuacoes, continua_nao, continua_volta, animes_da_temporada, area_trabalho, jogo_atalho, jogar, clip_marca, clip_apaga, corta, corta_para, baixados_ver, baixados_pasta, baixados_liga, prontos, discord_liga, pl_cortar, pendente,

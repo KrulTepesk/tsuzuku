@@ -70,7 +70,7 @@ pub enum Casa {
 fn casa(cands: &[String], temp: Option<i64>, ler: bool, itens: &[Value]) -> Casa {
     let e_ler = |i: &Value| matches!(i["kind"].as_str(), Some("manga" | "manhua" | "manhwa"));
     let l: Vec<(&Value, Vec<String>)> = itens.iter().filter(|i| i["kind"] != "jogo" && e_ler(i) == ler)
-        .map(|i| (i, [&i["title"], &i["alt"]].iter().filter_map(|x| x.as_str()).map(chave).filter(|k| !k.is_empty()).collect())).collect();
+        .map(|i| (i, [&i["title"], &i["alt"], &i["nome_pt"], &i["orig"]].iter().filter_map(|x| x.as_str()).map(chave).filter(|k| !k.is_empty()).collect())).collect();
     for c in cands {
         let (cb, ct) = separa(c);
         let t = ct.or(temp).unwrap_or(1);
@@ -191,7 +191,7 @@ pub fn procura(a: &App, fora: &[PathBuf]) -> R<Vec<(i64, String, String, bool)>>
     let (raizes, mut lidas, alias, itens) = {
         let c = a.db.lock().unwrap();
         let al: Map<String, Value> = db::setting(&c, "baixados_alias").and_then(|x| serde_json::from_str(&x).ok()).unwrap_or_default();
-        (lista_json(&c, "baixados"), lista_json(&c, "baixados_lidas"), al, db::rows(&c, "SELECT id, kind, title, alt, status, season, progress, local FROM items WHERE kind<>'jogo'", &[]).map_err(|e| e.to_string())?)
+        (lista_json(&c, "baixados"), lista_json(&c, "baixados_lidas"), al, db::rows(&c, "SELECT id, kind, title, alt, nome_pt, orig, status, season, progress, local FROM items WHERE kind<>'jogo'", &[]).map_err(|e| e.to_string())?)
     };
     let existe = |id: i64| itens.iter().any(|i| i["id"] == id);
     // (caminho, obra, raiz, ainda pode estar copiando)

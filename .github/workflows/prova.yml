@@ -2,7 +2,9 @@ name: prova
 on: workflow_dispatch
 jobs:
   prova:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -u .github/prova_nomes.py
+      - uses: actions/cache@v4
+        with: { path: "src-tauri/target\n~/.cargo/registry", key: prova-win }
+      - run: cd src-tauri; cargo test rede_obras -- --ignored --nocapture

@@ -4,7 +4,7 @@ const lp=t=>(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''
 function filtra(){
   const q=lp($('#q').value.trim()),P={andamento:0,quero:1,pausado:2,completo:3,largado:4};
   const n=i=>{const t=lp(i.title);return t.startsWith(q)?0:t.split(/\s+/).some(w=>w.startsWith(q))?1:2};
-  vis=its.filter(i=>q?lp(i.title+' '+(i.alt||'')).includes(q):i.status==='andamento').sort((a,b)=>(q?n(a)-n(b):0)||P[a.status]-P[b.status]||b.updated-a.updated).slice(0,30);
+  vis=its.filter(i=>q?lp([i.title,i.alt,i.nome_pt,i.orig].join(' ')).includes(q):i.status==='andamento').sort((a,b)=>(q?n(a)-n(b):0)||P[a.status]-P[b.status]||b.updated-a.updated).slice(0,30);
   if(q&&clis.length){const w=q.split(/\s+/);vis.push(...clis.filter(c=>{const t=lp(`${c.titulo} ${c.jogo}`);return w.every(x=>t.includes(x))}).slice(0,8).map(c=>({clipe:c})))}
   sel=Math.min(sel,Math.max(0,vis.length-1));pinta();
 }

@@ -749,5 +749,12 @@ let ult2=0;
 function vigia(){olhando();if(!vT&&pag==='lol')vT=setTimeout(passo,!D?500:S.sel?900:S.syncDone<S.syncTotal||S.liveId?2000:3000)}
 /* veio de um aviso do Windows: "lol/live", "lol/resumo:ID" */
 window.lolVai=async a=>{const x=a.slice(4);await base();if(x.startsWith('resumo:')){await quero('games');await api('seen',{}).catch(()=>{});await resumo(x.slice(7))}else await quero(x in TB?x:'live')};
+/* a busca geral procura nas suas partidas pelo campeao, pelo oponente ou por "vitoria" e "derrota" */
+window.lolAcha=async t=>{
+  const ps=t.split(/\s+/).map(norm).filter(Boolean);if(!ps.length||ps.join('').length<2||!await call('lol_ligado'))return[];
+  await base();if(!D||!S.games)return[];if(pag!=='lol')S=await api('state');
+  const M=(await jogosDe('',false)).matches,tx=m=>[nm(m.champ),nm(m.opp),m.win?'vitoria':'derrota','lol league of legends partida'].map(x=>x.split(' ').map(norm).join(' ')+' '+norm(x)).join(' ').split(' ');
+  return M.filter(m=>{const w=tx(m);return ps.every(p=>w.some(x=>x.startsWith(p)))}).sort((a,b)=>b.when-a.when).map(m=>({id:m.id,when:m.when,titulo:`${nm(m.champ)} contra ${nm(m.opp)}`,texto:`${m.win?'Vitória':'Derrota'}, ${m.k} / ${m.d} / ${m.a}`,img:($('img',Object.assign(document.createElement('div'),{innerHTML:pic(m.champ,44)}))||{}).src}));
+};
 window.LOL_={ocr,get S(){return S},get D(){return D},get F(){return F},lePrint,get tb(){return tb},gres:()=>gres,partida};
 })();

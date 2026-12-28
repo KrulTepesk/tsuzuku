@@ -216,7 +216,7 @@ fn mapa(c: &Connection) -> serde_json::Map<String, Value> {
 }
 
 /// Minusculas, sem acento, e tudo que nao e letra ou numero vira um espaco so.
-fn norm(s: &str) -> String {
+pub fn norm(s: &str) -> String {
     let t: String = s.to_lowercase().chars().filter(|c| *c != '\'' && *c != '’').map(|c| match c {
         'á' | 'à' | 'â' | 'ã' | 'ä' => 'a',
         'é' | 'è' | 'ê' | 'ë' => 'e',
@@ -250,7 +250,7 @@ fn no_nome(resto: &str) -> Option<i64> {
 
 /// (obra, temporada, numero, certo). `certo` falso = o numero e o proximo da estante, e nao o do site.
 fn acha(c: &Connection, v: &Value) -> Option<(Value, i64, f64, bool)> {
-    let itens = db::rows(c, "SELECT id, kind, title, alt, source, season, progress, total, seasons, status, updated FROM items WHERE kind IN ('anime','serie','filme')", &[]).ok()?;
+    let itens = db::rows(c, "SELECT id, kind, title, alt, nome_pt, orig, source, season, progress, total, seasons, status, updated FROM items WHERE kind IN ('anime','serie','filme')", &[]).ok()?;
     let (temp, ep, filme, tanto) = (v["temp"].as_i64(), v["ep"].as_f64(), v["filme"] == true, v["filme"].is_null());
     let crunchy = v["site"] == "Crunchyroll";
     let m = mapa(c);
@@ -269,7 +269,7 @@ fn acha(c: &Connection, v: &Value) -> Option<(Value, i64, f64, bool)> {
                 continue;
             }
             let mut p = 0;
-            for t in [&i["title"], &i["alt"]] {
+            for t in [&i["title"], &i["alt"], &i["nome_pt"], &i["orig"]] {
                 let n = norm(t.as_str().unwrap_or(""));
                 if n.is_empty() || n.parse::<i64>().is_ok() && t != &i["title"] {
                     continue; // nas series, `alt` e o ano

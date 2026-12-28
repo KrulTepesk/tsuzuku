@@ -8,17 +8,27 @@ use std::sync::Mutex;
 
 /// Filmes de cinema (base publica do Stremio, com os numeros do IMDb).
 pub fn movies(q: &str) -> Result<Vec<Value>, String> {
-    let u = api::base("TG_CINEMETA", "https://v3-cinemeta.strem.io");
+    Ok(por_nome(false, q)?.iter().take(12).map(|m| json!({
+        "kind": "filme", "title": m["name"], "alt": m["releaseInfo"], "cover": m["poster"].as_str().map(|p| p.replace("/poster/small/", "/poster/medium/")),
+        "source": "imdb", "source_id": m["id"], "info": m["id"].as_str().map(|i| format!("https://www.imdb.com/title/{i}/")),
+    })).collect())
+}
+
+/// A busca dessa base entende o nome em portugues ("Ruptura" acha Severance).
+pub fn por_nome(serie: bool, q: &str) -> Result<Vec<Value>, String> {
     let q: String = q.chars().map(|c| if c == '/' || c == '?' || c == '#' || c == '%' { ' ' } else { c }).collect();
     let mut url = String::new();
     for b in q.trim().bytes() {
         if b.is_ascii_alphanumeric() { url.push(b as char) } else { url.push_str(&format!("%{b:02X}")) }
     }
-    let r = api::done("a base de filmes", api::agent().get(&format!("{u}/catalog/movie/top/search={url}.json")).call())?;
-    Ok(r["metas"].as_array().cloned().unwrap_or_default().iter().take(12).map(|m| json!({
-        "kind": "filme", "title": m["name"], "alt": m["releaseInfo"], "cover": m["poster"].as_str().map(|p| p.replace("/poster/small/", "/poster/medium/")),
-        "source": "imdb", "source_id": m["id"], "info": m["id"].as_str().map(|i| format!("https://www.imdb.com/title/{i}/")),
-    })).collect())
+    catalogo(serie, &format!("search={url}"))
+}
+
+/// Uma lista da base: "search=nome" ou "genre=Horror".
+pub fn catalogo(serie: bool, filtro: &str) -> Result<Vec<Value>, String> {
+    let u = api::base("TG_CINEMETA", "https://v3-cinemeta.strem.io");
+    let r = api::done("a base de filmes", api::agent().get(&format!("{u}/catalog/{}/top/{filtro}.json", if serie { "series" } else { "movie" })).call())?;
+    Ok(r["metas"].as_array().cloned().unwrap_or_default())
 }
 
 /// Genero e duracao de um filme, buscados quando ele entra na estante.
