@@ -9,7 +9,12 @@ pub const TABLES: [&str; 14] = [
 
 /// Os videos das mortes no LoL: o segundo da partida, e quando ela comecou.
 pub fn tabela_mortes(c: &Connection) -> Result<()> {
-    c.execute_batch("CREATE TABLE IF NOT EXISTS mortes(path TEXT PRIMARY KEY, champ TEXT, t REAL NOT NULL, ini INTEGER NOT NULL, guarda INTEGER NOT NULL DEFAULT 0); CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT NOT NULL)")
+    c.execute_batch("CREATE TABLE IF NOT EXISTS mortes(path TEXT PRIMARY KEY, champ TEXT, t REAL NOT NULL, ini INTEGER NOT NULL, guarda INTEGER NOT NULL DEFAULT 0); CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT NOT NULL)")?;
+    // ja passou pela diminuicao?
+    if !c.query_row("SELECT COUNT(*) FROM pragma_table_info('mortes') WHERE name='menor'", [], |r| r.get::<_, bool>(0))? {
+        c.execute_batch("ALTER TABLE mortes ADD COLUMN menor INTEGER NOT NULL DEFAULT 0")?;
+    }
+    Ok(())
 }
 
 pub fn now() -> i64 {

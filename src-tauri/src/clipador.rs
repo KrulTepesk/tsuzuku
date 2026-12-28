@@ -37,6 +37,8 @@ static ERRO: Mutex<Option<String>> = Mutex::new(None);
 static FILA: Mutex<Vec<(Arc<Gravador>, Lance, String, &'static str)>> = Mutex::new(vec![]);
 /// A ultima leitura do relogio da partida do LoL: hora do gravador, segundo da partida, campeao e quando ela comecou.
 static RELOGIO: Mutex<Option<(i64, f64, String, i64)>> = Mutex::new(None);
+/// Tem uma arrumacao da pasta das mortes em andamento?
+static CUIDANDO: AtomicBool = AtomicBool::new(false);
 fn hora(t: i64) -> Option<Hora> {
     RELOGIO.lock().unwrap().as_ref().map(|(a, j, c, i)| Hora { t: (j + (t - a) as f64 / SEG as f64).max(0.0), champ: c.clone(), ini: *i })
 }
@@ -148,6 +150,7 @@ pub fn roda(app: AppHandle, a: App) {
     let mut dito = Value::Null;
     // as mortes das partidas antigas saem com a pessoa fora de jogo
     let mut limpar = true;
+    let mut cuidou = Instant::now();
     let espera = if std::env::var("TG_AUTOTESTE").is_ok() || cfg!(not(windows)) { 2 } else { 15 };
     loop {
         std::thread::sleep(Duration::from_millis(500));
@@ -304,12 +307,14 @@ pub fn roda(app: AppHandle, a: App) {
             guarda(&app, &a, g, l, nome, tipo, o.som);
         }
 
-        if limpar && FILA.lock().unwrap().is_empty() && VIVO.lock().unwrap().is_none() && !local::EM_JOGO.load(SeqCst) {
-            limpar = false;
-            let b = a.clone();
+        let livre = FILA.lock().unwrap().is_empty() && VIVO.lock().unwrap().is_none() && !local::EM_JOGO.load(SeqCst) && !local::JOGANDO.load(SeqCst);
+        if livre && (limpar || cuidou.elapsed() > Duration::from_secs(60)) && !CUIDANDO.swap(true, SeqCst) {
+            let (b, h, l) = (a.clone(), app.clone(), std::mem::take(&mut limpar));
+            cuidou = Instant::now();
             std::thread::spawn(move || {
                 sys::init();
-                partidas::limpa(&b);
+                partidas::cuida(&h, &b, l);
+                CUIDANDO.store(false, SeqCst);
             });
         }
 
@@ -386,7 +391,8 @@ fn jogada(lo: &mut Lol, r: &Regras) -> Result<Option<Lance>, bool> {
     *v = (!treino).then(|| (agora, t, lo.campeao.clone(), ini));
     drop(v);
     let l = lo.passo(agora, t, &e, r);
-    if treino {
+    // so Summoner's Rift aparece em Meus jogos: no ARAM a morte nao teria onde ser vista
+    if treino || g["mapNumber"].as_i64().map_or(g["gameMode"] == "ARAM", |m| m != 11) {
         lo.mortes.clear();
     }
     Ok(l)

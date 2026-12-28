@@ -1,8 +1,11 @@
 //! Liga os videos as partidas do LoL: os clipes de qualquer programa e as mortes que o app grava.
-use crate::{db, local, sys, App, R};
+use crate::{corte, db, local, lp, player, sys, App, R};
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+use std::sync::Arc;
+use tauri::{AppHandle, Manager};
 
 /// A pasta das mortes. Fica fora da aba Clipes.
 pub const PASTA: &str = "Mortes no LoL";
@@ -170,6 +173,53 @@ fn apaga(a: &App, l: &[String]) -> usize {
     l.iter().filter(|p| foi(p)).filter(|p| c.execute("DELETE FROM mortes WHERE path=?1", [p]).is_ok_and(|n| n > 0)).count()
 }
 
+/// As mortes de partidas que nunca vao aparecer na lista, como as de ARAM, que a 0.15.0 gravava.
+/// `js` tem as partidas de todas as contas. Tambem diz se ja da para encerrar: o que veio depois
+/// da ultima partida lida pode so nao ter chegado ainda.
+fn orfas(c: &Connection, js: &[Jogo]) -> (Vec<String>, bool) {
+    let nova = js.iter().map(|j| j.criada).max().unwrap_or(0);
+    let l = db::rows(c, "SELECT path, ini, guarda FROM mortes", &[]).unwrap_or_default();
+    let sem: Vec<_> = l.iter().filter(|x| acha(js, x["ini"].as_i64(), 0).is_none() && x["guarda"] != 1).collect();
+    let (velhas, novas): (Vec<_>, Vec<_>) = sem.into_iter().partition(|x| x["ini"].as_i64().unwrap_or(0) < nova);
+    (velhas.iter().filter_map(|x| x["path"].as_str().map(String::from)).collect(), novas.is_empty())
+}
+
+/// Fora de jogo, poe a pasta das mortes em ordem: tira as antigas, tira as de ARAM e diminui o resto.
+pub fn cuida(app: &AppHandle, a: &App, limpar: bool) {
+    if limpar {
+        limpa(a);
+    }
+    let feito = |k: &str| db::setting(&a.db.lock().unwrap(), k).as_deref() == Some("1");
+    if !feito("mortes_orfas") {
+        let js = app.state::<Arc<lp::Lol>>().pega().and_then(|x| x.jogos_todos());
+        if let Some(js) = js.filter(|j| !j.is_empty()) {
+            let (l, fim) = orfas(&a.db.lock().unwrap(), &js);
+            let l: Vec<String> = l.into_iter().filter(|p| da_morte(Path::new(p))).collect();
+            let n = apaga(a, &l);
+            if fim && n == l.len() {
+                let _ = db::set_setting(&a.db.lock().unwrap(), "mortes_orfas", "1");
+            }
+        }
+    }
+    let jogando = || local::EM_JOGO.load(SeqCst) || local::JOGANDO.load(SeqCst);
+    let para = AtomicBool::new(false);
+    loop {
+        // as mais novas primeiro: sao as que a pessoa vai abrir
+        let l = db::rows(&a.db.lock().unwrap(), "SELECT path FROM mortes WHERE menor=0 ORDER BY ini DESC, t", &[]).unwrap_or_default();
+        let aberto = player::tocando(app);
+        let Some(p) = l.iter().filter_map(|x| x["path"].as_str()).find(|p| aberto.as_deref() != Some(*p) && Path::new(p).is_file()) else { return };
+        if jogando() || corte::ocupado(app) {
+            return;
+        }
+        let r = corte::encolhe(a, p, &para, &|| if jogando() { para.store(true, SeqCst) });
+        if para.load(SeqCst) || r.is_err() && player::mpv(a).is_none() {
+            return; // a partida comecou no meio, ou o player ainda nao foi baixado
+        }
+        // 1 = pronto, 2 = nao deu: fica como esta
+        let _ = a.db.lock().unwrap().execute("UPDATE mortes SET menor=?2 WHERE path=?1", params![p, if r.is_ok() { 1 } else { 2 }]);
+    }
+}
+
 pub fn guarda(c: &Connection, paths: &[String], sim: bool) -> R<()> {
     for p in paths {
         c.execute("UPDATE mortes SET guarda=?2 WHERE path=?1", params![p, sim as i64]).map_err(|e| e.to_string())?;
@@ -269,6 +319,13 @@ mod tests {
         assert_eq!(v, ["0-0", "0-1", "0-2", "1-0", "1-1", "1-2"].map(|x| format!("/v/{PASTA}/{x}.mp4")));
         guarda(&c, &[format!("/v/{PASTA}/0-1.mp4")], true).unwrap();
         assert!(velhas(&c, 10).len() == 5 && velhas(&c, 12).is_empty() && quantas(&c) == 10);
+        // ARAM: nao esta em nenhuma partida. so sai o que e mais velho que a ultima partida lida
+        let j = |i: i64| Jogo { criada: 10_000 + i * 2400 - 80, ini: if i % 2 == 0 { 10_000 + i * 2400 } else { 0 }, dur: 1500, ..Default::default() };
+        let js: Vec<Jogo> = (1..11).filter(|i| *i != 5).map(j).collect();
+        let (v, fim) = orfas(&c, &js);
+        assert!(v.len() == 5 && !fim, "a 0 tem uma guardada, a 5 sai inteira e a 11 ainda pode aparecer: {v:?}");
+        let (v, fim) = orfas(&c, &(0..12).map(j).collect::<Vec<_>>());
+        assert!(v.is_empty() && fim);
         assert!(da_morte(Path::new("/v/Tsuzuku/Mortes no LoL/x.mp4")) && !da_morte(Path::new("/v/Tsuzuku/League of Legends/Mortes no LoL.mp4")));
     }
 }

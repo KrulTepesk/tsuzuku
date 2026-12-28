@@ -1,5 +1,14 @@
 [
   {
+    "versao": "0.15.1",
+    "data": "2026-12-28",
+    "titulo": "Mortes ocupando menos espaço",
+    "itens": [
+      {"tipo": "correcao", "texto": "O app não grava mais suas mortes no ARAM: elas não aparecem em Meus jogos e só ocupavam espaço. As que já estavam gravadas vão sozinhas para a Lixeira, menos as que você marcou para guardar."},
+      {"tipo": "melhoria", "texto": "Os vídeos das mortes passam de uns 40 MB para uns 12 MB cada. O app faz isso sozinho, com o jogo fechado."}
+    ]
+  },
+  {
     "versao": "0.15.0",
     "data": "2026-12-28",
     "titulo": "Suas mortes em vídeo",

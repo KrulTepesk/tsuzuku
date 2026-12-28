@@ -526,6 +526,26 @@ pub fn diminui(app: &AppHandle, a: &App, paths: Vec<String>, menor: bool) -> R<(
     Ok((n, livre, igual))
 }
 
+/// Diminui o video de uma morte, que o proprio app gravou. O novo entra no lugar do antigo so depois de conferido.
+/// Aqui o original nao vai para a Lixeira: la ele continuaria ocupando o disco.
+pub fn encolhe(a: &App, p: &str, para: &AtomicBool, diz: &dyn Fn()) -> R<Option<u64>> {
+    let mpv = player::mpv(a).ok_or("Sem o player ainda.")?;
+    um_menor(&mpv, &a.dir.join("cortes").join("mortes"), p, (720, 5000), usa_placa(a), para, &|_, _| diz(), &|v, novo| {
+        let ao_lado = v.with_extension("tsuzuku-novo");
+        let data = std::fs::metadata(v).and_then(|m| m.modified());
+        let r = std::fs::copy(novo, &ao_lado).and_then(|_| {
+            if let (Ok(t), Ok(f)) = (data, std::fs::File::options().write(true).open(&ao_lado)) {
+                let _ = f.set_modified(t);
+            }
+            std::fs::rename(&ao_lado, v)
+        });
+        if r.is_err() {
+            let _ = std::fs::remove_file(&ao_lado);
+        }
+        r.map_err(|e| e.to_string())
+    })
+}
+
 /// Um clipe. So troca se o novo estiver inteiro e valer a pena. Devolve quantos bytes liberou.
 fn um_menor(mpv: &Path, tmp: &Path, p: &str, taxa: (u32, u64), placa: bool, para: &AtomicBool, diz: &dyn Fn(i32, bool), troca: &dyn Fn(&Path, &Path) -> R<()>) -> R<Option<u64>> {
     let v = Path::new(p);

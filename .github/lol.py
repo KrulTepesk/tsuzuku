@@ -11,6 +11,6 @@ class H(http.server.BaseHTTPRequestHandler):
     def log_message(s,*a):pass
     def do_GET(s):
         t=time.time()-t0;p=s.path.split('/')[-1].split('?')[0]
-        v={'gamestats':{'gameTime':t,'gameMode':M},'activeplayername':'Krul#BR1','playerlist':[{'riotIdGameName':'Krul','team':'ORDER','championName':'Ahri'}],'eventdata':evs(t)}.get(p)
+        v={'gamestats':{'gameTime':t,'gameMode':M,'mapNumber':12 if M in('ARAM','KIWI') else 11},'activeplayername':'Krul#BR1','playerlist':[{'riotIdGameName':'Krul','team':'ORDER','championName':'Ahri'}],'eventdata':evs(t)}.get(p)
         b=json.dumps(v).encode();s.send_response(200 if v is not None else 404);s.send_header('Content-Length',str(len(b)));s.end_headers();s.wfile.write(b)
 S=http.server.ThreadingHTTPServer(('127.0.0.1',2999),H);x=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);x.load_cert_chain(c,k);S.socket=x.wrap_socket(S.socket,server_side=True);S.serve_forever()

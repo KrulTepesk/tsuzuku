@@ -590,6 +590,26 @@ impl App {
         }).collect()
     }
 
+    /// jogos_todos junta as partidas guardadas de todas as contas. None enquanto a leitura não terminou.
+    pub fn jogos_todos(&self) -> Option<Vec<crate::partidas::Jogo>> {
+        let (dir, meu) = {
+            let s = self.lock();
+            if !s.synced || !s.err.is_empty() {
+                return None;
+            }
+            (self.dir.join("partidas"), s.mdir.clone())
+        };
+        let mut l = self.jogos();
+        for d in std::fs::read_dir(dir).ok()?.flatten().map(|d| d.path()).filter(|d| d.is_dir() && *d != meu) {
+            for f in std::fs::read_dir(d).ok()?.flatten() {
+                let Some(v) = read_json::<serde_json::Value>(&f.path()) else { continue };
+                let n = |v: &serde_json::Value| v.as_i64().unwrap_or(0);
+                l.push(crate::partidas::Jogo { criada: n(&v["when"]) / 1000, ini: n(&v["deep"]["start"]) / 1000, dur: n(&v["dur"]), ..Default::default() });
+            }
+        }
+        Some(l)
+    }
+
     /// deep_of busca de novo uma partida sua e guarda o resumo completo. Ela já contou para o elo.
     pub fn deep_of(&self, ctx: &Ctx, bg: bool, id: &str) -> Res<bool> {
         let (r, me, mdir) = {
