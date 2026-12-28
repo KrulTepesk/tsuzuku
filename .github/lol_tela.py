@@ -59,7 +59,11 @@ try:
         print('   ',g.evaluate("JSON.stringify(LOL_.F)"));g.evaluate("document.activeElement.blur()");time.sleep(1);icones(g,'08-draft-cheio');c('[data-a=l-meu]');time.sleep(1.2);g.evaluate("$('.kit').scrollIntoView({block:'center'})");time.sleep(.5);icones(g,'09-draft-runas')
         c('.kit [data-a=l-build]');time.sleep(1.5);icones(g,'10-build');g.evaluate("$('#main').scrollTop=520");time.sleep(.5);icones(g,'11-build')
         for q,n in(("[data-d^='i:']",'item'),("[data-d^='r:']",'runa'),("[data-d^='h:']",'habilidade'),("[data-d^='f:']",'feitico')):
-            g.evaluate("s=>$$(s).find(x=>x.offsetParent).scrollIntoView({block:'center'})",q);time.sleep(.3);b=g.locator(q).first;b.hover();time.sleep(.6);t=g.evaluate("$('#dica')&&!$('#dica').hidden?$('#dica').innerText:''");print('   dica',n,'|',t.replace('\n',' / ')[:260]);assert len(t)>12,n;g.screenshot(path=f'prints/12-dica-{n}.png')
+            g.evaluate("s=>$$(s).find(x=>x.offsetParent).scrollIntoView({block:'center'})",q);time.sleep(.3);b=g.locator(q).first;t=''
+            for _ in range(3): # a rolagem pode por outra coisa embaixo do mouse
+                g.mouse.move(2,2);time.sleep(.3);b.hover();time.sleep(.7);t=g.evaluate("$('#dica')&&!$('#dica').hidden?$('#dica').innerText:''")
+                if t:break
+            print('   dica',n,'|',t.replace('\n',' / ')[:260]);assert len(t)>12,n;g.screenshot(path=f'prints/12-dica-{n}.png')
         c('[data-a=l-tab][data-v=live]');time.sleep(1);icones(g,'13-esperando');open(AV,'w').write('1');c('[data-a=l-confere]');esp(g,"$('#main').innerText.includes('Você está de')",60);esp(g,"$$('.rc').filter(x=>x.children.length).length>8",90,'recentes');time.sleep(1);icones(g,'14-partida')
         g.evaluate("$('#main').scrollTop=600");time.sleep(.5);icones(g,'15-partida')
         # clicar em um jogador abre o historico; o oculto nao abre
