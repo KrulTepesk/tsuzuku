@@ -62,9 +62,13 @@ fn linha(ini: i64, l: &[Liga]) -> BTreeSet<i64> {
 /// A historia principal. Quem abriu um especial ve a serie de onde ele veio.
 fn principal(ini: i64, l: &[Liga], tem: &dyn Fn(i64) -> bool) -> BTreeSet<i64> {
     let (mut v, mut foi) = (linha(ini, l), BTreeSet::new());
-    // quem tem historias paralelas proprias ja e a principal
-    let dona = |v: &BTreeSet<i64>| l.iter().any(|(a, r, b)| r == "SIDE_STORY" && v.contains(a) && !v.contains(b));
-    while let Some(p) = l.iter().filter(|_| !dona(&v)).find(|(a, r, b)| r == "PARENT" && v.contains(a) && !v.contains(b) && tem(*b) && !foi.contains(b)).map(|x| x.2) {
+    // so sobe para quem tem mais historias penduradas: o AniList da "pai" ate para One Piece
+    let filhos = |v: &BTreeSet<i64>| l.iter().filter_map(|(a, r, b)| match r.as_str() {
+        "SIDE_STORY" if v.contains(a) => Some(*b),
+        "PARENT" if v.contains(b) => Some(*a),
+        _ => None,
+    }).filter(|x| !v.contains(x)).collect::<BTreeSet<_>>().len();
+    while let Some(p) = l.iter().find(|(a, r, b)| r == "PARENT" && v.contains(a) && !v.contains(b) && tem(*b) && !foi.contains(b) && filhos(&linha(*b, l)) > filhos(&v)).map(|x| x.2) {
         foi.extend(v.iter().copied());
         v = linha(p, l);
     }
@@ -326,9 +330,12 @@ mod tests {
         assert_eq!(principal(11, &l, &|_| true), q, "o especial leva a serie");
         assert_eq!(principal(20, &l, &|_| true), BTreeSet::from([20]));
         // One Piece: tem um pai estranho no AniList, mas e a principal
-        assert_eq!(principal(1, &[r(1, "PARENT", 5), r(1, "SIDE_STORY", 7), r(7, "PARENT", 1)], &|_| true), BTreeSet::from([1]));
+        assert_eq!(principal(1, &[r(1, "PARENT", 5), r(1, "SIDE_STORY", 7), r(7, "PARENT", 1), r(1, "SIDE_STORY", 8)], &|_| true), BTreeSet::from([1]));
         // pai e filho apontando um para o outro nao trava
-        assert_eq!(principal(1, &[r(1, "PARENT", 2), r(2, "PARENT", 1)], &|_| true), BTreeSet::from([2]));
+        assert_eq!(principal(1, &[r(1, "PARENT", 2), r(2, "PARENT", 1)], &|_| true), BTreeSet::from([1]));
+        // filme de Naruto: aponta para outros filmes como paralelos, mas a serie tem mais
+        let n = [r(3, "PARENT", 1), r(3, "SIDE_STORY", 4), r(1, "SIDE_STORY", 3), r(1, "SIDE_STORY", 4), r(1, "SIDE_STORY", 5), r(1, "SEQUEL", 2)];
+        assert_eq!(principal(3, &n, &|_| true), BTreeSet::from([1, 2]));
     }
 
     #[test]
@@ -381,7 +388,7 @@ mod tests {
             println!("BUSCA {k} {q}: {:?}", api::search(k, q).map(|l| l.iter().take(4).map(|x| x["title"].as_str().unwrap_or("").to_string()).collect::<Vec<_>>()));
             std::thread::sleep(Duration::from_secs(1));
         }
-        for (n, i, m) in [("One Piece mangá", 30013, true), ("Naruto the Movie", 442, false), ("Frieren mini", 170068, false), ("Fate/Zero", 10087, false), ("Berserk mangá", 30002, true)] {
+        for (n, i, m) in [("One Piece mangá", 30013, true), ("Naruto the Movie", 442, false), ("Frieren mini", 170068, false), ("Attack on Titan OVA", 18397, false), ("One Piece Film Red", 141902, false)] {
             match anilist(i, m) {
                 Ok(v) => println!("ORDEM {n}: {}\n   extras {}: {}", format!("[parcial {}] {}", v["parcial"], t(&v["ordem"])), v["extras"].as_array().unwrap().len(), t(&v["extras"]).chars().take(700).collect::<String>()),
                 Err(e) => println!("ORDEM {n}: ERRO {e}"),
