@@ -98,6 +98,7 @@ pub fn run(a: &Arc<App>, ctx: &Arc<Ctx>, r: &Arc<Riot>, me: &Account) {
             }
             match g {
                 Ok(g) => {
+                    wait = 60; // ja se sabe qual e: so confere se continua
                     if s.live.as_ref().is_none_or(|l| l.gid != g.id) {
                         s.live_msg.clear();
                         found(a, &mut s, ctx, r, me, g);
@@ -294,6 +295,7 @@ fn fill(a: &Arc<App>, ctx: &Arc<Ctx>, r: &Arc<Riot>, l: &Live) {
     order.sort_by_key(|(_, p)| if p.ally { 2 } else { (p.role != my_role) as i32 });
     let (a, ctx, r, serial, flex) = (a.clone(), ctx.clone(), r.clone(), l.serial, l.queue == 440);
     std::thread::spawn(move || {
+        let _t = crate::peso::faz("buscar os dados dos jogadores da partida");
         a.hold.store(now_s() + 180, Ordering::Relaxed);
         fetch_all(&a, &ctx, &r, serial, flex, order);
         a.hold.store(0, Ordering::Relaxed);

@@ -1,6 +1,8 @@
 'use strict';
 let recL=[],dk='';let itens=[],conf={},pag='hoje',tocando=null,syncing=false;
 const f={kind:'',st:{},q:'',ord:'recente'},so={t:40,m:'tanto'};let per='semana',ano=new Date().getFullYear(),met='ep';
+let jogando=false,perdeu=false;const parada=()=>jogando&&!document.hasFocus();
+window.parada=()=>parada();
 const ATALHOS=['Ctrl+Alt+G','Ctrl+Shift+Space','Alt+Space','Ctrl+Alt+F',''];
 const PAG={hoje:'Hoje',animes:'Animes',series:'Séries',filmes:'Filmes',mangas:'Mangás',jogos:'Jogos',lol:'LoL',descobrir:'Descobrir',clipes:'Clipes',listas:'Listas',musicas:'Músicas',rotina:'Rotina',retro:'Retrospectiva',ajustes:'Ajustes'};
 const TEMA={'':'Noite',papel:'Papel',neon:'Neon',lua:'Lua de sangue',mata:'Floresta'};
@@ -381,7 +383,7 @@ async ajustes(){
   ${bgl.length?`<div class="linha" style="margin-top:14px;gap:18px"><label class="linha"><input type="checkbox" data-c="comfundo" ${conf.comfundo!=='0'?'checked':''}> Mostrar no fundo</label><label class="linha">Força <input type="range" id="forca" min="10" max="95" value="${+(conf.forca??55)}"></label>${bgl.length>1?`<label class="linha">Trocar <select data-s="fundomodo" style="width:auto">${Object.entries({fixo:'Só quando eu quiser',dia:'Todo dia',hora:'Manhã, tarde, noite e madrugada'}).map(([k,t])=>`<option value="${k}" ${(conf.fundomodo||'fixo')===k?'selected':''}>${t}</option>`).join('')}</select></label>`:''}</div>`:'<p class="mute" style="margin-top:8px;font-size:14px">A imagem vira o fundo e as cores do app saem dela. Também dá para copiar uma imagem e apertar Ctrl+V nesta tela.</p>'}`],
   geral:['Geral',`${op('Abrir junto com o Windows','Fica na bandeja, contando música e tempo de jogo.',ck('autostart',conf.autostart))}${op('Busca rápida','Abre por cima de qualquer programa, com um atalho do teclado.',`<select id="atalho" style="width:auto">${ATALHOS.map(k=>`<option value="${k}" ${(conf.atalho??'Ctrl+Alt+G')===k?'selected':''}>${k||'Desligada'}</option>`).join('')}</select>`)}<div class="op"><div><b>Estante no celular</b><p>Abre no navegador do celular, no mesmo Wi-Fi, com este PC ligado. Se o Windows perguntar, permita em redes privadas.</p></div><input type="checkbox" id="tel" aria-label="Estante no celular" ${conf.tel==='1'?'checked':''}></div><div id="telqr"></div>${op('Hora do reset diário','',`<select data-s="hora" style="width:auto">${[...Array(24)].map((_,h)=>`<option value="${h}" ${h===hora()?'selected':''}>${h}h</option>`).join('')}</select>`)}${op('Dia do reset semanal','',`<select data-s="dia" style="width:auto">${sem.map((d,n)=>`<option value="${n}" ${n===diaS()?'selected':''}>${d}</option>`).join('')}</select>`)}`],
   ver:['Assistir e ler',`${op('Extensão do navegador','Na Netflix, Prime Video, HBO Max, Disney+ e Crunchyroll, o app fica sabendo o episódio certo e pergunta a nota em cima do vídeo.',`<button class="bt ${conf.ext==='1'?'':'p'}" data-a="extj">${conf.ext==='1'?'Abrir':'Instalar'}</button>`)}${op('Marcar o que eu vejo','Reconhece o episódio ou capítulo pelo título da janela do navegador. Os títulos não são guardados.',`<select data-s="auto" style="width:auto">${Object.entries({perguntar:'Perguntar antes',sozinho:'Marcar sozinho',nao:'Desligado'}).map(([k,t])=>`<option value="${k}" ${(conf.auto||'perguntar')===k?'selected':''}>${t}</option>`).join('')}</select>`)}${op('Nome das séries e filmes','O brasileiro nem sempre existe na base, e aí fica o original. O app reconhece os dois na Netflix e nos arquivos. O que você escreveu na ficha não muda.',`<select data-s="nomes" style="width:auto">${Object.entries({'':'Original',pt:'Brasileiro, se tiver'}).map(([k,t])=>`<option value="${k}" ${(conf.nomes||'')===k?'selected':''}>${t}</option>`).join('')}</select>`)}${op('Perguntar a nota de cada episódio','Aparece no fim do episódio. As notas ficam na ficha da obra.',ck('nota_ep',conf.nota_ep!=='0'))}${op('Mostrar no Discord o que eu vejo e leio','O nome, o episódio e a capa aparecem no seu perfil.',conf.discord==='1'?'<button class="bt" data-a="discoff">Desligar</button>':'<button class="bt" data-a="discon">Ligar</button>')}${op('Pasta dos baixados','Liga sozinho os animes, séries, filmes e mangás que você tem no PC.','<button class="bt" data-a="baixados">Abrir</button>')}${op('Crunchyroll','Animes que estão lá já vêm com o botão Assistir na Crunchyroll.','')}`],
-  jogos:['Jogos e clipes',`${op('Jogos deste PC','Acha o que está instalado pela Steam, Epic Games e Battle.net.','<button class="bt" data-a="jogospc">Procurar jogos</button>')}${op('Gravar meus jogos','Clipes automáticos no LoL e um atalho para guardar o que acabou de acontecer.',`<button class="bt ${conf.grava==='1'?'':'p'}" data-a="grav">${conf.grava==='1'?'Opções':'Ligar'}</button>`)}${op('Abrir junto mesmo sem usar o Jogar','Os programas que você escolheu na página do jogo abrem também quando o jogo é aberto por fora.',ck('junto_fora',conf.junto_fora!=='0'))}${op('Resumo ao fechar um jogo','Mostra quanto tempo você jogou e quantos clipes gravou.',ck('resumo',conf.resumo!=='0'))}${op('Cortar com a placa NVIDIA','Deixa os cortes bem mais rápidos. Desligue se a imagem sair pior.',ck('placa',conf.placa!=='0'))}`],
+  jogos:['Jogos e clipes',`${op('Overlay','Uma barra por cima do jogo com os clipes, o que você está lendo e a música. O jogo precisa estar em "sem bordas".',`<input type="checkbox" id="ovliga" aria-label="Overlay" ${conf.ov_tecla===''?'':'checked'}>`)}${conf.ov_tecla===''?'':op('Tecla do overlay','A mesma tecla abre e fecha.',`<div class="linha"><b>${esc(tecN(conf.ov_tecla??'Alt+F7'))}</b><button class="bt" data-a="ovtec">Trocar</button><button class="bt" data-a="ovver">Abrir agora</button></div>`)}${op('Aviso na tela quando salvar um clipe','Aparece no alto do jogo por 3 segundos, sem tirar você dele.',ck('ov_aviso',conf.ov_aviso!=='0'))}${op('Jogos deste PC','Acha o que está instalado pela Steam, Epic Games e Battle.net.','<button class="bt" data-a="jogospc">Procurar jogos</button>')}${op('Gravar meus jogos','Clipes automáticos no LoL e um atalho para guardar o que acabou de acontecer.',`<button class="bt ${conf.grava==='1'?'':'p'}" data-a="grav">${conf.grava==='1'?'Opções':'Ligar'}</button>`)}${op('Abrir junto mesmo sem usar o Jogar','Os programas que você escolheu na página do jogo abrem também quando o jogo é aberto por fora.',ck('junto_fora',conf.junto_fora!=='0'))}${op('Resumo ao fechar um jogo','Mostra quanto tempo você jogou e quantos clipes gravou.',ck('resumo',conf.resumo!=='0'))}${op('Cortar com a placa NVIDIA','Deixa os cortes bem mais rápidos. Desligue se a imagem sair pior.',ck('placa',conf.placa!=='0'))}`],
   avisos:['Avisos',`${op('Avisar quando sair episódio ou capítulo','Só do que está em andamento.',ck('avisos',conf.avisos!=='0'))}${op('Idioma dos capítulos','Para os avisos de mangás, manhuas e manhwas, e para o botão Ler no MangaDex. Com os dois, o português vem primeiro.',`<select data-s="md_lingua" style="width:auto">${Object.entries({'':'Português e inglês',pt:'Só português'}).map(([k,t])=>`<option value="${k}" ${(conf.md_lingua||'')===k?'selected':''}>${t}</option>`).join('')}</select>`)}${op('Avisar de continuações','Quando anunciarem ou estrear a continuação de um anime ou uma temporada nova de uma série que você terminou.',ck('av_continua',conf.av_continua!=='0'))}${op('Avisar quando chegar um arquivo','Episódio ou capítulo novo na pasta dos baixados.',ck('av_baixado',conf.av_baixado!=='0'))}${op('Avisar de jogos de graça e promoções','Epic Games, e o que está na sua fila na Steam.',ck('ofertas',conf.ofertas!=='0'))}`],
   musicas:['Músicas',`${op('Contar o que toca no navegador','Desligado, vídeos do YouTube e de outros sites não entram nas músicas.',ck('navegador',conf.navegador==='1'))}${conf.navegador==='1'?op('Contar vídeos longos também','Desligado, ignora lives e vídeos com mais de 15 minutos.',ck('long',conf.long==='1')):''}
   ${apps.map(a=>op(esc(appNome(a)),'Contar o que toca neste programa.',`<input type="checkbox" data-app="${esc(a)}" aria-label="Contar ${esc(appNome(a))}" ${ig.includes(a)?'':'checked'}>`)).join('')}
@@ -651,6 +653,21 @@ async function ligaDisc(fo){const b=$('button',fo);b.disabled=true;try{await cal
 let gr={},gfT=null;
 const TECLAS=['Alt+F8','Alt+F9','Ctrl+Alt+C','F8','F9','F10',''],GSEG=[15,30,60,90,120,180];
 const gTs=()=>JSON.parse(conf.g_teste||'{}');
+/* a tecla do overlay: a pessoa aperta a que quiser */
+const TECN={Backquote:"' (a do lado do 1)",Insert:'Insert',Delete:'Delete',PageUp:'Page Up',PageDown:'Page Down',Space:'Espaço',Enter:'Enter',Tab:'Tab',Backspace:'Backspace',ArrowUp:'Seta para cima',ArrowDown:'Seta para baixo',ArrowLeft:'Seta para a esquerda',ArrowRight:'Seta para a direita',ScrollLock:'Scroll Lock',Pause:'Pause',Minus:'-',Equal:'=',Comma:',',Period:'.',Slash:';',Semicolon:'ç',Quote:'~',BracketLeft:'´',BracketRight:'[',Backslash:']',IntlBackslash:'\\',NumpadAdd:'+ do teclado numérico',NumpadSubtract:'- do teclado numérico',NumpadMultiply:'* do teclado numérico',NumpadDivide:'/ do teclado numérico',NumpadDecimal:', do teclado numérico',NumpadEnter:'Enter do teclado numérico'};
+const tecN=k=>(k||'').split('+').map(x=>TECN[x]||x.replace(/^Key|^Digit/,'').replace(/^Numpad(\d)$/,'$1 do teclado numérico')).join(' + ');
+const tecD=/^(Key.|Digit.|Space|Enter|Tab|Backspace|Arrow.*|Minus|Equal|Comma|Period|Slash|Semicolon|Quote|Bracket.*|Backslash|Intl.*|Numpad.*)$/;
+function ovT(){
+  abre(`${cab('Tecla do overlay')}<p class="mute">Aperte a tecla que você quer, sozinha ou com Ctrl, Alt ou Shift. A mesma tecla abre e fecha.</p><div id="tec" tabindex="0" class="tecla">${conf.ov_tecla===''?'Aperte uma tecla':esc(tecN(conf.ov_tecla??'Alt+F7'))}</div><div id="tecm" style="min-height:92px"></div>`);
+  const c=$('#tec');c.focus();
+  c.onkeydown=e=>{
+    if(e.key==='Escape')return;e.preventDefault();e.stopPropagation();
+    if(['Control','Alt','Shift','Meta','AltGraph','CapsLock','NumLock','Dead'].includes(e.key)&&/^(Control|Alt|Shift|Meta|Caps|Num)/.test(e.code)&&!/^Numpad/.test(e.code)){c.textContent='…';return}
+    const k=[e.ctrlKey&&'Ctrl',e.altKey&&'Alt',e.shiftKey&&'Shift',e.code].filter(Boolean).join('+'),so=tecD.test(e.code)&&!e.ctrlKey&&!e.altKey;
+    c.textContent=tecN(k);
+    $('#tecm').innerHTML=`${so?'<p class="erro" style="margin-top:14px">Essa tecla vai parar de funcionar no jogo e na hora de digitar, em todos os programas. Melhor uma tecla F, Insert, ou uma combinação com Ctrl ou Alt.</p>':''}<div class="linha" style="margin-top:16px"><button class="bt ${so?'':'p'}" data-a="ovusa" data-k="${esc(k)}">${so?'Usar mesmo assim':'Usar essa'}</button></div>`;
+  };
+}
 const gCf=()=>({liga:conf.grava==='1',ts:gTs(),seg:+(conf.g_seg||30),q:conf.g_q||'boa',tecla:conf.g_tecla??'Alt+F8',lol:{multi:2,ace:true,roubo:true,primeiro:false,objetivo:false,...JSON.parse(conf.g_lol||'{}')}});
 const gTempo=s=>s<60?`${s} segundos`:s%60?`${Math.floor(s/60)} min e ${s%60} s`:pl(s/60,'minuto','minutos');
 /* a faixa no alto da página de clipes */
@@ -708,7 +725,7 @@ async function gravJ(){
   ${op('Teste de 3 minutos',g.ts.ok?`Passou ${dataC(g.ts.quando).toLowerCase()}${g.ts.leve?', em 720p a 30 quadros. Na qualidade maior ela pesou.':'.'}`:'Falta fazer, no Modo Treino do LoL. Até lá, partidas normais não são gravadas.',g.ts.ok?'<button class="bt" data-a="gravt">Testar de novo</button>':'')}
   ${op('Atalho para guardar','Funciona dentro do jogo. Um toque curto avisa que salvou.',sel('g_tecla',[...new Set([...TECLAS,g.tecla])].map(k=>[k,k||'Nenhum']),g.tecla,'Atalho'))}
   ${op('Quanto tempo guardar','',sel('g_seg',GSEG.map(x=>[x,gTempo(x)]),g.seg,'Tempo do clipe'))}
-  ${op('Qualidade',`Enquanto grava, usa perto de ${n1(Math.round(({leve:1,boa:2,alta:3.75}[g.q]+.95)*(Math.max(g.seg,90)+15)/10)*10)} MB de memória.`,sel('g_q',[['leve','720p, mais leve'],['boa','1080p'],['alta','1440p, mais pesado']],g.q,'Qualidade'))}
+  ${op('Qualidade',`Enquanto grava, usa perto de ${n1(Math.round(({leve:1,boa:2,alta:3.75}[g.q]+.45)*(Math.max(g.seg,90)+15)/10)*10)} MB de memória.`,sel('g_q',[['leve','720p, mais leve'],['boa','1080p'],['alta','1440p, mais pesado']],g.q,'Qualidade'))}
   <h2>Som</h2>
   ${op('O que entra no clipe',conf.g_pc==='0'?'Música, navegador e notificações ficam de fora. O Discord e o TeamSpeak dependem de o Windows separar o som deles.':'O jogo, o Discord, o TeamSpeak, a música e as notificações.',sel('g_pc',[['1','Tudo o que sai no meu fone'],['0','Só o jogo e a conversa']],conf.g_pc==='0'?'0':'1','O que entra no clipe'))}
   ${op('Meu microfone',mi&&!mics.some(m=>m.id===mi)?'O que você escolheu está desligado. Enquanto isso, uso o padrão do Windows.':mi?'Vai também numa faixa separada, para você tirar na edição se quiser.':'No automático, uso o mesmo que o Discord ou o TeamSpeak estiver usando. Vai também numa faixa separada.',ck('g_mic',conf.g_mic!=='0','Gravar o microfone'))}
@@ -1000,6 +1017,7 @@ const A={
   sugsim:()=>call('sug_resp',{k:sg.k,sim:true}),sugnao:()=>call('sug_resp',{k:sg.k,sim:false}),
   ler:b=>call('ler',{id:+b.dataset.id}),lermd:b=>call('ler',{id:+b.dataset.id,md:true}),
   tocar:b=>call('assistir',{id:+b.dataset.id,path:b.dataset.v||null}),lpasta:b=>poeLocal(+b.dataset.id,true),larq:b=>poeLocal(+b.dataset.id,false),ltira:b=>poeLocal(+b.dataset.id,false,true),
+  ovtec:()=>ovT(),ovver:()=>call('ov_abre'),async ovusa(b){const k=b.dataset.k;await call('ov_tecla',{k});conf.ov_tecla=k;$('#dlg').close();await render();aviso(`Pronto. ${tecN(k)} abre e fecha o overlay.`)},
   grav:()=>gravJ(),async gravn(){conf.g_visto='1';await call('set_setting',{k:'g_visto',v:'1'});gravP()},gravc:()=>call('grava_clipa'),gravr:()=>call('grava_relatorio'),
   async somt(){if(sM)return somPara();sMt=1;await call('grava_mede',{liga:true})},
   async gvcopia(){await navigator.clipboard.writeText('-gamestateintegration').catch(()=>{throw'O Windows não deixou copiar. Escreva -gamestateintegration no campo.'});aviso('Copiado. Agora cole na Steam.')},
@@ -1099,6 +1117,7 @@ document.addEventListener('change',e=>{const t=e.target;tenta(async()=>{
   else if(t.dataset.c){const v=t.checked?'1':'0';await call('set_setting',{k:t.dataset.c,v});conf[t.dataset.c]=v;if(t.dataset.c==='comfundo')tema();if(t.dataset.c==='navegador')await render()}
   else if(t.dataset.s){await call('set_setting',{k:t.dataset.s,v:t.value});conf[t.dataset.s]=t.value;if(t.dataset.s==='fundomodo'){await poeFundo();tema()}if(t.dataset.s==='md_lingua'){aviso(t.value?'Pronto. Agora só conta o que sair em português.':'Pronto. Agora conta português e inglês.');tenta(()=>call('sync_now'))}if(t.dataset.s==='nomes'){await loadItens();aviso(t.value?'Pronto. O app continua procurando os nomes que faltam.':'Os nomes originais voltaram.')}}
   else if(t.dataset.app!==undefined){const s=new Set((conf.ignored||'').split('\n').filter(Boolean));t.checked?s.delete(t.dataset.app):s.add(t.dataset.app);conf.ignored=[...s].join('\n');await call('set_setting',{k:'ignored',v:conf.ignored})}
+  else if(t.id==='ovliga'){const k=t.checked?'Alt+F7':'';try{await call('ov_tecla',{k})}catch(x){t.checked=!t.checked;throw x}conf.ov_tecla=k;await render()}
   else if(t.id==='atalho'){try{await call('atalho',{k:t.value});conf.atalho=t.value}catch(x){t.value=conf.atalho??'Ctrl+Alt+G';throw x}}
   else if(t.id==='tel'){const on=t.checked;try{const q=await call('tel',{on,trocar:false});conf.tel=on?'1':'0';mostraTel(q)}catch(x){t.checked=!on;throw x}}
   else if(t.id==='forca')await call('set_setting',{k:'forca',v:t.value});
@@ -1146,7 +1165,7 @@ async function poeFundo(){
   const k=bgAgora();if(k===bgk&&(fundo||!k))return false;bgk=k;fundo=k?await call('get_bg',{key:k}):null;
   try{cores=fundo?await tiraCores(fundo):null}catch{fundo=cores=null}return true;
 }
-setInterval(()=>tenta(async()=>{if(await poeFundo())tema()}),60000);
+setInterval(()=>tenta(async()=>{if(!parada()&&await poeFundo())tema()}),60000);
 async function usaFundo(arq){
   const u=await reduz(arq,2560),mn=await reduz(arq,320);cores=await tiraCores(u);const k=await call('add_bg',{data:u,mini:mn});
   for(const[x,v]of[['tema','img'],['comfundo','1'],['fundosel',k]]){conf[x]=v;await call('set_setting',{k:x,v})}
@@ -1186,10 +1205,14 @@ let chP='';
 function agora(t){tocando=t;const k=t?[t.title,t.artist,t.playing,t.counts,!!t.cover].join('|'):'';if(k!==chP){chP=k;player()}}
 (async()=>{
   const lig=[],L=(...a)=>{lig.push(window.__TAURI__.event.listen(...a))};
-  L('now',e=>agora(e.payload));
+  /* com a partida rolando e a janela fora da frente, nada e refeito ate a pessoa voltar */
+  call('em_partida').then(x=>jogando=x).catch(()=>{});
+  const volta=()=>{if(!perdeu||parada())return;perdeu=false;tenta(async()=>{const[g,t]=await Promise.all([call('grava_estado'),call('now_playing')]);gr=g;agora(t);await loadItens();if(!document.activeElement?.matches('main input,main select,main textarea')&&!(pag==='clipes'&&escm))await render();gravP();faixaSug()})};
+  L('partida',e=>{jogando=e.payload;volta()});addEventListener('focus',()=>setTimeout(volta,30));
+  L('now',e=>{if(parada()){perdeu=true;return}agora(e.payload)});
   /* vários avisos seguidos viram uma atualização só */
   let indo=false,mais=false;
-  L('changed',()=>tenta(async()=>{if(indo){mais=true;return}indo=true;try{do{mais=false;await loadItens();if(pag==='hoje'&&$('.esc')||$('#nt input')?.value||document.activeElement?.matches('main input,main select,main textarea')||pag==='clipes'&&escm)continue;await render()}while(mais)}finally{indo=false}}));
+  L('changed',()=>tenta(async()=>{if(parada()){perdeu=true;return}if(indo){mais=true;return}indo=true;try{do{mais=false;await loadItens();if(pag==='hoje'&&$('.esc')||$('#nt input')?.value||document.activeElement?.matches('main input,main select,main textarea')||pag==='clipes'&&escm)continue;await render()}while(mais)}finally{indo=false}}));
   L('update',e=>{const er=up?.erro;up={...e.payload,erro:e.payload.busy?'':er};faixaUp()});
   L('diminui',e=>faixaD(e.payload));
   L('corte',e=>{const p=$('#jp .prog');if(p){$('u',p).style.width=e.payload.pct+'%';$('span',p).textContent=`${e.payload.de_novo?'Ajustando o tamanho':'Gravando'}, ${e.payload.pct}%`}});
@@ -1197,8 +1220,8 @@ function agora(t){tocando=t;const k=t?[t.title,t.artist,t.playing,t.counts,!!t.c
   const alvo=async()=>{const a=await call('pendente');if(a==='sessao')await A.sessao();else if(a==='descobrir')await vai('descobrir');else if(a?.startsWith('lol/'))await lolVai(a)};L('ir',()=>tenta(alvo));
   L('g_teste',e=>{conf.g_teste=JSON.stringify(e.payload);if(!e.payload.ok){conf.grava='0';delete conf.g_visto}gravP()});
   L('sons',e=>{if(!sMt)return;sM=e.payload?.sons?e.payload:null;if(!e.payload)sMt=0;sonsD()});$('#dlg').addEventListener('close',()=>tenta(somPara));
-  L('gravando',e=>{gr={...e.payload};gravP()});
-  L('clipou',e=>tenta(async()=>{const c=e.payload;if(c.erro)throw c.erro;if(pag==='clipes'&&!escm)await render();
+  L('gravando',e=>{gr={...e.payload};if(parada()){perdeu=true;return}gravP()});
+  L('clipou',e=>tenta(async()=>{const c=e.payload;if(c.erro)throw c.erro;if(parada()){perdeu=true;return}if(pag==='clipes'&&!escm)await render();
     if(c.tipo!=='talvez')aviso(`Clipe salvo: ${c.nome||c.jogo}.`,'Assistir',()=>tenta(()=>call('assistir',{path:c.path,nomes:[c.nome||c.jogo],lista:[c.path],titulo:c.jogo})))}));
   L('fps',e=>{const v=e.payload;if(v.fase!=null)gfT=`Contando ${v.fase%2?'com':'sem'} a gravação, parte ${v.fase+1} de 4. Fique no jogo.`;else{gfT=null;if(!v.erro)conf.g_fps=JSON.stringify(v)}
     const d=$('#fpsr');if(d){d.innerHTML=v.erro?`<p class="erro">${esc(v.erro)}</p>`:fpsT();$('[data-a=gravf]').disabled=!!gfT}else if(v.erro)aviso(v.erro);else if(!gfT)aviso('O teste de quadros terminou.','Ver',gravJ)});
@@ -1207,7 +1230,7 @@ function agora(t){tocando=t;const k=t?[t.title,t.artist,t.playing,t.counts,!!t.c
   L('ext_falta',()=>tenta(exVe));L('ext_oi',()=>tenta(async()=>{if(conf.ext==='1')await exVe()}));
   L('nota',e=>{nt=e.payload;faixaSug()});
   L('ficha',e=>{const i=item(e.payload);if(i)ficha(i)});
-  L('sync',e=>{syncing=e.payload.on;if(pag==='ajustes'&&!document.activeElement?.matches('main input'))render()});
+  L('sync',e=>{syncing=e.payload.on;if(parada()){perdeu=true;return}if(pag==='ajustes'&&!document.activeElement?.matches('main input'))render()});
   await tenta(async()=>{const tudo=[call('now_playing').then(agora),loadItens(),call('update_state').then(x=>up=x),call('sug').then(x=>sg=x),call('nota_pend').then(x=>nt=x),...lig];
     conf=await call('settings');await leFundo();tema();await Promise.all(tudo);if(conf.ext==='1')await exVe()});
   navega();await tenta(render);faixaUp();faixaSug();await tenta(alvo);

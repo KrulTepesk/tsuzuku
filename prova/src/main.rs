@@ -12,6 +12,8 @@ mod nvenc;
 #[cfg(windows)]
 #[path = "../../src-tauri/src/nvenc_sys.rs"]
 mod nvenc_sys;
+#[path = "../../src-tauri/src/aperta.rs"]
+mod aperta;
 
 #[cfg(not(windows))]
 fn main() {}

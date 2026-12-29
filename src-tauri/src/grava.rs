@@ -1,6 +1,7 @@
 //! Grava o jogo o tempo todo na memoria, para poder guardar o que acabou de acontecer.
 //! Usa a captura do proprio Windows: nada entra no jogo e nada le a memoria dele.
 #![cfg_attr(not(windows), allow(dead_code))]
+use crate::aperta::Fila;
 use crate::mp4::{self, Quadro, Som};
 use std::collections::VecDeque;
 use std::path::Path;
@@ -150,7 +151,7 @@ pub struct Trilha {
     /// O mais alto desde a ultima leitura, e quando teve som pela ultima vez.
     pub alto: u16,
     pub som_em: i64,
-    buf: VecDeque<i16>,
+    buf: Fila,
     ini: i64,
     max: usize,
     pub picos: VecDeque<(i64, f32)>, // volume de cada quarto de segundo
@@ -175,7 +176,7 @@ const FOLGA: i64 = SEG / 25; // 40 ms
 
 impl Trilha {
     pub fn nova(nome: &'static str, grupo: Grupo, guarda: i64) -> Self {
-        Trilha { nome, grupo, id: String::new(), de: String::new(), aviso: None, alto: 0, som_em: 0, buf: VecDeque::new(), ini: 0, max: guarda as usize * 96_000, picos: VecDeque::new(), soma: (0.0, 0, 0) }
+        Trilha { nome, grupo, id: String::new(), de: String::new(), aviso: None, alto: 0, som_em: 0, buf: Fila::default(), ini: 0, max: guarda as usize * 96_000, picos: VecDeque::new(), soma: (0.0, 0, 0) }
     }
     fn fim(&self) -> i64 {
         self.ini + (self.buf.len() as i64 / 2) * SEG / 48_000
@@ -194,22 +195,18 @@ impl Trilha {
                 self.buf.clear();
                 self.ini = t;
             } else {
-                self.buf.extend(std::iter::repeat_n(0i16, n));
+                self.buf.silencio(n);
             }
         } else if d < -FOLGA {
             s = &s[(((-d) as i128 * 48_000 / SEG as i128) as usize * 2).min(s.len())..];
         }
-        self.buf.extend(s);
+        self.buf.poe(s);
         let m = s.iter().map(|x| x.unsigned_abs()).max().unwrap_or(0);
         self.alto = self.alto.max(m);
         if m > MUDO {
             self.som_em = t;
         }
-        if self.buf.len() > self.max {
-            let n = (self.buf.len() - self.max + 1) & !1;
-            self.buf.drain(..n);
-            self.ini += (n as i64 / 2) * SEG / 48_000;
-        }
+        self.ini += (self.buf.corta(self.max) as i64 / 2) * SEG / 48_000;
         self.soma.0 += s.iter().map(|x| (*x as f64 / 32768.0).powi(2)).sum::<f64>();
         self.soma.1 += s.len() as u32;
         if self.soma.1 >= 24_000 {
@@ -220,36 +217,58 @@ impl Trilha {
             }
         }
     }
+    /// Quanto ocupa na memoria, em bytes.
+    pub fn peso(&self) -> usize {
+        self.buf.peso()
+    }
     /// O pedaco pedido, com silencio onde nao houver som. `None` se nada tocou nele.
     pub fn tira(&self, de: i64, ate: i64) -> Option<Vec<i16>> {
         let n = ((ate - de).max(0) as i128 * 48_000 / SEG as i128) as usize * 2;
         let mut v = vec![0i16; n];
         let p = ((de - self.ini) as i128 * 48_000 / SEG as i128) as i64 * 2;
-        let mut som = false;
-        let (a, b) = self.buf.as_slices();
-        for (i, x) in v.iter_mut().enumerate() {
-            let k = p + i as i64;
-            if k >= 0 {
-                let k = k as usize;
-                let y = if k < a.len() { a[k] } else if let Some(y) = b.get(k - a.len()) { *y } else { break };
-                *x = y;
-                som |= y.unsigned_abs() > MUDO;
-            }
+        self.buf.copia(p, &mut v);
+        v.iter().any(|x| x.unsigned_abs() > MUDO).then_some(v)
+    }
+}
+
+/// Trabalha um pouco e descansa o dobro: o som de um clipe fica pronto alguns segundos depois,
+/// em vez de ocupar um nucleo inteiro no meio da jogada.
+pub struct Folego(std::time::Instant);
+impl Folego {
+    pub fn novo() -> Self {
+        Folego(std::time::Instant::now())
+    }
+    pub fn respira(&mut self) {
+        let t = self.0.elapsed();
+        if t.as_millis() >= 4 {
+            std::thread::sleep((t * 2).min(std::time::Duration::from_millis(80)));
+            self.0 = std::time::Instant::now();
         }
-        som.then_some(v)
     }
 }
 
 /// Soma as faixas, cada uma com o seu volume, sem estourar.
 pub fn mistura(l: &[(&[i16], f32)]) -> Vec<i16> {
     let n = l.iter().map(|x| x.0.len()).max().unwrap_or(0);
-    (0..n).map(|i| {
-        let s: f32 = l.iter().map(|x| x.0.get(i).copied().unwrap_or(0) as f32 / 32768.0 * x.1).sum();
-        // ate 0,8 passa igual; acima disso, dobra devagar em vez de cortar
-        let a = s.abs();
-        let y = if a <= 0.8 { a } else { 0.8 + 0.2 * (1.0 - (-(a - 0.8) / 0.2).exp()) };
-        (y.copysign(s) * 32767.0) as i16
-    }).collect()
+    let (mut r, mut f, mut t) = (Vec::with_capacity(n), Folego::novo(), [0f32; 4096]);
+    while r.len() < n {
+        let (i, m) = (r.len(), (n - r.len()).min(t.len()));
+        t[..m].fill(0.0);
+        for (x, g) in l {
+            let g = g / 32768.0;
+            for (y, x) in t[..m].iter_mut().zip(x.get(i..).unwrap_or(&[])) {
+                *y += *x as f32 * g;
+            }
+        }
+        r.extend(t[..m].iter().map(|s| {
+            // ate 0,8 passa igual; acima disso, dobra devagar em vez de cortar
+            let a = s.abs();
+            let y = if a <= 0.8 { a } else { 0.8 + 0.2 * (1.0 - (-(a - 0.8) / 0.2).exp()) };
+            (y.copysign(*s) * 32767.0) as i16
+        }));
+        f.respira();
+    }
+    r
 }
 
 /// Quanto aumentar um som que ficou baixo demais. Nunca abaixa, e nao mexe no que ja esta bom.
@@ -257,16 +276,22 @@ pub fn mistura(l: &[(&[i16], f32)]) -> Vec<i16> {
 pub fn ganho(l: &[&[i16]], chao: f32, teto: f32) -> f32 {
     const ALVO: f32 = -20.0;
     let n = l.iter().map(|x| x.len()).max().unwrap_or(0);
-    let v = |i: usize| l.iter().map(|x| x.get(i).copied().unwrap_or(0) as f32 / 32768.0).sum::<f32>();
     // o volume de cada meio segundo, e o ponto mais alto de cada 10 ms
     let (mut vol, mut alto) = (vec![], vec![]);
-    let mut i = 0;
+    let (mut i, mut fo, mut t) = (0, Folego::novo(), vec![0f32; 48_000]);
     while i < n {
-        let f = (i + 48_000).min(n);
-        vol.push(((i..f).map(|k| v(k).powi(2)).sum::<f32>() / (f - i) as f32).sqrt());
-        i = f;
+        let m = (n - i).min(48_000);
+        t[..m].fill(0.0);
+        for x in l {
+            for (y, x) in t[..m].iter_mut().zip(x.get(i..).unwrap_or(&[])) {
+                *y += *x as f32 / 32768.0;
+            }
+        }
+        vol.push((t[..m].iter().map(|x| x * x).sum::<f32>() / m as f32).sqrt());
+        alto.extend(t[..m].chunks(960).map(|c| c.iter().fold(0f32, |a, x| a.max(x.abs()))));
+        i += m;
+        fo.respira();
     }
-    alto.extend((0..n.div_ceil(960)).map(|b| (b * 960..((b + 1) * 960).min(n)).map(|k| v(k).abs()).fold(0.0, f32::max)));
     vol.sort_by(f32::total_cmp);
     alto.sort_by(f32::total_cmp);
     let (Some(a), Some(p)) = (vol.get(vol.len() * 9 / 10), alto.get(alto.len() * 98 / 100)) else { return 1.0 };
@@ -559,7 +584,7 @@ mod tests {
         for i in 0..200 {
             t.poe(20 * SEG + (i + 1) * SEG / 10, &vec![7; 9_600]);
         }
-        assert!(t.buf.len() <= 960_000 && t.fim() - t.ini <= 10 * SEG);
+        assert!(t.buf.len() < 960_000 + crate::aperta::BLOCO && t.fim() - t.ini <= 10 * SEG + SEG / 10);
         assert!((t.fim() - (40 * SEG + SEG / 10)).abs() < 1000);
     }
     #[test]

@@ -356,6 +356,244 @@ mod imp {
         }
     }
 
+    /// Este app e os programas que ele abriu: 0 = app, 1 = janelas (navegador do Windows), 2 = gravador.
+    pub fn minhas_partes(eu: u32) -> Vec<(u32, u8)> {
+        let mut v = vec![(eu, 0u8)];
+        let mut l = vec![];
+        unsafe {
+            let Ok(h) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return v };
+            let mut e = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+            let mut ok = Process32FirstW(h, &mut e).is_ok();
+            while ok {
+                let n = e.szExeFile.iter().position(|c| *c == 0).unwrap_or(e.szExeFile.len());
+                l.push((e.th32ProcessID, e.th32ParentProcessID, String::from_utf16_lossy(&e.szExeFile[..n]).to_lowercase()));
+                ok = Process32NextW(h, &mut e).is_ok();
+            }
+            let _ = CloseHandle(h);
+        }
+        // filhos, netos...
+        for _ in 0..4 {
+            for (p, pai, n) in &l {
+                if v.iter().any(|x| x.0 == *pai) && !v.iter().any(|x| x.0 == *p) {
+                    v.push((*p, if n.contains("webview2") { 1 } else { 2 }));
+                }
+            }
+        }
+        v
+    }
+
+    fn com_processo<T>(pid: u32, f: impl FnOnce(windows::Win32::Foundation::HANDLE) -> Option<T>) -> Option<T> {
+        use windows::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+        unsafe {
+            let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+            let r = f(h);
+            let _ = CloseHandle(h);
+            r
+        }
+    }
+    /// Tempo de processador que um programa ja usou, em 100 ns.
+    pub fn tempo_de(pid: u32) -> Option<i64> {
+        use windows::Win32::{Foundation::FILETIME, System::Threading::GetProcessTimes};
+        com_processo(pid, |h| unsafe {
+            let mut t = [FILETIME::default(); 4];
+            let [a, b, c, d] = &mut t;
+            GetProcessTimes(h, a, b, c, d).ok()?;
+            Some([t[2], t[3]].iter().map(|x| (x.dwHighDateTime as i64) << 32 | x.dwLowDateTime as i64).sum())
+        })
+    }
+    /// Memoria que so ele usa, em bytes.
+    pub fn memoria_de(pid: u32) -> Option<u64> {
+        use windows::Win32::System::ProcessStatus::*;
+        com_processo(pid, |h| unsafe {
+            let mut m = PROCESS_MEMORY_COUNTERS_EX::default();
+            K32GetProcessMemoryInfo(h, &mut m as *mut _ as _, std::mem::size_of_val(&m) as u32).ok().ok()?;
+            Some(m.PrivateUsage as u64)
+        })
+    }
+
+    /// Uso da placa de video durante um segundo: (destes programas, de todos), em %.
+    pub fn placa_de(pids: &[u32]) -> Option<(f64, f64)> {
+        use windows::Win32::System::Performance::*;
+        unsafe {
+            let (mut q, mut c) = (PDH_HQUERY::default(), PDH_HCOUNTER::default());
+            if PdhOpenQueryW(None, 0, &mut q) != 0 {
+                return None;
+            }
+            let r = (|| {
+                if PdhAddEnglishCounterW(q, w!("\\GPU Engine(*)\\Utilization Percentage"), 0, &mut c) != 0 || PdhCollectQueryData(q) != 0 {
+                    return None;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(900));
+                if PdhCollectQueryData(q) != 0 {
+                    return None;
+                }
+                let (mut n, mut k) = (0u32, 0u32);
+                PdhGetFormattedCounterArrayW(c, PDH_FMT_DOUBLE, &mut n, &mut k, None);
+                // alinhado para 8 bytes
+                let mut b = vec![0u64; n as usize / 8 + 1];
+                if n == 0 || PdhGetFormattedCounterArrayW(c, PDH_FMT_DOUBLE, &mut n, &mut k, Some(b.as_mut_ptr() as _)) != 0 {
+                    return None;
+                }
+                let l = std::slice::from_raw_parts(b.as_ptr() as *const PDH_FMT_COUNTERVALUE_ITEM_W, k as usize);
+                let (mut nos, mut todos) = (0.0, 0.0);
+                for i in l {
+                    let (n, v) = (i.szName.to_string().unwrap_or_default(), i.FmtValue.Anonymous.doubleValue);
+                    todos += v;
+                    if pids.iter().any(|p| n.starts_with(&format!("pid_{p}_"))) {
+                        nos += v;
+                    }
+                }
+                Some((nos, todos))
+            })();
+            PdhCloseQuery(q);
+            r
+        }
+    }
+
+    /// Algum jogo tomou a tela inteira so para ele: nenhuma outra janela aparece por cima.
+    pub fn tela_exclusiva() -> bool {
+        use windows::Win32::UI::Shell::{SHQueryUserNotificationState, QUNS_RUNNING_D3D_FULL_SCREEN};
+        unsafe { SHQueryUserNotificationState().is_ok_and(|s| s == QUNS_RUNNING_D3D_FULL_SCREEN) }
+    }
+
+    /// A janela que esta na frente e a tela onde ela esta: x, y, largura, altura e escala.
+    pub fn janela_da_frente() -> (isize, Option<(i32, i32, i32, i32, f64)>) {
+        use windows::Win32::Graphics::Gdi::*;
+        use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+        unsafe {
+            let h = GetForegroundWindow();
+            let mut i = MONITORINFO { cbSize: std::mem::size_of::<MONITORINFO>() as u32, ..Default::default() };
+            let m = MonitorFromWindow(h, MONITOR_DEFAULTTOPRIMARY);
+            let (mut x, mut y) = (96u32, 96u32);
+            let _ = windows::Win32::UI::HiDpi::GetDpiForMonitor(m, windows::Win32::UI::HiDpi::MDT_EFFECTIVE_DPI, &mut x, &mut y);
+            let r = GetMonitorInfoW(m, &mut i).as_bool().then(|| { let r = i.rcMonitor; (r.left, r.top, r.right - r.left, r.bottom - r.top, x as f64 / 96.0) });
+            (h.0 as isize, r)
+        }
+    }
+    /// Devolve o teclado para a janela que estava na frente.
+    pub fn volta_para(h: isize) {
+        use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::*};
+        unsafe {
+            let h = HWND(h as _);
+            if IsWindow(Some(h)).as_bool() && IsWindowVisible(h).as_bool() {
+                let _ = SetForegroundWindow(h);
+            }
+        }
+    }
+
+    /// 100 = normal, 20 = quase some.
+    pub fn transparente(w: &tauri::WebviewWindow, p: u8) {
+        use windows::Win32::{Foundation::{COLORREF, HWND}, UI::WindowsAndMessaging::*};
+        let Ok(h) = w.hwnd() else { return };
+        unsafe {
+            let h = HWND(h.0 as _);
+            let x = GetWindowLongPtrW(h, GWL_EXSTYLE);
+            SetWindowLongPtrW(h, GWL_EXSTYLE, if p < 100 { x | WS_EX_LAYERED.0 as isize } else { x & !(WS_EX_LAYERED.0 as isize) });
+            if p < 100 {
+                let _ = SetLayeredWindowAttributes(h, COLORREF(0), (p as u32 * 255 / 100) as u8, LWA_ALPHA);
+            }
+        }
+    }
+
+    /// Um aviso pequeno no alto da tela do jogo. Nao toma a frente, e o clique passa por ele.
+    /// Desenhado direto pelo Windows: abrir uma pagina para isso pesaria no meio da partida.
+    pub fn avisinho(titulo: &str, texto: &str) {
+        let (t, x) = (titulo.to_string(), texto.to_string());
+        std::thread::spawn(move || unsafe {
+            use windows::Win32::Foundation::*;
+            use windows::Win32::Graphics::Gdi::*;
+            use windows::Win32::UI::WindowsAndMessaging::*;
+            let (mx, my, ml, _, k) = janela_da_frente().1.unwrap_or((0, 0, 1280, 720, 1.0));
+            let p = |v: f64| (v * k) as i32;
+            let (l, a, m) = (p(330.0), p(74.0), p(24.0));
+            let dc = CreateCompatibleDC(None);
+            let bi = BITMAPINFO { bmiHeader: BITMAPINFOHEADER { biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32, biWidth: l, biHeight: -a, biPlanes: 1, biBitCount: 32, ..Default::default() }, ..Default::default() };
+            let mut px = std::ptr::null_mut();
+            let Ok(bm) = CreateDIBSection(Some(dc), &bi, DIB_RGB_COLORS, &mut px, None, 0) else { let _ = DeleteDC(dc); return };
+            let velho = SelectObject(dc, bm.into());
+            let v = std::slice::from_raw_parts_mut(px as *mut u32, (l * a) as usize);
+            v.fill(0x14161c);
+            // o icone do app a esquerda, de ponta a ponta
+            let li = a;
+            if let Ok(i) = image::load_from_memory(include_bytes!("../icons/icon.png")) {
+                let i = i.resize_exact(li as u32, a as u32, image::imageops::FilterType::Triangle).to_rgba8();
+                for (n, c) in i.pixels().enumerate() {
+                    let (x, y, f) = (n as i32 % li, n as i32 / li, c.0[3] as u32);
+                    let q = |c: u8, b: u32| (c as u32 * f + b * (255 - f)) / 255;
+                    v[(y * l + x) as usize] = q(c.0[0], 0x14) << 16 | q(c.0[1], 0x16) << 8 | q(c.0[2], 0x1c);
+                }
+            }
+            SetBkMode(dc, TRANSPARENT);
+            let mut fontes = vec![];
+            for (s, y, tam, peso, cor) in [(&t, 14.0, 18.0, 700, 0xe4eff3u32), (&x, 38.0, 16.0, 400, 0xddd7d5)] {
+                let f = CreateFontW(-p(tam), 0, 0, 0, peso, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, 0, w!("Segoe UI"));
+                SelectObject(dc, f.into());
+                SetTextColor(dc, COLORREF(cor));
+                let mut s: Vec<u16> = s.encode_utf16().collect();
+                let mut r = RECT { left: li + p(16.0), top: p(y), right: l - p(14.0), bottom: p(y) + p(24.0) };
+                DrawTextW(dc, &mut s, &mut r, DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+                fontes.push(f);
+            }
+            let _ = GdiFlush();
+            // cantos arredondados; o texto do Windows apaga a transparencia, entao ela entra no fim
+            let r = 8.0 * k;
+            for (n, c) in v.iter_mut().enumerate() {
+                let (x, y) = ((n as i32 % l) as f64 + 0.5, (n as i32 / l) as f64 + 0.5);
+                let (dx, dy) = ((r - x).max(x - (l as f64 - r)).max(0.0), (r - y).max(y - (a as f64 - r)).max(0.0));
+                let f = ((r - dx.hypot(dy) + 0.5).clamp(0.0, 1.0) * 255.0) as u32;
+                let q = |s: u32| (*c >> s & 255) * f / 255;
+                *c = f << 24 | q(16) << 16 | q(8) << 8 | q(0);
+            }
+            static CLASSE: std::sync::Once = std::sync::Once::new();
+            unsafe extern "system" fn wp(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT { DefWindowProcW(h, m, w, l) }
+            CLASSE.call_once(|| { RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(wp), lpszClassName: w!("TsuzukuAviso"), ..Default::default() }); });
+            // o anterior sai antes de entrar outro
+            static ATUAL: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+            if let Ok(h) = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, w!("TsuzukuAviso"), w!("Aviso do Tsuzuku"), WS_POPUP, mx + ml - l - m, my + m, l, a, None, None, None, None) {
+                let a_ = ATUAL.swap(h.0 as isize, std::sync::atomic::Ordering::SeqCst);
+                if a_ != 0 {
+                    let _ = ShowWindowAsync(HWND(a_ as _), SW_HIDE);
+                }
+                let (pos, tam, zero) = (POINT { x: mx + ml - l - m, y: my + m }, SIZE { cx: l, cy: a }, POINT::default());
+                let b = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8, ..Default::default() };
+                let _ = UpdateLayeredWindow(h, None, Some(&pos), Some(&tam), Some(dc), Some(&zero), COLORREF(0), Some(&b), ULW_ALPHA);
+                let _ = ShowWindow(h, SW_SHOWNOACTIVATE);
+                let ini = std::time::Instant::now();
+                let mut msg = MSG::default();
+                while ini.elapsed().as_millis() < 3200 {
+                    while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+                        DispatchMessageW(&msg);
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                }
+                let _ = ATUAL.compare_exchange(h.0 as isize, 0, std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst);
+                let _ = DestroyWindow(h);
+            }
+            SelectObject(dc, velho);
+            for f in fontes {
+                let _ = DeleteObject(f.into());
+            }
+            let _ = (DeleteObject(bm.into()), DeleteDC(dc));
+        });
+    }
+
+    /// Com o jogo aberto, o app inteiro cede a vez para ele.
+    pub fn cede(sim: bool) {
+        use windows::Win32::System::Threading::*;
+        unsafe { let _ = SetPriorityClass(GetCurrentProcess(), if sim { BELOW_NORMAL_PRIORITY_CLASS } else { NORMAL_PRIORITY_CLASS }); }
+    }
+
+    /// Pede para a janela devolver memoria (e a deixa voltar ao normal).
+    pub fn janela_leve(w: &tauri::WebviewWindow, sim: bool) {
+        use webview2_com::Microsoft::Web::WebView2::Win32::*;
+        use windows_core62::Interface;
+        let _ = w.with_webview(move |v| unsafe {
+            if let Ok(x) = v.controller().CoreWebView2().and_then(|c| c.cast::<ICoreWebView2_19>()) {
+                let _ = x.SetMemoryUsageTargetLevel(if sim { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW } else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL });
+            }
+        });
+    }
+
     /// O mpv entra como janela filha; ela vai para tras da pagina, que e transparente e tem os controles.
     pub fn mpv_behind(parent: isize) -> bool {
         use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::*};
@@ -546,6 +784,13 @@ mod imp {
     use super::*;
     pub fn old_install() -> Option<std::path::PathBuf> { None }
     pub fn tie(_: &std::process::Child) {}
+    pub fn cede(_: bool) {}
+    pub fn tela_exclusiva() -> bool { false }
+    pub fn janela_da_frente() -> (isize, Option<(i32, i32, i32, i32, f64)>) { (0, None) }
+    pub fn volta_para(_: isize) {}
+    pub fn transparente(_: &tauri::WebviewWindow, p: u8) { println!("opaca {p}%") }
+    pub fn avisinho(t: &str, x: &str) { println!("avisinho: {t} | {x}") }
+    pub fn janela_leve(_: &tauri::WebviewWindow, _: bool) {}
     pub fn video_thumb(_: &str) -> Option<Vec<u8>> { None }
     pub fn video_dur(_: &str) -> f64 { 0.0 }
     pub fn nvidia_dir() -> Option<String> { std::env::var("TG_NVIDIA").ok() }

@@ -1,6 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod abertura;
 mod api;
+mod aperta;
+mod overlay;
+mod peso;
 mod baixados;
 mod clipador;
 mod corte;
@@ -605,6 +608,7 @@ async fn clipes(app: AppHandle, s: State<'_, App>, l: State<'_, Arc<lp::Lol>>) -
     local::ADIANTA.store(true, Ordering::SeqCst);
     let (a, lol) = (s.inner().clone(), l.inner().clone());
     bg(move || {
+        let _t = peso::faz("listar os clipes");
         let v = videos_dir(&app);
         let fontes = local::fontes(&a.db.lock().unwrap(), v.clone());
         let mut l = local::clipes(&fontes, v); // sem segurar o banco enquanto le o disco
@@ -1179,6 +1183,7 @@ fn spawn_sync(app: AppHandle, a: App) {
         return;
     }
     std::thread::spawn(move || {
+        let _t = peso::faz("procurar episódios e capítulos novos");
         let _ = app.emit("sync", json!({"on": true}));
         // a lista do MyAnimeList, no maximo a cada 3 horas
         let ver = {
@@ -1622,15 +1627,15 @@ fn mal_desligar(s: State<App>) {
     mal::disconnect(s.inner())
 }
 
-/// Registra o atalho da busca rapida. Vazio = desligado.
-/// Liga os atalhos do teclado: a busca rapida e, com a gravacao ligada, o de clipar.
-fn set_hotkey(app: &AppHandle, busca: &str, clipe: &str) -> R<()> {
+/// Liga os atalhos do teclado: a busca rapida, o overlay e, com a gravacao ligada, o de clipar. Vazio = desligado.
+fn set_hotkey(app: &AppHandle, busca: &str, clipe: &str, over: &str) -> R<()> {
     use tauri_plugin_global_shortcut::GlobalShortcutExt;
     let g = app.global_shortcut();
     let _ = g.unregister_all();
     *CLIPE.lock().unwrap() = clipe.parse().ok();
+    *OVER.lock().unwrap() = over.parse().ok();
     let mut r = Ok(());
-    for k in [busca, clipe] {
+    for k in [busca, clipe, over] {
         if !k.is_empty() && g.register(k).is_err() {
             r = Err("Outro programa já usa esse atalho. Escolha outro.".to_string());
         }
@@ -1638,14 +1643,15 @@ fn set_hotkey(app: &AppHandle, busca: &str, clipe: &str) -> R<()> {
     r
 }
 static CLIPE: Mutex<Option<tauri_plugin_global_shortcut::Shortcut>> = Mutex::new(None);
+static OVER: Mutex<Option<tauri_plugin_global_shortcut::Shortcut>> = Mutex::new(None);
 
 fn teclas(app: &AppHandle, a: &App) -> R<()> {
-    let (b, c) = {
+    let (b, c, o) = {
         let c = a.db.lock().unwrap();
         let t = if db::setting(&c, "grava").as_deref() == Some("1") { db::setting(&c, "g_tecla").unwrap_or(clipador::TECLA.into()) } else { String::new() };
-        (db::setting(&c, "atalho").unwrap_or(ATALHO.into()), t)
+        (db::setting(&c, "atalho").unwrap_or(ATALHO.into()), t, db::setting(&c, "ov_tecla").unwrap_or(overlay::TECLA.into()))
     };
-    set_hotkey(app, &b, &c)
+    set_hotkey(app, &b, &c, &o)
 }
 
 /// Grava a escolha e religa os atalhos; se nao der, volta como estava.
@@ -2077,6 +2083,22 @@ fn propoe(app: &AppHandle, a: &App, v: Value) {
     }
 }
 
+/// Com a partida rolando e a janela fora da frente, ela devolve memoria.
+fn alivia(app: &AppHandle) {
+    let em = local::EM_JOGO.load(Ordering::SeqCst);
+    for (n, w) in app.webview_windows() {
+        if n == "main" {
+            sys::janela_leve(&w, em && !w.is_focused().unwrap_or(false));
+        }
+    }
+}
+
+/// A janela pergunta ao abrir: tem partida rolando?
+#[tauri::command]
+fn em_partida() -> bool {
+    local::EM_JOGO.load(Ordering::SeqCst)
+}
+
 /// Musica a cada 2 s, jogos a cada 10 s, avisos a cada 1 min, internet a cada 30 min.
 fn watch(app: AppHandle, a: App) {
     sys::init();
@@ -2086,6 +2108,7 @@ fn watch(app: AppHandle, a: App) {
     let (mut t_win, mut olho) = (None::<Instant>, watch::Watcher::default());
     let mal_busy = Arc::new(AtomicBool::new(false));
     let img_busy = Arc::new(AtomicBool::new(false));
+    let mut partida = false;
     let mut game: Option<i64> = None;
     let mut game_ini = 0;
     let (mut t_baix, baix) = (None::<Instant>, Arc::new(AtomicBool::new(false)));
@@ -2094,7 +2117,9 @@ fn watch(app: AppHandle, a: App) {
     let mut cover_try = 0;
     let passed = |t: &Option<Instant>, s: u64| t.is_none_or(|x| x.elapsed() >= Duration::from_secs(s));
     loop {
-        std::thread::sleep(Duration::from_secs(2));
+        // com a partida rolando, tudo aqui anda na metade do ritmo
+        let em = local::EM_JOGO.load(Ordering::SeqCst);
+        std::thread::sleep(Duration::from_secs(if em { 4 } else { 2 }));
         let dt = last.elapsed().as_secs_f64();
         last = Instant::now();
         let now = db::now();
@@ -2113,6 +2138,12 @@ fn watch(app: AppHandle, a: App) {
             let lol = g.is_some_and(|id| c.query_row("SELECT title FROM items WHERE id=?1", [id], |r| r.get::<_, String>(0)).is_ok_and(|t| local::chave(&t) == "leagueoflegends"));
             let em = p.iter().any(|x| x == "league of legends.exe") || g.is_some() && !lol;
             let acabou = local::EM_JOGO.swap(em, Ordering::SeqCst) && !em;
+            if em != partida {
+                partida = em;
+                sys::cede(em);
+                alivia(&app);
+                let _ = app.emit("partida", em);
+            }
             if acabou && g == game {
                 let _ = app.emit("changed", ()); // as miniaturas que esperaram
             }
@@ -2137,10 +2168,13 @@ fn watch(app: AppHandle, a: App) {
             }
         }
 
-        if passed(&t_baix, if std::env::var("TG_TESTE_SEG").is_ok() { 4 } else { 180 }) && !baix.swap(true, Ordering::SeqCst) {
+        // procurar arquivos, capas, listas e novidades espera a partida acabar
+        let em = local::EM_JOGO.load(Ordering::SeqCst) && std::env::var("TG_TESTE_SEG").is_err();
+        if !em && passed(&t_baix, if std::env::var("TG_TESTE_SEG").is_ok() { 4 } else { 180 }) && !baix.swap(true, Ordering::SeqCst) {
             t_baix = Some(Instant::now());
             let (h, a, b) = (app.clone(), a.clone(), baix.clone());
             std::thread::spawn(move || {
+                let _t = peso::faz("olhar os baixados");
                 let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| olha_baixados(&h, &a)));
                 b.store(false, Ordering::SeqCst);
             });
@@ -2210,9 +2244,10 @@ fn watch(app: AppHandle, a: App) {
 
         if passed(&t_due, 60) {
             t_due = Some(Instant::now());
-            if !img_busy.swap(true, Ordering::SeqCst) {
+            if !em && !img_busy.swap(true, Ordering::SeqCst) {
                 let (db, h, b) = (a.db.clone(), app.clone(), img_busy.clone());
                 std::thread::spawn(move || {
+                    let _t = peso::faz("baixar capas");
                     if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| sync::images(&db))).unwrap_or(false) {
                         let _ = h.emit("changed", ());
                     }
@@ -2234,7 +2269,7 @@ fn watch(app: AppHandle, a: App) {
             for o in of.iter().take(3) {
                 sys::toast(o["title"].as_str().unwrap_or(""), o["texto"].as_str().unwrap_or(""));
             }
-            if !mal_busy.swap(true, Ordering::SeqCst) {
+            if !em && !mal_busy.swap(true, Ordering::SeqCst) {
                 let (a, b) = (a.clone(), mal_busy.clone());
                 std::thread::spawn(move || {
                     let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| mal::push(&a)));
@@ -2246,7 +2281,7 @@ fn watch(app: AppHandle, a: App) {
                 let _ = app.emit("changed", ());
             }
         }
-        if passed(&t_sync, 1800) {
+        if !em && passed(&t_sync, 1800) {
             t_sync = Some(Instant::now());
             spawn_sync(app.clone(), a.clone());
         }
@@ -2269,12 +2304,13 @@ fn main() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().with_handler(|app, tecla, ev| {
             if ev.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed {
                 let h = app.clone();
-                let clipe = *CLIPE.lock().unwrap() == Some(*tecla);
-                std::thread::spawn(move || if clipe { let _ = clipador::agora(&h, &h.state::<App>()); } else { quick(&h) });
+                let e = |m: &Mutex<Option<tauri_plugin_global_shortcut::Shortcut>>| *m.lock().unwrap() == Some(*tecla);
+                let (clipe, over) = (e(&CLIPE), e(&OVER));
+                std::thread::spawn(move || if clipe { let _ = clipador::agora(&h, &h.state::<App>()); } else if over { overlay::alterna(&h) } else { quick(&h) });
             }
         }).build())
         .invoke_handler(tauri::generate_handler![
-            grava_valve, manga_dados, obra_ordem, obra_parecidos, serie_imdb, acha_musicas, lol_ligado, items, save_item, del_item, bump, search, import_anilist, import_mal, import_mal_file, mal_agora, pc_games, agenda, sync_now, now_playing, media_cmd, top, history,
+            em_partida, overlay::ov_pronto, overlay::ov_fecha, overlay::ov_abre, overlay::ov_painel, overlay::ov_junto, overlay::ov_junto_muda, overlay::ov_continua, overlay::ov_corta, overlay::ov_video, overlay::ov_tecla, grava_valve, manga_dados, obra_ordem, obra_parecidos, serie_imdb, acha_musicas, lol_ligado, items, save_item, del_item, bump, search, import_anilist, import_mal, import_mal_file, mal_agora, pc_games, agenda, sync_now, now_playing, media_cmd, top, history,
             ext_ver, ext_liga, ext_aponta, desfaz, historico, nota_pend, nota_pede, nota_nao, nota_da, notas, listas, lista_salva, lista_poe, pl_abertura, pl_abertura_marca, pl_abertura_tira, cap_adianta,
             hide_track, hidden_tracks, players, stats, tasks, add_task, del_task, do_task, settings, set_setting, bgs, get_bg, add_bg, del_bg, autostart, sug, sug_resp, ler, metas, add_meta, del_meta, conquistas, ofertas, recs, rec_no, img_data, save_png, tel, mal_ligar, mal_desligar, atalho, fecha_rapida, abre_rapida, abre_ficha,
             escolhe_musica, quadro, duracao, momentos, faixas_nome, diminui, programas, icone, junto, jogo_dados, continuacoes, continua_nao, continua_volta, animes_da_temporada, area_trabalho, jogo_atalho, jogar, clip_marca, clip_apaga, corta, corta_para, baixados_ver, baixados_pasta, baixados_liga, prontos, discord_liga, pl_cortar, pendente,
@@ -2304,6 +2340,14 @@ fn main() {
                 Some((d, t)) => b.header("Content-Type", t).header("Cache-Control", "max-age=31536000, immutable").body(d),
                 None => b.status(404).body(vec![]),
             }.unwrap()
+        })
+        // clipes que o overlay toca
+        .register_asynchronous_uri_scheme_protocol("video", |ctx, req, resp| {
+            let ok = ctx.webview_label() == "overlay";
+            tauri::async_runtime::spawn_blocking(move || {
+                let f = req.headers().get("range").and_then(|x| x.to_str().ok());
+                resp.respond(overlay::video(if ok { req.uri().path() } else { "" }, f));
+            });
         })
         // icones do LoL, guardados no PC: http://lol.localhost/champion/Ahri.png
         .register_asynchronous_uri_scheme_protocol("lol", |ctx, req, resp| {
@@ -2420,6 +2464,11 @@ fn main() {
             }
             let (h2, a2) = (h.clone(), a.clone());
             std::thread::spawn(move || clipador::roda(h2, a2));
+            #[cfg(windows)]
+            {
+                let d = a.dir.clone();
+                std::thread::spawn(move || peso::vigia(d));
+            }
             std::thread::spawn(move || watch(h, a));
             Ok(())
         })
@@ -2437,6 +2486,11 @@ fn main() {
                 }
                 if app.webview_windows().is_empty() {
                     imagens::solta();
+                }
+            }
+            if let tauri::RunEvent::WindowEvent { ref label, event: tauri::WindowEvent::Focused(_), .. } = ev {
+                if label == "main" && local::EM_JOGO.load(Ordering::SeqCst) {
+                    alivia(app);
                 }
             }
             if let tauri::RunEvent::ExitRequested { api, code: None, .. } = ev {

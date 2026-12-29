@@ -232,6 +232,9 @@ pub fn run(app: AppHandle) {
     let teste = option_env!("TG_ATUALIZA").is_some_and(|s| !s.is_empty());
     let (mut falhou, ini) = (0, std::time::Instant::now());
     loop {
+        while crate::local::EM_JOGO.load(std::sync::atomic::Ordering::SeqCst) && !teste {
+            std::thread::sleep(Duration::from_secs(5)); // a versao nova espera a partida
+        }
         let up = app.state::<Updater>();
         // logo que abre, a janela ainda pode estar a caminho
         let sozinho = falhou < 3 && ini.elapsed().as_secs() >= if teste { 8 } else { 60 } && crate::parado(&app);

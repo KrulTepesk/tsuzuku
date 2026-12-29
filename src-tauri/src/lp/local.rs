@@ -176,7 +176,7 @@ pub fn run_game(a: &Arc<App>) {
             let picked = s.sel.as_ref().filter(|x| x.locked && !x.mine.is_empty()).map(|x| x.mine.clone());
             (s.cfg.no_live, s.local.is_some(), s.st.clone(), s.cfg.riot_id.clone(), picked.unwrap_or_else(|| s.last_pick.clone()))
         };
-        wait = if have { 8 } else { 4 }; // com o jogo aberto, só confere se ele continua
+        wait = if have { 12 } else { 4 }; // com o jogo aberto, só confere se ele continua
         let Some(st) = st else { continue };
         let name = if off { Err(Fail::NotFound) } else { game_get::<String>("activeplayername") };
         // lê a lista uma vez só; depois confere apenas se a partida continua
@@ -492,7 +492,8 @@ pub fn run_select(a: &Arc<App>) {
     let (mut wait, mut asked, mut asked_port) = (1, 0, String::new());
     loop {
         std::thread::sleep(Duration::from_secs(wait));
-        wait = 3;
+        // com a partida aberta nao ha selecao de campeoes
+        wait = if crate::lp::ocupado() { 15 } else { 3 };
         let on = {
             let s = a.lock();
             s.cfg.client && s.st.is_some()

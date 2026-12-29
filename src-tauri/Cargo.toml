@@ -1,6 +1,6 @@
 [package]
 name = "tsuzuku"
-version = "0.19.0"
+version = "0.20.0"
 edition = "2021"
 description = "Tsuzuku - sua central de animes, mangas, series, jogos e musica"
 
@@ -34,6 +34,9 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 png = "0.17"
 rfd = { version = "0.15", default-features = false }
 windows-core = "0.61"
+# as mesmas versoes que o Tauri usa por dentro
+webview2-com = "0.39"
+windows-core62 = { package = "windows-core", version = "0.62" }
 windows = { version = "0.61", features = [
   "Media_Control", "Media", "Foundation", "Foundation_Collections", "Storage_Streams",
   "UI_Notifications", "Data_Xml_Dom",
@@ -44,7 +47,7 @@ windows = { version = "0.61", features = [
   "Graphics_Capture", "Graphics_DirectX_Direct3D11", "Graphics_DirectX", "Graphics", "Security_Authorization_AppCapabilityAccess",
   "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_Dwm",
   "Win32_System_WinRT", "Win32_System_WinRT_Direct3D11", "Win32_System_WinRT_Graphics_Capture", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_System_Ole",
-  "Win32_Media_MediaFoundation", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_Media_Multimedia", "Win32_System_Performance", "Win32_System_SystemInformation", "Win32_System_LibraryLoader", "Win32_System_Diagnostics_Etw", "Win32_Security", "Win32_System_Time",
+  "Win32_Media_MediaFoundation", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_Media_Multimedia", "Win32_System_Performance", "Win32_System_SystemInformation", "Win32_System_LibraryLoader", "Win32_System_Diagnostics_Etw", "Win32_Security", "Win32_System_Time", "Win32_System_ProcessStatus", "Win32_UI_HiDpi",
 ] }
 
 [profile.release]

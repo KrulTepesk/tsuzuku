@@ -281,7 +281,8 @@ pub fn roda(app: AppHandle, a: App) {
                     o.cfg = n.cfg;
                 }
             }
-            if teste == 0 && t_seg.elapsed() >= Duration::from_secs(1) {
+            // os avisos do jogo ja trazem a hora de cada um: de 2 em 2 s chega, e pesa metade no jogo
+            if teste == 0 && t_seg.elapsed() >= Duration::from_secs(if *fonte == Fonte::Lol { 2 } else { 1 }) {
                 t_seg = Instant::now();
                 if *fonte == Fonte::Lol && quieto.is_none_or(|q| q.elapsed() > Duration::from_secs(10)) {
                     match jogada(&mut lo, &o.regras) {
@@ -500,6 +501,7 @@ fn guarda(app: &AppHandle, a: &App, st: Arc<Gravador>, l: Lance, jogo: String, t
         // um de cada vez, para nao pesar no jogo
         static VEZ: Mutex<()> = Mutex::new(());
         let _v = VEZ.lock().unwrap_or_else(|e| e.into_inner());
+        let _t = crate::peso::faz(if tipo == "morte" { "salvar a morte" } else { "salvar um clipe" });
         match salva(&app, &a, &st, &l, &jogo, tipo, h) {
             Ok(Some(_)) if tipo == "morte" => {
                 let _ = app.emit("morte", ());
@@ -507,6 +509,10 @@ fn guarda(app: &AppHandle, a: &App, st: Arc<Gravador>, l: Lance, jogo: String, t
             Ok(Some(v)) => {
                 if som && tipo != "talvez" {
                     grava::toca(true);
+                }
+                if tipo != "talvez" {
+                    let n = v["nome"].as_str().map(String::from).unwrap_or_else(|| format!("{jogo}, {:.0} s", v["seg"].as_f64().unwrap_or(0.0)));
+                    crate::overlay::avisa(&a, "Clipe salvo", &n);
                 }
                 let _ = app.emit("clipou", v);
             }

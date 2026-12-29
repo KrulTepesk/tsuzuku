@@ -231,7 +231,8 @@ impl App {
             std::thread::sleep(secs(45));
             // gravar é barato, mas o arquivo é inteiro a cada vez: poupa o SSD
             let last = *lock(&c.saving);
-            if now_ms() - last > 5 * 60_000 {
+            if now_ms() - last > 5 * 60_000 && !crate::lp::ocupado() {
+                let _t = crate::peso::faz("guardar as estatísticas do LoL");
                 c.save();
             }
             let mut v = lock(&c.vis);
@@ -240,6 +241,7 @@ impl App {
             }
             drop(v);
             if c.lock().local.is_none() && !crate::lp::ocupado() {
+                let _t = crate::peso::faz("recalcular o draft");
                 c.refit(); // o ajuste usa o processador: não disputa com o jogo
             }
         });

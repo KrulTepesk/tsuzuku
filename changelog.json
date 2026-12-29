@@ -1,5 +1,20 @@
 [
   {
+    "versao": "0.20.0",
+    "data": "2026-12-29",
+    "titulo": "Overlay por cima do jogo e um app mais leve",
+    "itens": [
+      {"tipo": "novo", "texto": "Overlay: uma tecla abre uma barra por cima do jogo com os seus clipes, o que você está lendo ou assistindo e a música. A mesma tecla fecha. O jogo precisa estar em sem bordas."},
+      {"tipo": "novo", "texto": "Você escolhe a tecla do overlay em Ajustes, Jogos e clipes: é só apertar a que quiser. Ela vem como Alt + F7."},
+      {"tipo": "novo", "texto": "No overlay dá para abrir o painel completo, assistir aos clipes e ler o mangá por cima do jogo, com transparência e preso no canto."},
+      {"tipo": "novo", "texto": "Um aviso pequeno aparece no alto do jogo quando um clipe é salvo. Dá para desligar em Ajustes."},
+      {"tipo": "melhoria", "texto": "A gravação usa menos memória: o som fica guardado comprimido, sem perder qualidade."},
+      {"tipo": "melhoria", "texto": "Salvar clipes e mortes não ocupa mais o processador de uma vez: o som é preparado aos poucos."},
+      {"tipo": "melhoria", "texto": "Com a partida rolando, a janela do Tsuzuku fica parada se você não estiver nela, e procurar novidades, capas e versão nova espera o jogo acabar."},
+      {"tipo": "melhoria", "texto": "O relatório da gravação agora anota quando o próprio app passa do normal e o que ele estava fazendo."}
+    ]
+  },
+  {
     "versao": "0.19.0",
     "data": "2026-12-29",
     "titulo": "Mangás, manhuas e manhwas com o MangaDex",

@@ -201,12 +201,14 @@ unsafe fn aac_(s: &[i16]) -> Result<(Vec<u8>, Vec<Vec<u8>>, u32)> {
     };
     let mut fim = s.to_vec();
     fim.resize(s.len().div_ceil(2048) * 2048, 0);
+    let mut fo = Folego::novo();
     for (i, c) in fim.chunks(2048 * 16).enumerate() {
         let x = amostra(std::slice::from_raw_parts(c.as_ptr() as *const u8, c.len() * 2))?;
         x.SetSampleTime(i as i64 * 1024 * 16 * SEG / 48_000)?;
         x.SetSampleDuration(c.len() as i64 / 2 * SEG / 48_000)?;
         m.ProcessInput(0, &x, 0)?;
         tira(&mut out)?;
+        fo.respira();
     }
     m.ProcessMessage(MFT_MESSAGE_NOTIFY_END_OF_STREAM, 0)?;
     m.ProcessMessage(MFT_MESSAGE_COMMAND_DRAIN, 0)?;

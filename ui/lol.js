@@ -721,7 +721,7 @@ document.addEventListener('change',e=>{const t=e.target,k=t.dataset.lo;if(!k)ret
 /* ---------- acompanha o motor so com a aba aberta ---------- */
 let vT=0,vJ='',selR='',selI=0,selF='',liveI=null,olho_=null,ult=0;
 const olhando=()=>{const o=pag==='lol'&&!document.hidden&&document.hasFocus();if(o!==olho_){olho_=o;call('lol_olha',{on:o}).catch(()=>{})}};
-addEventListener('focus',olhando);addEventListener('blur',olhando);
+addEventListener('focus',()=>{olhando();if(vT&&pag==='lol'){clearTimeout(vT);vT=setTimeout(passo,50)}});addEventListener('blur',olhando);
 function selecao(){ // o que o cliente mostra entra no draft sozinho
   const x=S.sel,k=x?x.id+':'+x.rev:'';if(!D||!x||k===selR)return false;
   const pri=x.id!==selI;selR=k;selI=x.id;linhas=null;if(pri){selF='';esc_=false;q=''}
@@ -732,6 +732,8 @@ function selecao(){ // o que o cliente mostra entra no draft sozinho
 }
 async function passo(){
   vT=0;olhando();if(pag!=='lol')return;
+  /* partida rolando e a janela fora da frente: so os dados dos jogadores, e bem de vez em quando */
+  if(parada()&&tb!=='live'){vigia();return}
   if(!document.hidden)try{
     const s=await api('state'),t=JSON.stringify(s),mudou=t!==vJ;vJ=t;S=s;let re=mudou;
     if(selecao())re=true;
@@ -746,7 +748,7 @@ async function passo(){
   vigia();
 }
 let ult2=0;
-function vigia(){olhando();if(!vT&&pag==='lol')vT=setTimeout(passo,!D?500:S.sel?900:S.syncDone<S.syncTotal||S.liveId?2000:3000)}
+function vigia(){olhando();if(!vT&&pag==='lol')vT=setTimeout(passo,parada()?10000:!D?500:S.sel?900:S.syncDone<S.syncTotal||S.liveId?2000:3000)}
 /* veio de um aviso do Windows: "lol/live", "lol/resumo:ID" */
 window.lolVai=async a=>{const x=a.slice(4);await base();if(x.startsWith('resumo:')){await quero('games');await api('seen',{}).catch(()=>{});await resumo(x.slice(7))}else await quero(x in TB?x:'live')};
 /* a busca geral procura nas suas partidas pelo campeao, pelo oponente ou por "vitoria" e "derrota" */
