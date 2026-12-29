@@ -1,34 +1,46 @@
 {
-  "versao": "0.19.0",
-  "titulo": "Mangás, manhuas e manhwas com o MangaDex",
+  "versao": "0.20.0",
+  "titulo": "Overlay por cima do jogo e um app mais leve",
   "itens": [
     {
       "tipo": "novo",
-      "texto": "Mais obras na busca: quando o AniList não acha, o app procura no MangaDex, também pelo nome em português. O Começo Depois do Fim agora aparece."
+      "texto": "Overlay: uma tecla abre uma barra por cima do jogo com os seus clipes, o que você está lendo ou assistindo e a música. A mesma tecla fecha. O jogo precisa estar em sem bordas."
     },
     {
       "tipo": "novo",
-      "texto": "Na ficha: autor, situação, outro nome em português e até que capítulo a obra vai em português e em inglês."
+      "texto": "Você escolhe a tecla do overlay em Ajustes, Jogos e clipes: é só apertar a que quiser. Ela vem como Alt + F7."
     },
     {
       "tipo": "novo",
-      "texto": "Botão Ler sem colar link: abre no MangaDex, dentro do app, já no próximo capítulo quando ele existe lá. Se você já tem o link de outro site, ele continua sendo o principal."
+      "texto": "No overlay dá para abrir o painel completo, assistir aos clipes e ler o mangá por cima do jogo, com transparência e preso no canto."
     },
     {
       "tipo": "novo",
-      "texto": "Em Ajustes, Avisos, escolha se quer saber de capítulos só em português ou também em inglês."
+      "texto": "Um aviso pequeno aparece no alto do jogo quando um clipe é salvo. Dá para desligar em Ajustes."
     },
     {
-      "tipo": "correcao",
-      "texto": "Quem lia pelo MangaDex no app podia ter o capítulo errado marcado, porque o endereço de lá traz um código no lugar do número."
+      "tipo": "melhoria",
+      "texto": "A gravação usa menos memória: o som fica guardado comprimido, sem perder qualidade."
+    },
+    {
+      "tipo": "melhoria",
+      "texto": "Salvar clipes e mortes não ocupa mais o processador de uma vez: o som é preparado aos poucos."
+    },
+    {
+      "tipo": "melhoria",
+      "texto": "Com a partida rolando, a janela do Tsuzuku fica parada se você não estiver nela, e procurar novidades, capas e versão nova espera o jogo acabar."
+    },
+    {
+      "tipo": "melhoria",
+      "texto": "O relatório da gravação agora anota quando o próprio app passa do normal e o que ele estava fazendo."
     }
   ],
   "windows": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.19.0/Tsuzuku.exe",
-    "sha256": "af8858e72d69e3ffca7957055ded723be407b922edac484058d45a7d61b93f35"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.20.0/Tsuzuku.exe",
+    "sha256": "963eb940fa1169adbedf30b69fcdf28b93d18fc8b23fd31653f60569b54d0e96"
   },
   "instalador": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.19.0/Tsuzuku-Instalador.exe",
-    "sha256": "a34bb534c4d726218a0df599676c8150f1a477e2220319c0b7ebd1ed8377648e"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.20.0/Tsuzuku-Instalador.exe",
+    "sha256": "8a7c1726f639db8178b5beabd1c33de5fe55a2298a7029298f2ef87248a1da51"
   }
 }
