@@ -16,6 +16,7 @@ mod local;
 mod lol;
 mod lp;
 mod mal;
+mod mangadex;
 mod mp4;
 mod obras;
 #[cfg(windows)]
@@ -255,7 +256,9 @@ pub fn parado(app: &AppHandle) -> bool {
 
 #[tauri::command]
 async fn search(kind: String, q: String) -> R<Vec<Value>> {
-    bg(move || api::search(&kind, q.trim())).await
+    let mut v = bg(move || api::search(&kind, q.trim())).await?;
+    v.iter_mut().for_each(imagens::leve);
+    Ok(v)
 }
 
 async fn import_with(app: AppHandle, a: App, f: impl FnOnce() -> R<Vec<Value>> + Send + 'static) -> R<Value> {
@@ -1294,6 +1297,9 @@ fn set_setting(s: State<App>, k: String, v: String) -> R<()> {
     if k == "nomes" {
         obras::aplica(&c);
     }
+    if k == "md_lingua" {
+        mangadex::recomeca(&c);
+    }
     Ok(())
 }
 
@@ -1311,6 +1317,12 @@ async fn obra_parecidos(s: State<'_, App>, id: i64) -> R<Value> {
 }
 
 /// Os parecidos de serie vem com o codigo do IMDb: acha a mesma serie no TVmaze, que avisa dos episodios.
+#[tauri::command]
+async fn manga_dados(s: State<'_, App>, id: i64) -> R<Value> {
+    let a = s.inner().clone();
+    bg(move || mangadex::dados(&a, id)).await
+}
+
 #[tauri::command]
 async fn serie_imdb(id: String) -> R<Value> {
     bg(move || api::serie_imdb(&id)?.ok_or_else(|| "Não achei os episódios dessa série. Procure pelo nome em Séries.".to_string())).await
@@ -1487,9 +1499,9 @@ fn sug_resp(app: AppHandle, s: State<App>, k: String, sim: bool) -> R<()> {
 }
 
 #[tauri::command]
-async fn ler(app: AppHandle, s: State<'_, App>, id: i64) -> R<()> {
+async fn ler(app: AppHandle, s: State<'_, App>, id: i64, md: Option<bool>) -> R<()> {
     let a = s.inner().clone();
-    bg(move || reader::open(&app, &a, id)).await
+    bg(move || reader::open(&app, &a, id, md == Some(true))).await
 }
 
 #[tauri::command]
@@ -2262,7 +2274,7 @@ fn main() {
             }
         }).build())
         .invoke_handler(tauri::generate_handler![
-            grava_valve, obra_ordem, obra_parecidos, serie_imdb, acha_musicas, lol_ligado, items, save_item, del_item, bump, search, import_anilist, import_mal, import_mal_file, mal_agora, pc_games, agenda, sync_now, now_playing, media_cmd, top, history,
+            grava_valve, manga_dados, obra_ordem, obra_parecidos, serie_imdb, acha_musicas, lol_ligado, items, save_item, del_item, bump, search, import_anilist, import_mal, import_mal_file, mal_agora, pc_games, agenda, sync_now, now_playing, media_cmd, top, history,
             ext_ver, ext_liga, ext_aponta, desfaz, historico, nota_pend, nota_pede, nota_nao, nota_da, notas, listas, lista_salva, lista_poe, pl_abertura, pl_abertura_marca, pl_abertura_tira, cap_adianta,
             hide_track, hidden_tracks, players, stats, tasks, add_task, del_task, do_task, settings, set_setting, bgs, get_bg, add_bg, del_bg, autostart, sug, sug_resp, ler, metas, add_meta, del_meta, conquistas, ofertas, recs, rec_no, img_data, save_png, tel, mal_ligar, mal_desligar, atalho, fecha_rapida, abre_rapida, abre_ficha,
             escolhe_musica, quadro, duracao, momentos, faixas_nome, diminui, programas, icone, junto, jogo_dados, continuacoes, continua_nao, continua_volta, animes_da_temporada, area_trabalho, jogo_atalho, jogar, clip_marca, clip_apaga, corta, corta_para, baixados_ver, baixados_pasta, baixados_liga, prontos, discord_liga, pl_cortar, pendente,

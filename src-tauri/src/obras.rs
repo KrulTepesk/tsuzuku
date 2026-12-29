@@ -309,7 +309,7 @@ pub fn nomes(m: &Mutex<Connection>) -> usize {
 /// Troca o titulo mostrado conforme a escolha em Ajustes. O outro nome fica guardado, e o que a pessoa escreveu nao muda.
 pub fn aplica(c: &Connection) {
     if db::setting(c, "nomes").as_deref() == Some("pt") {
-        let _ = c.execute("UPDATE items SET orig=title, title=nome_pt WHERE COALESCE(nome_pt,'')<>'' AND orig IS NULL AND title<>nome_pt", []);
+        let _ = c.execute("UPDATE items SET orig=title, title=nome_pt WHERE COALESCE(nome_pt,'')<>'' AND orig IS NULL AND title<>nome_pt AND source IN ('tvmaze','imdb')", []);
     } else {
         let _ = c.execute("UPDATE items SET nome_pt=CASE WHEN title=nome_pt THEN nome_pt ELSE '' END, title=CASE WHEN title=nome_pt THEN orig ELSE title END, orig=NULL WHERE orig IS NOT NULL", []);
     }

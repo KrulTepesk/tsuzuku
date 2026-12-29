@@ -73,6 +73,12 @@ pub fn from_media(m: &Value) -> Value {
     })
 }
 
+/// Mangas pelo numero do AniList.
+pub fn anilist_por_id(ids: &[i64]) -> Result<Vec<Value>, String> {
+    anilist(&format!("query($i:[Int]){{Page(perPage:50){{media(id_in:$i,type:MANGA,isAdult:false){{{MEDIA}}}}}}}"), json!({"i": ids}))
+        .map(|d| d["Page"]["media"].as_array().cloned().unwrap_or_default().iter().map(from_media).collect())
+}
+
 fn busca_anilist(decl: &str, arg: &str, vars: Value) -> Result<Vec<Value>, String> {
     anilist(&format!("query($q:String,$t:MediaType{decl}){{Page(perPage:18){{media(search:$q,type:$t,isAdult:false,sort:SEARCH_MATCH{arg}){{{MEDIA}}}}}}}"), vars)
         .map(|d| d["Page"]["media"].as_array().cloned().unwrap_or_default().iter().map(from_media).collect())
@@ -173,6 +179,23 @@ pub fn search(kind: &str, q: &str) -> Result<Vec<Value>, String> {
             }
             let mut vars2 = vars.clone();
             let r = busca_anilist(&decl, &arg, vars);
+            if ["ler", "manga", "manhua", "manhwa"].contains(&kind) {
+                // nenhum nome bate com o procurado: o MangaDex conhece mais obras, e os nomes em portugues
+                let k = norm(q);
+                let bate = r.as_ref().is_ok_and(|l| l.iter().any(|x| [&x["title"], &x["alt"]].iter().any(|t| norm(t.as_str().unwrap_or("")).contains(&k))));
+                if !bate && k.chars().count() > 2 {
+                    let mut v = crate::mangadex::procura(q).unwrap_or_default();
+                    v.retain(|x| kind == "ler" || x["kind"] == kind);
+                    if !v.is_empty() {
+                        for x in r.unwrap_or_default() {
+                            if !v.iter().any(|y| y["source"] == x["source"] && y["source_id"] == x["source_id"]) {
+                                v.push(x);
+                            }
+                        }
+                        return Ok(v);
+                    }
+                }
+            }
             if kind != "filme" {
                 // nome brasileiro: descobre o nome original na outra base e procura de novo
                 if r.as_ref().is_ok_and(|l| l.is_empty()) {
@@ -515,33 +538,6 @@ pub fn tvmaze_eps(id: &str) -> Result<Vec<Aired>, String> {
     }).collect())
 }
 
-/// Acha a obra no MangaDex conferindo o numero do AniList (titulo parecido nao basta).
-pub fn md_find(title: &str, alt: &str, anilist: &str) -> Result<Option<String>, String> {
-    let u = base("TG_MANGADEX", "https://api.mangadex.org");
-    for t in [alt, title] {
-        if t.is_empty() {
-            continue;
-        }
-        let r = done("MangaDex", agent().get(&format!("{u}/manga")).query("title", t).query("limit", "20").call())?;
-        for m in r["data"].as_array().unwrap_or(&vec![]) {
-            if m["attributes"]["links"]["al"].as_str() == Some(anilist) {
-                return Ok(m["id"].as_str().map(String::from));
-            }
-        }
-    }
-    Ok(None)
-}
-
-pub fn md_latest(id: &str) -> Result<Option<Aired>, String> {
-    let u = base("TG_MANGADEX", "https://api.mangadex.org");
-    let r = done("MangaDex", agent().get(&format!("{u}/chapter")).query("manga", id).query("limit", "1")
-        .query("translatedLanguage[]", "pt-br").query("translatedLanguage[]", "en").query("order[chapter]", "desc").call())?;
-    let a = &r["data"][0]["attributes"];
-    Ok(a["chapter"].as_str().and_then(|c| c.parse().ok()).map(|num| Aired {
-        id: id.into(), season: 1, num, at: a["readableAt"].as_str().and_then(iso).unwrap_or(0),
-    }))
-}
-
 /// "2025-03-21T01:00:00+00:00" -> segundos
 pub fn iso(s: &str) -> Option<i64> {
     let n = |a: usize, b: usize| s.get(a..b)?.parse::<i64>().ok();
@@ -620,8 +616,8 @@ mod tests {
         match search("manhua", "Tales of Demons and Gods") {
             Ok(v) if !v.is_empty() => {
                 let g = |k: &str| v[0][k].as_str().unwrap_or("").to_string();
-                match md_find(&g("title"), &g("alt"), &g("source_id")) {
-                    Ok(Some(id)) => println!("ok   MangaDex achou; ultimo capitulo {:?}", md_latest(&id).map(|x| x.map(|y| y.num))),
+                match crate::mangadex::acha(&g("title"), &g("alt"), &g("source_id")) {
+                    Ok(Some(m)) => println!("ok   MangaDex achou; ultimo capitulo {:?}", crate::mangadex::mais_novo(m["id"].as_str().unwrap_or(""), &["pt-br", "en"]).map(|x| x.map(|y| y.num))),
                     x => { println!("ERRO MangaDex: {x:?}"); ruim.push("mangadex") }
                 }
             }

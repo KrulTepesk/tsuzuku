@@ -178,9 +178,9 @@ fn to_sql(v: &Value) -> rusqlite::types::Value {
     }
 }
 
-const EDITABLE: [&str; 23] = [
+const EDITABLE: [&str; 24] = [
     "kind", "title", "alt", "cover", "status", "season", "progress", "total", "score", "link",
-    "notes", "genres", "minutes", "fav", "source", "source_id", "seasons", "latest", "latest_s", "exe", "icon", "mal_id", "local",
+    "notes", "genres", "minutes", "fav", "source", "source_id", "seasons", "latest", "latest_s", "exe", "icon", "mal_id", "local", "nome_pt",
 ];
 
 /// Cria (sem id) ou altera (com id) um item. So mexe nos campos enviados.

@@ -195,7 +195,7 @@ pub fn recommend(m: &Mutex<Connection>) -> Result<Vec<Value>, String> {
 /// Baixa uma capa para montar a imagem da retrospectiva. So dos sites que o app ja usa.
 pub fn image_data(url: &str) -> Result<String, String> {
     let host = url.strip_prefix("https://").and_then(|u| u.split('/').next()).unwrap_or("");
-    let ok = ["anilist.co", "myanimelist.net", "tvmaze.com", "steamstatic.com", "dzcdn.net", "wikimedia.org", "metahub.space", "epicgames.com"].iter().any(|h| host == *h || host.ends_with(&format!(".{h}")));
+    let ok = ["anilist.co", "myanimelist.net", "tvmaze.com", "steamstatic.com", "dzcdn.net", "wikimedia.org", "metahub.space", "epicgames.com", "mangadex.org"].iter().any(|h| host == *h || host.ends_with(&format!(".{h}")));
     if !ok {
         return Err("Endereço fora da lista.".into());
     }

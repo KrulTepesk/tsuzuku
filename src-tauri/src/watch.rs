@@ -27,6 +27,8 @@ fn num(s: &str) -> Option<f64> {
 
 /// Numero do capitulo pelo endereco da pagina ou pelo titulo.
 pub fn chapter(url: &str, title: &str) -> Option<f64> {
+    // no MangaDex o endereco traz um codigo, nao o numero: "/chapter/94b8..." nao e o capitulo 94
+    let url = if crate::mangadex::capitulo_do_link(url).is_some() { "" } else { url };
     let path = url.split("://").nth(1).and_then(|u| u.split_once('/')).map(|x| x.1).unwrap_or("");
     re(3).captures_iter(path).last().and_then(|c| num(&c[1])).or_else(|| re(2).captures(title).and_then(|c| num(&c[1])))
 }

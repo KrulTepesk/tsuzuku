@@ -1,5 +1,5 @@
 //! Leitor: abre o site de manga ou manhua dentro do app, sem pop-up, e salva o capitulo.
-use crate::{db, mal, watch, App};
+use crate::{db, mal, mangadex, watch, App};
 use serde_json::json;
 use std::sync::Mutex;
 use tauri::{webview::NewWindowResponse, AppHandle, Emitter, Manager, Url, WebviewUrl, WebviewWindowBuilder};
@@ -14,6 +14,9 @@ pub struct Open {
     chapter: Option<f64>,
     secs: f64,
     done: bool,
+    /// lendo no MangaDex: qual obra, e se este e o link de sempre
+    md: Option<String>,
+    meu: bool,
 }
 
 /// "www.site.com.br" -> "site.com.br"
@@ -28,10 +31,28 @@ fn may_go(from: &Url, to: &Url) -> bool {
     matches!(to.scheme(), "http" | "https") && site(from) == site(to) || to.as_str() == "about:blank"
 }
 
-pub fn open(app: &AppHandle, a: &App, id: i64) -> Result<(), String> {
-    let (title, link): (String, Option<String>) = a.db.lock().unwrap()
-        .query_row("SELECT title, COALESCE(last_url, link) FROM items WHERE id=?1", [id], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|_| "Essa obra saiu da estante.")?;
-    let url: Url = link.unwrap_or_default().parse().map_err(|_| "Coloque na ficha o link de onde você lê.")?;
+/// `md`: ler no MangaDex, mesmo que o link da ficha seja de outro site.
+pub fn open(app: &AppHandle, a: &App, id: i64, md: bool) -> Result<(), String> {
+    let (title, ultimo, link, parou): (String, Option<String>, Option<String>, f64) = a.db.lock().unwrap()
+        .query_row("SELECT title, last_url, link, COALESCE(progress,0) FROM items WHERE id=?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))).map_err(|_| "Essa obra saiu da estante.")?;
+    let meu = link.as_deref().is_none_or(|l| l.is_empty() || mangadex::obra_do_link(l).is_some());
+    let obra = if md || link.is_some() && meu {
+        let m = mangadex::codigo(&a.db, id)?;
+        if m.is_none() && md {
+            return Err("Não achei essa obra no MangaDex.".into());
+        }
+        m
+    } else {
+        None
+    };
+    let alvo = match &obra {
+        Some(m) => {
+            let l = mangadex::linguas(&a.db.lock().unwrap());
+            Some(mangadex::onde_ler(m, parou, l))
+        }
+        None => ultimo.or(link),
+    };
+    let url: Url = alvo.unwrap_or_default().parse().map_err(|_| "Coloque na ficha o link de onde você lê.")?;
     if !matches!(url.scheme(), "http" | "https") {
         return Err("Esse link não é de um site.".into());
     }
@@ -44,7 +65,7 @@ pub fn open(app: &AppHandle, a: &App, id: i64) -> Result<(), String> {
             std::thread::sleep(std::time::Duration::from_millis(50));
         }
     }
-    *app.state::<Reader>().0.lock().unwrap() = Some(Open { item: id, title: title.clone(), page: title.clone(), chapter: None, secs: 0.0, done: false });
+    *app.state::<Reader>().0.lock().unwrap() = Some(Open { item: id, title: title.clone(), page: title.clone(), chapter: None, secs: 0.0, done: false, md: obra, meu });
     let (base, base2, h) = (url.clone(), url.clone(), app.clone());
     WebviewWindowBuilder::new(app, "leitor", WebviewUrl::External(url))
         .title(format!("{title} - Tsuzuku"))
@@ -85,7 +106,12 @@ pub fn tick(app: &AppHandle, a: &App, dt: f64) {
     let st = app.state::<Reader>();
     let mut g = st.0.lock().unwrap();
     let Some(o) = g.as_mut() else { return };
-    let ch = watch::chapter(u.as_str(), &o.page);
+    let ch = match (&o.md, mangadex::capitulo_do_link(u.as_str())) {
+        // so vale capitulo desta obra: la dentro da para abrir outra
+        (Some(m), Some(c)) => mangadex::numero(c).filter(|x| x.1 == *m).map(|x| x.0),
+        (Some(_), None) => None,
+        _ => watch::chapter(u.as_str(), &o.page),
+    };
     if ch != o.chapter {
         (o.chapter, o.secs, o.done) = (ch, 0.0, false);
     }
@@ -96,10 +122,12 @@ pub fn tick(app: &AppHandle, a: &App, dt: f64) {
         return;
     }
     o.done = true;
-    let (id, title) = (o.item, o.title.clone());
+    let (id, title, guarda) = (o.item, o.title.clone(), o.md.is_none() || o.meu);
     drop(g);
     let c = a.db.lock().unwrap();
-    let _ = c.execute("UPDATE items SET last_url=?2 WHERE id=?1", rusqlite::params![id, u.as_str()]);
+    if guarda {
+        let _ = c.execute("UPDATE items SET last_url=?2 WHERE id=?1", rusqlite::params![id, u.as_str()]);
+    }
     let p: f64 = c.query_row("SELECT progress FROM items WHERE id=?1", [id], |r| r.get(0)).unwrap_or(f64::MAX);
     let salvo = n > p && db::mark(&c, id, 1, n).is_ok();
     if salvo {

@@ -86,30 +86,35 @@ pub fn run(db: &Mutex<Connection>, only: Option<i64>) -> Vec<String> {
 
     // --- MangaDex: capitulos
     let mut md_errs = 0;
-    for i in al.iter().filter(|i| matches!(i["kind"].as_str(), Some("manga" | "manhua" | "manhwa"))) {
+    let lg = crate::mangadex::linguas(&db.lock().unwrap());
+    for i in items.iter().filter(|i| (i["source"] == "anilist" || i["source"] == "mangadex") && matches!(i["kind"].as_str(), Some("manga" | "manhua" | "manhwa"))) {
         if md_errs >= 2 {
             break; // fora do ar: nao insiste
         }
-        let mut md = s(i, "md_id");
+        let mut md = if i["source"] == "mangadex" { s(i, "source_id") } else { s(i, "md_id") };
         if md.is_empty() {
-            match api::md_find(&s(i, "title"), &s(i, "alt"), &s(i, "source_id")) {
-                Ok(f) => md = f.unwrap_or_else(|| "-".into()),
+            match crate::mangadex::acha(&s(i, "title"), &s(i, "alt"), &s(i, "source_id")) {
+                Ok(f) => {
+                    crate::mangadex::guarda(&db.lock().unwrap(), id(i), f.as_ref());
+                    md = f.and_then(|m| m["id"].as_str().map(String::from)).unwrap_or_else(|| "-".into());
+                }
                 Err(e) => {
                     md_errs += 1;
                     fail(e);
                     continue;
                 }
             }
-            let _ = db.lock().unwrap().execute("UPDATE items SET md_id=?2 WHERE id=?1", params![id(i), md]);
             sleep(Duration::from_millis(400));
         }
         if md == "-" {
             continue;
         }
-        match api::md_latest(&md) {
+        match crate::mangadex::mais_novo(&md, lg) {
             Ok(Some(a)) => {
                 let c = db.lock().unwrap();
                 let old = i["latest"].as_f64();
+                // sem link, o botao Ler leva para la. O link que a pessoa colou nao muda
+                let _ = c.execute("UPDATE items SET link=?2, md_id=COALESCE(md_id,?3) WHERE id=?1 AND link IS NULL", params![id(i), crate::mangadex::pagina(&md), md]);
                 if old.is_none_or(|o| a.num > o) {
                     let _ = c.execute("UPDATE items SET latest=?2 WHERE id=?1", params![id(i), a.num]);
                     put(&c, id(i), &a, now, old.is_none());
