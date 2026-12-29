@@ -5,7 +5,7 @@ T=os.environ['RUNNER_TEMP'];tmp=os.environ['TEMP'];os.makedirs('prints',exist_ok
 env0=dict(os.environ,TG_AUTOTESTE=os.path.join(T,'x.json'),TG_NVENC=os.path.abspath('nvfalso.dll'),WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS='--remote-debugging-port=9333')
 for h in('HKLM','HKCU'):
     for x in('Tsuzuku.exe','Velho.exe'):subprocess.run(['reg','add',h+r'\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments','/v',x,'/t','REG_SZ','/d','--remote-debugging-port=9333','/f'],check=True,capture_output=True)
-v=json.load(open('versao.json',encoding='utf-8'));urllib.request.urlretrieve(v['windows']['url'],'Velho.exe');print('velho',v['versao'],os.path.getsize('Velho.exe'))
+v=json.load(open('versao.json',encoding='utf-8'));os.path.exists('Velho.exe') or urllib.request.urlretrieve(v['windows']['url'],'Velho.exe');print('velho',v['versao'],os.path.getsize('Velho.exe'))
 def capa(n):
     im=Image.effect_noise((200,280),60).convert('RGB');im=Image.blend(im,Image.new('RGB',im.size,(n*37%255,n*71%255,n*13%255)),.5);b=io.BytesIO();im.save(b,'JPEG',quality=88);return'data:image/jpeg;base64,'+base64.b64encode(b.getvalue()).decode()
 def foto(n,reg=None):
@@ -70,6 +70,7 @@ def cdp(pw,nome,t=20):
         time.sleep(.5)
     raise Exception('sem pagina '+nome)
 modo=sys.argv[1]
+for n in('Tsuzuku.exe','Velho.exe','League of Legends.exe'):subprocess.run(['taskkill','/F','/T','/IM',n],capture_output=True)
 if modo=='mede':
     for e in('Velho.exe','Tsuzuku.exe'):
         W=os.path.join(T,'m'+e[:3]);env=prepara(e,W);p=subprocess.Popen([e],env=env);time.sleep(14);print(e,'janela na frente:',fg());foto('m-'+e[:3])
@@ -97,7 +98,7 @@ else:
             if h and u.IsWindowVisible(h):time.sleep(.3);foto('6-aviso');print('aviso depois de',round((i+1)*.4,1),'s; na frente:',fg());break
         else:print('ERRO sem aviso')
         time.sleep(4);tecla(0x12,0x76);time.sleep(3);g=cdp(pw,'overlay.html');g.evaluate("$('[data-a=ver]').click()");time.sleep(3);foto('7-video');print('video',g.evaluate("(()=>{const v=$('#vid');return[v.readyState,v.currentTime,v.duration,v.error&&v.error.message]})()"));g.evaluate("$('[data-a=fver]').click()");g.evaluate("$('[data-a=barra]').click()");time.sleep(1)
-        g.evaluate("$$('[data-a=obra]').find(b=>its.find(i=>i.id==b.dataset.id&&LER.includes(i.kind)&&i.link)||1).click()");time.sleep(9);print('junto',g.evaluate('jt'),'avisos',g.evaluate("$('#avisos').innerText"));foto('8-leitor')
+        g.evaluate("$$('[data-a=obra]').find(b=>its.some(i=>i.id==b.dataset.id&&LER.includes(i.kind)&&i.link)).click()");time.sleep(9);print('junto',g.evaluate('jt'),'avisos',g.evaluate("$('#avisos').innerText"));foto('8-leitor')
         if g.evaluate('!!jt'):
             g.evaluate("const r=$('#tr');r.value=50;r.dispatchEvent(new Event('input',{bubbles:true}))");time.sleep(1);foto('9-transparente');g.evaluate("$('[data-a=canto]').click()");time.sleep(1.5);print('canto, na frente:',fg());foto('10-canto')
         print('erros de tela',g.evaluate("window._er||[]") if False else '')

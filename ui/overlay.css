@@ -31,11 +31,12 @@ body.ov{display:block;overflow:hidden;user-select:none}
 .lat .ob .nm{font-size:13px;margin-top:8px}.lat .ob .mute{font-size:13px}
 .lat .ms{flex:none;padding:10px 10px 10px 22px;background:var(--sup)}
 .lat>footer{flex:none;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lat .top.sem{height:10px;margin:0}.lat .top.sem::after{display:none}.ass video:focus{outline:0}
 .jt{background:var(--sup);border-radius:8px;padding:14px 16px}.jt input{width:100%;accent-color:var(--acc);margin:6px 0 12px;display:block}.jt .linha{gap:8px}.jt .bt{flex:1;justify-content:center;text-align:center;padding-inline:10px}
 .vz{color:var(--mute)}
 /* painel */
 .pnl{height:100%;background:color-mix(in srgb,var(--side) 90%,transparent);display:grid;grid-template-rows:auto minmax(0,1fr) auto}
-.pnl>header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:20px 44px 0}.pnl>header .fim{display:flex;justify-content:flex-end;align-items:center;gap:20px}
+.pnl>header{gap:20px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:20px 44px 0}.pnl>header .fim{display:flex;justify-content:flex-end;align-items:center;gap:20px}
 .pnl nav{display:flex;gap:28px;overflow:visible}.pnl nav button{padding:10px 4px;border-radius:0;border-bottom:3px solid transparent;font-size:16px;color:var(--mute);font-weight:500}.pnl nav button:hover{background:none;color:var(--ink)}.pnl nav button[aria-current]{background:none;color:var(--ink);border-color:var(--acc);font-weight:700}
 .pnl main{padding:28px 44px 24px;overflow-y:auto;scrollbar-width:thin;max-width:1500px;width:100%;margin:0 auto}
 .ini{display:grid;grid-template-columns:minmax(0,1.26fr) minmax(0,1fr);gap:46px;align-items:start}

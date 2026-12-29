@@ -34,7 +34,7 @@ const junto=()=>jt?`<section class="jt"><div class="nm">${esc(jt.titulo)}</div><
 function lateral(){
   const a=and().slice(0,3),h=clis.length?nomeC(clis[0]):null;
   return`<div class="lat"><header>${marca()}<span class="hora">${hora()}</span>${rd('mais','Painel completo','painel')}</header>
-  <div class="top">${h?`${quadroV(0)}<div class="tx">${rd('play','Assistir ao clipe','ver','a')}<div><h2>${esc(h[0])}</h2><div>${h[1]}</div></div></div>`:''}</div>
+  <div class="top${h?'':' sem'}">${h?`${quadroV(0)}<div class="tx">${rd('play','Assistir ao clipe','ver','a')}<div><h2>${esc(h[0])}</h2><div>${h[1]}</div></div></div>`:''}</div>
   <div class="meio">${junto()}${clis.length>1?`<section style="display:grid;gap:12px">${[1,2].filter(n=>clis[n]).map(linhaC).join('')}</section>`:clis.length?'':'<p class="mute">Seus clipes aparecem aqui assim que você salvar o primeiro.</p>'}
   ${a.length?`<section><h3>Continuar de onde parou</h3><div class="tres">${a.map(i=>obra(i)).join('')}</div></section>`:''}</div>
   <div class="ms">${musica()}${ctl()}</div>
