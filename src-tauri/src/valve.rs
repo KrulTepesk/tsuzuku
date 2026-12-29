@@ -318,7 +318,12 @@ pub fn tira(j: Jogo, fim: bool) -> Vec<Lance> {
 /// Comeca a gravar uma partida: o que ficou de antes nao esta mais na memoria.
 pub fn comeca(j: Jogo) {
     com(|t| {
-        match j { Jogo::Cs => t.cs = Cs::default(), Jogo::Dota => t.dota = Dota::default() }
+        match j { Jogo::Cs => t.cs = Cs::default(), Jogo::Dota => {
+                // o placar que o jogo ja contou continua valendo de ponto de partida
+                t.dota.aberto = None;
+                t.dota.acoes.clear();
+            }
+        }
         t.prontos[j.i()].clear();
     });
 }
