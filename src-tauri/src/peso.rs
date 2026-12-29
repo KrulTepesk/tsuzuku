@@ -121,7 +121,7 @@ pub fn vigia(dir: std::path::PathBuf) {
             let fazia = agora();
             if u.alto() && volta > 1 {
                 // a placa so e medida quando algo passou do normal, porque medir tambem custa
-                let g = if gpu_em.is_none_or(|x| x.elapsed() > Duration::from_secs(20)) {
+                let g = if (u.app >= 30.0 || u.janela >= 30.0) && gpu_em.is_none_or(|x| x.elapsed() > Duration::from_secs(120)) {
                     gpu_em = Some(Instant::now());
                     sys::placa_de(&parte.iter().map(|x| x.0).collect::<Vec<_>>()).map(|(nos, todos)| format!(" · placa {nos:.0}% de {todos:.0}%")).unwrap_or_default()
                 } else {

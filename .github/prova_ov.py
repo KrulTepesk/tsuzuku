@@ -84,7 +84,7 @@ if modo=='mede':
         for z in(j,l,p):mata(z)
 else:
     from playwright.sync_api import sync_playwright
-    W=os.path.join(T,'ov');env=prepara('Tsuzuku.exe',W);p=subprocess.Popen(['Tsuzuku.exe','--bandeja'],env=env);time.sleep(6);j,l=jogo();time.sleep(30);print('na frente:',fg());foto('1-jogo')
+    W=os.path.join(T,'ov');env=prepara('Tsuzuku.exe',W);p=subprocess.Popen(['Tsuzuku.exe','--bandeja'],env=env);time.sleep(6);j,l=jogo();time.sleep(30);hj=u.FindWindowW('jogo',None);W_,H_=u.GetSystemMetrics(0),u.GetSystemMetrics(1);u.SetWindowPos(hj,0,0,0,W_,H_,0);u.SetForegroundWindow(hj);time.sleep(2);print('na frente:',fg());foto('1-jogo')
     with sync_playwright() as pw:
         t=time.time();tecla(0x12,0x76);g=cdp(pw,'overlay.html');print('abriu em',round(time.time()-t,1),'s');time.sleep(3);print('na frente:',fg());foto('2-barra')
         print('texto',g.evaluate("$('#tela').innerText").replace('\n',' | ')[:500]);ms=[x.memory_info().private for x in partes(psutil.Process(p.pid))['janela']];print('memoria do overlay',round(sum(ms)/1e6),'MB')
@@ -101,7 +101,7 @@ else:
         g.evaluate("$$('[data-a=obra]').find(b=>its.some(i=>i.id==b.dataset.id&&LER.includes(i.kind)&&i.link)).click()");time.sleep(9);print('junto',g.evaluate('jt'),'avisos',g.evaluate("$('#avisos').innerText"));foto('8-leitor')
         if g.evaluate('!!jt'):
             g.evaluate("const r=$('#tr');r.value=50;r.dispatchEvent(new Event('input',{bubbles:true}))");time.sleep(1);foto('9-transparente');g.evaluate("$('[data-a=canto]').click()");time.sleep(1.5);print('canto, na frente:',fg());foto('10-canto')
-        print('erros de tela',g.evaluate("window._er||[]") if False else '')
+        
         time.sleep(9);print('memoria da janela depois de fechar',round(sum(x.memory_info().private for x in partes(psutil.Process(p.pid))['janela'])/1e6),'MB')
     r=open(W+'/gravacao.txt',encoding='utf-8').read().split('\n');print('\n'.join('REL '+x for x in r if 'peso' in x or 'PICO' in x or 'clipe salvo' in x));print('vivo',p.poll())
     for z in(j,l,p):mata(z)

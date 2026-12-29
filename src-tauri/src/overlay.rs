@@ -186,11 +186,12 @@ fn junta(app: &AppHandle, janela: &'static str, titulo: String) -> R<()> {
     let j = Junto { janela, titulo, alfa: 100, canto: false };
     poe(app, &j)?;
     *JUNTO.lock().unwrap() = Some(j);
-    // o painel sai da frente do que acabou de abrir
-    if PAINEL.swap(false, SeqCst) {
-        if let Some(w) = self::janela(app) {
+    // o painel sai da frente do que acabou de abrir, e a barra continua por cima da barra de tarefas
+    if let Some(w) = self::janela(app) {
+        if PAINEL.swap(false, SeqCst) {
             lugar(&w);
         }
+        let _ = (w.set_always_on_top(false), w.set_always_on_top(true));
     }
     let _ = app.emit_to("overlay", "ov_junto", estado(app));
     Ok(())
