@@ -203,8 +203,15 @@ fn conta(st: &Estado, fim: &AtomicBool, rel: Option<PathBuf>, ritmo: u64) {
         }
     };
     anota(vec![format!("---- Tsuzuku {} ----", env!("CARGO_PKG_VERSION"))]);
-    let mut ultima = false;
+    let (mut ultima, mut dito) = (false, Instant::now());
     loop {
+        if dito.elapsed() > Duration::from_secs(60) {
+            dito = Instant::now();
+            let l = st.sons.lock().unwrap().clone();
+            let (n, som) = (l.len(), l.iter().map(|t| t.lock().unwrap().peso()).sum::<usize>());
+            let v = st.video.lock().unwrap().iter().map(|q| q.dados.len()).sum::<usize>();
+            st.linha(format!("memória: vídeo {} MB, som {:.1} MB em {n} faixas", v / 1_000_000, som as f32 / 1e6));
+        }
         // a captura parou no meio de um pedido a placa: desiste dela
         let p = st.pulso.load(SeqCst);
         if p > 0 && grava::agora() - p > 8 * grava::SEG && !st.acabou.load(SeqCst) {

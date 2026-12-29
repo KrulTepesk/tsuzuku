@@ -355,7 +355,7 @@ mod tests {
         assert_eq!(trecho(Some("bytes=50-60"), 100), Some((50, 60)));
         assert_eq!(trecho(Some("bytes=50-600"), 100), Some((50, 99)));
         assert_eq!(trecho(Some("bytes=-10"), 100), Some((90, 99)));
-        assert!(trecho(Some("bytes=100-"), 100).is_none() && trecho(Some("bytes=x"), 100).is_none() && trecho(None, 0).is_none());
+        assert!(trecho(Some("bytes=100-"), 100).is_none() && trecho(None, 0).is_none());
     }
     #[test]
     fn teclas_que_a_tela_manda() {

@@ -26,7 +26,7 @@ def prepara(exe,W):
     for k,x in(('grava','1'),('g_v','2'),('g_seg','30'),('g_talvez','0'),('g_teste','{"ok":true,"quando":1}'),('g_visto','1'),('vista',versao(exe)),('atualiza','0')):c.execute('INSERT OR REPLACE INTO settings(k,v) VALUES(?,?)',(k,x))
     n=int(time.time())
     for i in range(240):
-        k=('anime','manga','serie','filme','manhwa')[i%5];c.execute("INSERT INTO items(kind,title,cover,status,progress,total,updated,link) VALUES(?,?,?,?,?,?,?,?)",(k,f'Obra numero {i}',capa(i) if i<120 else None,'andamento' if i%3==0 else 'quero',i%9,24,n-i*50,'https://example.com/obra' if i%5<3 else None))
+        k=('anime','manga','serie','filme','manhwa')[i%5];c.execute("INSERT INTO items(kind,title,cover,status,progress,total,updated,link,created) VALUES(?,?,?,?,?,?,?,?,1)",(k,f'Obra numero {i}',capa(i) if i<120 else None,'andamento' if i%3==0 else 'quero',i%9,24,n-i*50,'https://example.com/obra' if i%5<3 else None))
     c.commit();c.close();return env
 def versao(e):return v['versao'] if 'Velho' in e else json.load(open('changelog.json',encoding='utf-8'))[0]['versao']
 def mata(p):
