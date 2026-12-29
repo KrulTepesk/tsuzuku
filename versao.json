@@ -1,26 +1,34 @@
 {
-  "versao": "0.18.0",
-  "titulo": "Clipes sozinhos no CS2 e no Dota 2",
+  "versao": "0.19.0",
+  "titulo": "Mangás, manhuas e manhwas com o MangaDex",
   "itens": [
     {
       "tipo": "novo",
-      "texto": "CS2: 3 abates ou mais no mesmo round viram clipe sozinhos, até o ace. Já vem ligado para quem usa a gravação."
+      "texto": "Mais obras na busca: quando o AniList não acha, o app procura no MangaDex, também pelo nome em português. O Começo Depois do Fim agora aparece."
     },
     {
       "tipo": "novo",
-      "texto": "Dota 2: de double kill a rampage, e também as lutas em que você ajudou com várias assistências. Vem desligado, porque esse recurso do jogo pode baixar os quadros por segundo. Ligue em Clipes, Opções, e siga o passo a passo."
+      "texto": "Na ficha: autor, situação, outro nome em português e até que capítulo a obra vai em português e em inglês."
     },
     {
-      "tipo": "aviso",
-      "texto": "Os jogos avisam o app por um recurso oficial da Valve. O app põe um arquivo de texto na pasta de configuração de cada jogo, e tira quando você desliga."
+      "tipo": "novo",
+      "texto": "Botão Ler sem colar link: abre no MangaDex, dentro do app, já no próximo capítulo quando ele existe lá. Se você já tem o link de outro site, ele continua sendo o principal."
+    },
+    {
+      "tipo": "novo",
+      "texto": "Em Ajustes, Avisos, escolha se quer saber de capítulos só em português ou também em inglês."
+    },
+    {
+      "tipo": "correcao",
+      "texto": "Quem lia pelo MangaDex no app podia ter o capítulo errado marcado, porque o endereço de lá traz um código no lugar do número."
     }
   ],
   "windows": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.18.0/Tsuzuku.exe",
-    "sha256": "a150a7761c8ec4fa20fa30be9ffe68a118cbdc091f376457371ea70d0c4d6b5e"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.19.0/Tsuzuku.exe",
+    "sha256": "af8858e72d69e3ffca7957055ded723be407b922edac484058d45a7d61b93f35"
   },
   "instalador": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.18.0/Tsuzuku-Instalador.exe",
-    "sha256": "1cb6aa19cd7366f589a2f13ecf0bf84723444b47a78643265f8e88d9670f81df"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.19.0/Tsuzuku-Instalador.exe",
+    "sha256": "a34bb534c4d726218a0df599676c8150f1a477e2220319c0b7ebd1ed8377648e"
   }
 }
