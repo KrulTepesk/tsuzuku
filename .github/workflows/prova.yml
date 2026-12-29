@@ -1,0 +1,9 @@
+name: prova
+on: workflow_dispatch
+jobs:
+  prova:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -u .github/prova_md.py
+        env: { PYTHONIOENCODING: utf-8 }
