@@ -1,30 +1,26 @@
 {
-  "versao": "0.17.0",
-  "titulo": "Tudo numa busca só",
+  "versao": "0.18.0",
+  "titulo": "Clipes sozinhos no CS2 e no Dota 2",
   "itens": [
     {
       "tipo": "novo",
-      "texto": "Busca geral em Hoje: uma barra só para obras, jogos, clipes, músicas e partidas do LoL. Aperte Enter para procurar também na internet."
+      "texto": "CS2: 3 abates ou mais no mesmo round viram clipe sozinhos, até o ace. Já vem ligado para quem usa a gravação."
     },
     {
       "tipo": "novo",
-      "texto": "Página da obra: na ficha, veja a ordem para assistir, com filmes e especiais, o que você já viu e um botão para pôr o resto na fila. Em Parecidos, outras obras do mesmo tipo."
+      "texto": "Dota 2: de double kill a rampage, e também as lutas em que você ajudou com várias assistências. Vem desligado, porque esse recurso do jogo pode baixar os quadros por segundo. Ligue em Clipes, Opções, e siga o passo a passo."
     },
     {
-      "tipo": "novo",
-      "texto": "Procure séries e animes pelo nome brasileiro: Ruptura, Arquivo X, Ataque dos Titãs."
-    },
-    {
-      "tipo": "novo",
-      "texto": "Em Ajustes, Assistir e ler, escolha entre o nome original e o brasileiro nas séries e filmes. O app passa a reconhecer os dois na Netflix e nos arquivos baixados."
+      "tipo": "aviso",
+      "texto": "Os jogos avisam o app por um recurso oficial da Valve. O app põe um arquivo de texto na pasta de configuração de cada jogo, e tira quando você desliga."
     }
   ],
   "windows": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.17.0/Tsuzuku.exe",
-    "sha256": "dae0ca824f1e21274339b3ef90609a6257e6cc61060179cf98e40e90be9689df"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.18.0/Tsuzuku.exe",
+    "sha256": "a150a7761c8ec4fa20fa30be9ffe68a118cbdc091f376457371ea70d0c4d6b5e"
   },
   "instalador": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.17.0/Tsuzuku-Instalador.exe",
-    "sha256": "7409e03c730b9b78057d23fc2028c36da7153c9017be415426dce5b085f0dd6c"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.18.0/Tsuzuku-Instalador.exe",
+    "sha256": "1cb6aa19cd7366f589a2f13ecf0bf84723444b47a78643265f8e88d9670f81df"
   }
 }
