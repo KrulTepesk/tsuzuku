@@ -110,7 +110,7 @@ fn mostra(app: &AppHandle, w: &WebviewWindow) {
 }
 
 /// Uma linha no relatorio da gravacao: se a tela nao aparecer, da para saber por que.
-fn anota(app: &AppHandle, t: String) {
+pub fn anota(app: &AppHandle, t: String) {
     use std::io::Write;
     if cfg!(windows) {
         if let Ok(mut f) = std::fs::OpenOptions::new().append(true).create(true).open(app.state::<App>().dir.join("gravacao.txt")) {

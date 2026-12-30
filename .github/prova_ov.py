@@ -86,11 +86,16 @@ else:
     from playwright.sync_api import sync_playwright
     qs=lambda:(lambda v:(ctypes.windll.shell32.SHQueryUserNotificationState(ctypes.byref(v)),v.value)[1])(ctypes.c_int())
     W=os.path.join(T,'ov');env=prepara('Tsuzuku.exe',W)
+    vis=lambda:(lambda h:bool(h and u.IsWindowVisible(h)))(u.FindWindowW(None,'Overlay do Tsuzuku'))
+    os.environ['TG_BLOQUEIA']='1'
     for exe in('Velho.exe','Tsuzuku.exe'):
-        p=subprocess.Popen([exe,'--bandeja'],env=env);time.sleep(6)
-        os.environ['TG_CHEIA']='1';j,l=jogo();time.sleep(12);hj=u.FindWindowW('jogo',None);u.SetForegroundWindow(hj);time.sleep(2)
-        print('RES',exe,'tela',qs(),'na frente:',fg());foto('c1-'+exe[:3]);tecla(0x12,0x76);time.sleep(11);h=u.FindWindowW(None,'Overlay do Tsuzuku')
-        print('RES',exe,'depois da tecla: tela',qs(),'na frente:',fg(),'| overlay visivel',bool(h and u.IsWindowVisible(h)),'| jogo minimizado',bool(u.IsIconic(hj)));foto('c2-'+exe[:3])
-        tecla(0x12,0x76);time.sleep(1.5);print('RES',exe,'fechou, na frente:',fg(),'jogo minimizado',bool(u.IsIconic(hj)));foto('c3-'+exe[:3])
-        for z in(j,l,p):mata(z)
+        p=subprocess.Popen([exe,'--bandeja'],env=env);time.sleep(6);j,l=jogo();time.sleep(14);hj=u.FindWindowW('jogo',None);u.SetWindowPos(hj,0,0,0,u.GetSystemMetrics(0),u.GetSystemMetrics(1),0)
+        for _ in range(3):tecla(0x12);u.SetForegroundWindow(hj);time.sleep(.5)
+        time.sleep(12);print('RES',exe,'na frente:',fg());tecla(0x12,0x76);time.sleep(10);print('RES',exe,'tecla 1: overlay',vis(),'na frente:',fg());foto('b-'+exe[:3])
+        if vis():
+            for n in range(2,6):tecla(0x12,0x76);time.sleep(2);print('RES',exe,f'tecla {n}: overlay',vis(),'na frente:',fg())
+            if vis():tecla(0x12,0x76);time.sleep(1.5)
+            u.SetForegroundWindow(hj);time.sleep(.5);c=lambda:sqlite3.connect(W+'/dados.db',timeout=20).execute("select count(*) from clips where tipo='manual'").fetchone()[0];a=c();tecla(0x12,0x77);time.sleep(9);print('RES',exe,'clipe pelo atalho:',c()-a)
+        mata(j);time.sleep(16);b=vis();tecla(0x12,0x76);time.sleep(6);print('RES',exe,'sem jogo: overlay',vis());tecla(0x12,0x76);time.sleep(1.5);print('RES',exe,'sem jogo, de novo: overlay',vis())
+        for z in(l,p):mata(z)
     print('\n'.join('REL '+x for x in open(W+'/gravacao.txt',encoding='utf-8').read().split('\n') if 'overlay' in x))

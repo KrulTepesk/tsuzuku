@@ -450,6 +450,45 @@ mod imp {
         }
     }
 
+    /// Alguns jogos (o LoL e um) desligam os atalhos dos outros programas enquanto estao na frente.
+    /// Com um jogo aberto, le o teclado pelo "raw input" do Windows: nada e instalado no jogo nem no teclado.
+    /// `quer` diz se e para ouvir agora; `f` recebe cada tecla apertada (codigo, Ctrl, Alt, Shift) e nada e guardado.
+    pub fn ouve_teclas(quer: fn() -> bool, f: impl Fn(u16, bool, bool, bool) + Send + 'static) {
+        use windows::Win32::{Foundation::*, UI::{Input::*, WindowsAndMessaging::*}};
+        std::thread::spawn(move || unsafe {
+            unsafe extern "system" fn wp(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT { DefWindowProcW(h, m, w, l) }
+            RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(wp), lpszClassName: w!("TsuzukuTeclas"), ..Default::default() });
+            // uma janela que so recebe mensagens, sem nada na tela
+            let Ok(h) = CreateWindowExW(WINDOW_EX_STYLE(0), w!("TsuzukuTeclas"), None, WINDOW_STYLE(0), 0, 0, 0, 0, Some(HWND_MESSAGE), None, None, None) else { return };
+            SetTimer(Some(h), 1, 1000, None);
+            let (mut ligado, mut baixo) = (false, std::collections::HashSet::new());
+            let mut m = MSG::default();
+            while GetMessageW(&mut m, None, 0, 0).as_bool() {
+                if m.message == WM_TIMER && quer() != ligado {
+                    let d = RAWINPUTDEVICE { usUsagePage: 1, usUsage: 6, dwFlags: if ligado { RIDEV_REMOVE } else { RIDEV_INPUTSINK }, hwndTarget: if ligado { HWND::default() } else { h } };
+                    if RegisterRawInputDevices(&[d], std::mem::size_of::<RAWINPUTDEVICE>() as u32).is_ok() {
+                        ligado = !ligado;
+                        baixo.clear();
+                    }
+                } else if m.message == WM_INPUT {
+                    let (mut r, mut n) = (RAWINPUT::default(), std::mem::size_of::<RAWINPUT>() as u32);
+                    if GetRawInputData(HRAWINPUT(m.lParam.0 as _), RID_INPUT, Some(&mut r as *mut _ as _), &mut n, std::mem::size_of::<RAWINPUTHEADER>() as u32) != u32::MAX && r.header.dwType == RIM_TYPEKEYBOARD.0 {
+                        let (k, extra) = (r.data.keyboard, r.data.keyboard.Flags as u32 & 2 != 0);
+                        // Ctrl, Alt e Shift chegam sem dizer o lado; as teclas do bloco numerico vem com a marca "extra"
+                        let c = (k.VKey, extra && !(0x10..=0x12).contains(&k.VKey));
+                        if k.Flags & 1 == 1 {
+                            baixo.remove(&c);
+                        } else if baixo.insert(c) {
+                            let t = |v: u16| baixo.contains(&(v, false));
+                            f(k.VKey, t(0x11), t(0x12), t(0x10));
+                        }
+                    }
+                }
+                DispatchMessageW(&m); // o Windows limpa o WM_INPUT aqui
+            }
+        });
+    }
+
     /// O que o Windows acha da tela agora: 3 = jogo em tela cheia, 2 = programa ocupando tudo, 5 = normal.
     /// So para o relatorio: em tela cheia "otimizada", que e a comum, as janelas por cima aparecem do mesmo jeito.
     pub fn modo_da_tela() -> i32 {
@@ -814,6 +853,7 @@ mod imp {
     pub fn tie(_: &std::process::Child) {}
     pub fn cede(_: bool) {}
     pub fn modo_da_tela() -> i32 { 5 }
+    pub fn ouve_teclas(_: fn() -> bool, _: impl Fn(u16, bool, bool, bool) + Send + 'static) {}
     pub fn por_cima(_: &tauri::WebviewWindow) {}
     pub fn retrato(_: &tauri::WebviewWindow, _: isize) -> String { String::new() }
     pub fn janela_da_frente() -> (isize, Option<(i32, i32, i32, i32, f64)>) { (0, None) }

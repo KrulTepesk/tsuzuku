@@ -1634,6 +1634,7 @@ fn set_hotkey(app: &AppHandle, busca: &str, clipe: &str, over: &str) -> R<()> {
     let _ = g.unregister_all();
     *CLIPE.lock().unwrap() = clipe.parse().ok();
     *OVER.lock().unwrap() = over.parse().ok();
+    *BUSCA.lock().unwrap() = busca.parse().ok();
     let mut r = Ok(());
     for k in [busca, clipe, over] {
         if !k.is_empty() && g.register(k).is_err() {
@@ -1644,6 +1645,84 @@ fn set_hotkey(app: &AppHandle, busca: &str, clipe: &str, over: &str) -> R<()> {
 }
 static CLIPE: Mutex<Option<tauri_plugin_global_shortcut::Shortcut>> = Mutex::new(None);
 static OVER: Mutex<Option<tauri_plugin_global_shortcut::Shortcut>> = Mutex::new(None);
+static BUSCA: Mutex<Option<tauri_plugin_global_shortcut::Shortcut>> = Mutex::new(None);
+
+/// Uma das teclas do app foi apertada. `lida`: veio da leitura do teclado, porque o jogo bloqueou o atalho.
+fn apertou(app: &AppHandle, tecla: &tauri_plugin_global_shortcut::Shortcut, lida: bool) {
+    let e = |m: &Mutex<Option<tauri_plugin_global_shortcut::Shortcut>>| *m.lock().unwrap() == Some(*tecla);
+    let (clipe, over, busca) = (e(&CLIPE), e(&OVER), e(&BUSCA));
+    if !(clipe || over || busca) {
+        return;
+    }
+    // quando o jogo nao bloqueia, a mesma tecla chega pelos dois caminhos
+    static ULT: Mutex<Option<(u32, Instant, bool)>> = Mutex::new(None);
+    {
+        let mut u = ULT.lock().unwrap();
+        if u.is_some_and(|(id, t, l)| id == tecla.id() && l != lida && t.elapsed() < Duration::from_millis(400)) {
+            return;
+        }
+        *u = Some((tecla.id(), Instant::now(), lida));
+    }
+    let h = app.clone();
+    std::thread::spawn(move || {
+        if clipe {
+            let _ = clipador::agora(&h, &h.state::<App>());
+        } else if over {
+            overlay::anota(&h, format!("overlay: tecla apertada{}", if lida { " (o jogo bloqueia atalhos)" } else { "" }));
+            overlay::alterna(&h)
+        } else {
+            quick(&h)
+        }
+    });
+}
+
+/// O codigo que o Windows da para a tecla de um atalho.
+fn codigo_da_tecla(c: tauri_plugin_global_shortcut::Code) -> Option<u16> {
+    let n = c.to_string();
+    let fim = |p: &str| n.strip_prefix(p).and_then(|x| x.parse::<u16>().ok());
+    if let Some(l) = n.strip_prefix("Key").filter(|x| x.len() == 1) {
+        return Some(l.as_bytes()[0] as u16);
+    }
+    if let Some(d) = fim("Digit") {
+        return Some(0x30 + d);
+    }
+    if let Some(d) = fim("Numpad") {
+        return Some(0x60 + d);
+    }
+    if let Some(f) = fim("F").filter(|f| (1..=24).contains(f)) {
+        return Some(0x6F + f);
+    }
+    Some(match n.as_str() {
+        "Backspace" => 0x08, "Tab" => 0x09, "Enter" | "NumpadEnter" => 0x0D, "Pause" => 0x13, "Space" => 0x20, "PageUp" => 0x21, "PageDown" => 0x22, "End" => 0x23, "Home" => 0x24,
+        "ArrowLeft" => 0x25, "ArrowUp" => 0x26, "ArrowRight" => 0x27, "ArrowDown" => 0x28, "PrintScreen" => 0x2C, "Insert" => 0x2D, "Delete" => 0x2E,
+        "NumpadMultiply" => 0x6A, "NumpadAdd" => 0x6B, "NumpadSubtract" => 0x6D, "NumpadDecimal" => 0x6E, "NumpadDivide" => 0x6F, "ScrollLock" => 0x91,
+        "Semicolon" => 0xBA, "Equal" => 0xBB, "Comma" => 0xBC, "Minus" => 0xBD, "Period" => 0xBE, "Slash" => 0xBF, "Backquote" => 0xC0, "BracketLeft" => 0xDB, "Backslash" => 0xDC, "BracketRight" => 0xDD, "Quote" => 0xDE,
+        _ => return None,
+    })
+}
+
+/// Com o jogo aberto, confere cada tecla so contra as escolhidas para o overlay, o clipe e a busca.
+fn ouve_no_jogo(app: AppHandle) {
+    use tauri_plugin_global_shortcut::Modifiers as M;
+    sys::ouve_teclas(|| local::EM_JOGO.load(Ordering::SeqCst), move |vk, ctrl, alt, shift| {
+        for m in [&OVER, &CLIPE, &BUSCA] {
+            let Some(s) = *m.lock().unwrap() else { continue };
+            if codigo_da_tecla(s.key) == Some(vk) && s.mods.contains(M::CONTROL) == ctrl && s.mods.contains(M::ALT) == alt && s.mods.contains(M::SHIFT) == shift {
+                apertou(&app, &s, true);
+                return;
+            }
+        }
+    });
+}
+
+#[cfg(test)]
+#[test]
+fn codigos_das_teclas() {
+    use tauri_plugin_global_shortcut::Shortcut;
+    for (k, v) in [("Alt+F7", 0x76), ("F6", 0x75), ("F13", 0x7C), ("Insert", 0x2D), ("Backquote", 0xC0), ("Ctrl+Alt+G", 0x47), ("Alt+Digit1", 0x31), ("Numpad0", 0x60), ("NumpadAdd", 0x6B), ("PageUp", 0x21), ("Ctrl+Shift+Space", 0x20)] {
+        assert_eq!(codigo_da_tecla(k.parse::<Shortcut>().unwrap().key), Some(v), "{k}");
+    }
+}
 
 fn teclas(app: &AppHandle, a: &App) -> R<()> {
     let (b, c, o) = {
@@ -2303,10 +2382,7 @@ fn main() {
         }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().with_handler(|app, tecla, ev| {
             if ev.state() == tauri_plugin_global_shortcut::ShortcutState::Pressed {
-                let h = app.clone();
-                let e = |m: &Mutex<Option<tauri_plugin_global_shortcut::Shortcut>>| *m.lock().unwrap() == Some(*tecla);
-                let (clipe, over) = (e(&CLIPE), e(&OVER));
-                std::thread::spawn(move || if clipe { let _ = clipador::agora(&h, &h.state::<App>()); } else if over { overlay::alterna(&h) } else { quick(&h) });
+                apertou(app, tecla, false);
             }
         }).build())
         .invoke_handler(tauri::generate_handler![
@@ -2395,6 +2471,7 @@ fn main() {
             std::thread::spawn(move || lol.abre(&d2));
             let tel = db::setting(&a.db.lock().unwrap(), "tel").as_deref() == Some("1");
             let _ = teclas(app.handle(), &a);
+            ouve_no_jogo(app.handle().clone());
             if tel {
                 let _ = phone::start(app.handle(), &a, &app.state::<phone::Phone>());
             }
