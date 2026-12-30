@@ -1,46 +1,26 @@
 {
-  "versao": "0.20.0",
-  "titulo": "Overlay por cima do jogo e um app mais leve",
+  "versao": "0.20.1",
+  "titulo": "O overlay abre dentro do LoL",
   "itens": [
     {
-      "tipo": "novo",
-      "texto": "Overlay: uma tecla abre uma barra por cima do jogo com os seus clipes, o que você está lendo ou assistindo e a música. A mesma tecla fecha. O jogo precisa estar em sem bordas."
+      "tipo": "correcao",
+      "texto": "O overlay não abria com o jogo na frente: o LoL bloqueia os atalhos de outros programas. Agora, com um jogo aberto, o app lê o teclado pelo próprio Windows e só confere as teclas que você escolheu. Nada do que você digita é guardado ou enviado."
     },
     {
-      "tipo": "novo",
-      "texto": "Você escolhe a tecla do overlay em Ajustes, Jogos e clipes: é só apertar a que quiser. Ela vem como Alt + F7."
-    },
-    {
-      "tipo": "novo",
-      "texto": "No overlay dá para abrir o painel completo, assistir aos clipes e ler o mangá por cima do jogo, com transparência e preso no canto."
-    },
-    {
-      "tipo": "novo",
-      "texto": "Um aviso pequeno aparece no alto do jogo quando um clipe é salvo. Dá para desligar em Ajustes."
+      "tipo": "correcao",
+      "texto": "O mesmo vale para o atalho de salvar clipe e o da busca rápida, que também podiam falhar dentro do jogo."
     },
     {
       "tipo": "melhoria",
-      "texto": "A gravação usa menos memória: o som fica guardado comprimido, sem perder qualidade."
-    },
-    {
-      "tipo": "melhoria",
-      "texto": "Salvar clipes e mortes não ocupa mais o processador de uma vez: o som é preparado aos poucos."
-    },
-    {
-      "tipo": "melhoria",
-      "texto": "Com a partida rolando, a janela do Tsuzuku fica parada se você não estiver nela, e procurar novidades, capas e versão nova espera o jogo acabar."
-    },
-    {
-      "tipo": "melhoria",
-      "texto": "O relatório da gravação agora anota quando o próprio app passa do normal e o que ele estava fazendo."
+      "texto": "O overlay fica por cima mesmo se o jogo tentar voltar para a frente, e também tenta abrir com o jogo em tela cheia."
     }
   ],
   "windows": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.20.0/Tsuzuku.exe",
-    "sha256": "963eb940fa1169adbedf30b69fcdf28b93d18fc8b23fd31653f60569b54d0e96"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.20.1/Tsuzuku.exe",
+    "sha256": "d6559480495270b971871f7ba480a32ac0526815202b36fb1f11440164a919ab"
   },
   "instalador": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.20.0/Tsuzuku-Instalador.exe",
-    "sha256": "8a7c1726f639db8178b5beabd1c33de5fe55a2298a7029298f2ef87248a1da51"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.20.1/Tsuzuku-Instalador.exe",
+    "sha256": "9b8cb80502ebdb4466c8e01d608ecb585f9fb89dcd5b5b3eaf94b4df4855aeb2"
   }
 }
