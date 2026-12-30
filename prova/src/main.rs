@@ -114,6 +114,9 @@ unsafe fn jogo(seg: u64) -> windows::core::Result<()> {
     }
     let (sc, dev, ctx): (IDXGISwapChain, ID3D11Device, ID3D11DeviceContext1) = (sc.unwrap(), dev.unwrap(), ctx.unwrap().cast()?);
     let _ = dev.cast::<IDXGIDevice1>()?.SetMaximumFrameLatency(1);
+    if std::env::var("TG_CHEIA").is_ok() {
+        println!("tela cheia: {:?}", sc.SetFullscreenState(true, None));
+    }
     // apito continuo com buracos, tocado de uma vez so para nao depender do relogio da tela
     let ini = std::time::Instant::now();
     let ap = std::thread::spawn(move || {

@@ -58,12 +58,8 @@ fn lugar(w: &WebviewWindow) {
 
 pub fn abre(app: &AppHandle) {
     let _t = peso::faz("abrir o overlay");
-    if sys::tela_exclusiva() {
-        crate::grava::toca(false);
-        sys::toast("O overlay não aparece em tela cheia", "No jogo, escolha \"sem bordas\" no modo de tela.");
-        return;
-    }
     let (h, m) = sys::janela_da_frente();
+    anota(app, format!("overlay: abre, tela {}", sys::modo_da_tela()));
     let m = m.or_else(|| app.primary_monitor().ok().flatten().map(|m| (m.position().x, m.position().y, m.size().width as i32, m.size().height as i32, m.scale_factor())));
     if let Some(m) = m {
         *TELA.lock().unwrap() = m;
@@ -92,7 +88,35 @@ fn mostra(app: &AppHandle, w: &WebviewWindow) {
     if let Some(x) = j.and_then(|j| app.get_webview_window(j.janela)) {
         let _ = x.show();
     }
-    let _ = (w.show(), w.set_always_on_top(true), w.set_focus());
+    let _ = (w.show(), w.set_always_on_top(true));
+    sys::por_cima(w);
+    let _ = w.set_focus();
+    // o jogo pode voltar para cima logo depois: confere e insiste
+    let (h, w, vez) = (app.clone(), w.clone(), VEZ.load(SeqCst));
+    std::thread::spawn(move || {
+        for n in 0..4 {
+            std::thread::sleep(Duration::from_millis(250));
+            if VEZ.load(SeqCst) != vez || !ABERTO.load(SeqCst) {
+                return;
+            }
+            if JUNTO.lock().unwrap().is_none() {
+                sys::por_cima(&w);
+            }
+            if n == 3 {
+                anota(&h, format!("overlay: {}", sys::retrato(&w, ANTES.load(SeqCst))));
+            }
+        }
+    });
+}
+
+/// Uma linha no relatorio da gravacao: se a tela nao aparecer, da para saber por que.
+fn anota(app: &AppHandle, t: String) {
+    use std::io::Write;
+    if cfg!(windows) {
+        if let Ok(mut f) = std::fs::OpenOptions::new().append(true).create(true).open(app.state::<App>().dir.join("gravacao.txt")) {
+            let _ = f.write_all(format!("{} {t}\n", crate::grava::hora()).as_bytes());
+        }
+    }
 }
 
 pub fn fecha(app: &AppHandle) {
@@ -328,7 +352,7 @@ fn trecho(faixa: Option<&str>, tam: u64) -> Option<(u64, u64)> {
 
 /// Salvou um clipe: um aviso pequeno por cima do jogo, sem tomar a frente.
 pub fn avisa(a: &App, titulo: &str, texto: &str) {
-    if db::setting(&a.db.lock().unwrap(), "ov_aviso").as_deref() != Some("0") && !ABERTO.load(SeqCst) && !sys::tela_exclusiva() {
+    if db::setting(&a.db.lock().unwrap(), "ov_aviso").as_deref() != Some("0") && !ABERTO.load(SeqCst) {
         sys::avisinho(titulo, texto);
     }
 }

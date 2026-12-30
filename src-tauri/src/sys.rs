@@ -450,10 +450,38 @@ mod imp {
         }
     }
 
-    /// Algum jogo tomou a tela inteira so para ele: nenhuma outra janela aparece por cima.
-    pub fn tela_exclusiva() -> bool {
-        use windows::Win32::UI::Shell::{SHQueryUserNotificationState, QUNS_RUNNING_D3D_FULL_SCREEN};
-        unsafe { SHQueryUserNotificationState().is_ok_and(|s| s == QUNS_RUNNING_D3D_FULL_SCREEN) }
+    /// O que o Windows acha da tela agora: 3 = jogo em tela cheia, 2 = programa ocupando tudo, 5 = normal.
+    /// So para o relatorio: em tela cheia "otimizada", que e a comum, as janelas por cima aparecem do mesmo jeito.
+    pub fn modo_da_tela() -> i32 {
+        unsafe { windows::Win32::UI::Shell::SHQueryUserNotificationState().map_or(0, |s| s.0) }
+    }
+
+    /// Poe a janela acima de todas, inclusive de um jogo que tambem se ponha por cima.
+    pub fn por_cima(w: &tauri::WebviewWindow) {
+        use windows::Win32::{Foundation::HWND, UI::WindowsAndMessaging::*};
+        let Ok(h) = w.hwnd() else { return };
+        unsafe {
+            let h = HWND(h.0 as _);
+            let _ = SetWindowPos(h, Some(HWND_TOPMOST), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+            let _ = BringWindowToTop(h);
+        }
+    }
+
+    /// Como ficaram a janela e o jogo, para o relatorio.
+    pub fn retrato(w: &tauri::WebviewWindow, jogo: isize) -> String {
+        use windows::Win32::{Foundation::{HWND, POINT, RECT}, UI::WindowsAndMessaging::*};
+        let Ok(h) = w.hwnd() else { return "sem janela".into() };
+        unsafe {
+            let (h, j) = (HWND(h.0 as _), HWND(jogo as _));
+            let (mut r, mut q) = (RECT::default(), RECT::default());
+            let _ = (GetWindowRect(h, &mut r), GetWindowRect(j, &mut q));
+            let t = |h: HWND| GetWindowLongPtrW(h, GWL_EXSTYLE) & WS_EX_TOPMOST.0 as isize != 0;
+            // quem esta de verdade naquele ponto da tela
+            let no = GetAncestor(WindowFromPoint(POINT { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 }), GA_ROOT);
+            format!("visível {}, na frente {}, em cima de tudo {}, ponto do meio é {}, em {},{} {}x{} · jogo: em cima de tudo {}, minimizado {}, em {},{} {}x{} · tela {}",
+                IsWindowVisible(h).as_bool(), GetForegroundWindow() == h, t(h), if no == h { "dela" } else if no == j { "do jogo" } else { "de outra" }, r.left, r.top, r.right - r.left, r.bottom - r.top,
+                t(j), IsIconic(j).as_bool(), q.left, q.top, q.right - q.left, q.bottom - q.top, modo_da_tela())
+        }
     }
 
     /// A janela que esta na frente e a tela onde ela esta: x, y, largura, altura e escala.
@@ -785,7 +813,9 @@ mod imp {
     pub fn old_install() -> Option<std::path::PathBuf> { None }
     pub fn tie(_: &std::process::Child) {}
     pub fn cede(_: bool) {}
-    pub fn tela_exclusiva() -> bool { false }
+    pub fn modo_da_tela() -> i32 { 5 }
+    pub fn por_cima(_: &tauri::WebviewWindow) {}
+    pub fn retrato(_: &tauri::WebviewWindow, _: isize) -> String { String::new() }
     pub fn janela_da_frente() -> (isize, Option<(i32, i32, i32, i32, f64)>) { (0, None) }
     pub fn volta_para(_: isize) {}
     pub fn transparente(_: &tauri::WebviewWindow, p: u8) { println!("opaca {p}%") }
