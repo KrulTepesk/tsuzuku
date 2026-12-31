@@ -1,5 +1,18 @@
 [
   {
+    "versao": "0.22.0",
+    "data": "2026-12-31",
+    "titulo": "Overlay novo",
+    "itens": [
+      {"tipo": "novo", "texto": "Overlay com visual novo: cartões soltos no canto direito, com o jogo aparecendo entre eles, e o minimapa livre. Em cima fica o que você está vendo, com a arte da obra e o botão Continuar."},
+      {"tipo": "novo", "texto": "O overlay veste o visual que você escolheu em Ajustes, Aparência: moldura no RPG, preto e branco no Mangá, letreiro no Rua neon, fita adesiva no Caderno."},
+      {"tipo": "novo", "texto": "Painel completo refeito, com a arte da obra no fundo, os seus clipes à direita e a música, a gravação e o Clipar agora embaixo."},
+      {"tipo": "novo", "texto": "O aviso de clipe salvo mostra a imagem do clipe e some sozinho."},
+      {"tipo": "melhoria", "texto": "Em telas menores, a barra encolhe para não chegar no minimapa."},
+      {"tipo": "melhoria", "texto": "O que você prende no canto agora fica em cima, à esquerda, porque a barra passou para a direita."}
+    ]
+  },
+  {
     "versao": "0.21.0",
     "data": "2026-12-30",
     "titulo": "Dez visuais novos",
