@@ -1,26 +1,38 @@
 {
-  "versao": "0.20.1",
-  "titulo": "O overlay abre dentro do LoL",
+  "versao": "0.21.0",
+  "titulo": "Dez visuais novos",
   "itens": [
     {
-      "tipo": "correcao",
-      "texto": "O overlay não abria com o jogo na frente: o LoL bloqueia os atalhos de outros programas. Agora, com um jogo aberto, o app lê o teclado pelo próprio Windows e só confere as teclas que você escolheu. Nada do que você digita é guardado ou enviado."
+      "tipo": "novo",
+      "texto": "Dez visuais para o app: Cinema, Vitrine, RPG, Céu, Comando, Mangá, Blocos, Rua neon, Estante e Caderno. Cada um muda a tela Hoje, o menu, as cores e as letras. Escolha em Ajustes, Aparência. A troca é na hora."
     },
     {
-      "tipo": "correcao",
-      "texto": "O mesmo vale para o atalho de salvar clipe e o da busca rápida, que também podiam falhar dentro do jogo."
+      "tipo": "novo",
+      "texto": "Nos visuais novos, a tela Hoje mostra também o seu elo, as últimas 20 partidas do LoL, o último clipe e o que sai nos próximos dias."
+    },
+    {
+      "tipo": "novo",
+      "texto": "No Cinema e no Mangá, o app busca a arte larga da obra que você está vendo. Quando ela não existe, usa a capa."
+    },
+    {
+      "tipo": "novo",
+      "texto": "No Céu, dá para trocar o papel de parede por uma imagem sua."
     },
     {
       "tipo": "melhoria",
-      "texto": "O overlay fica por cima mesmo se o jogo tentar voltar para a frente, e também tenta abrir com o jogo em tela cheia."
+      "texto": "O overlay, a busca rápida e o player acompanham as cores e as letras do visual escolhido."
+    },
+    {
+      "tipo": "aviso",
+      "texto": "O app continua no visual de antes, agora chamado Clássico, até você escolher outro. Os temas de cor valem só nele."
     }
   ],
   "windows": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.20.1/Tsuzuku.exe",
-    "sha256": "d6559480495270b971871f7ba480a32ac0526815202b36fb1f11440164a919ab"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.21.0/Tsuzuku.exe",
+    "sha256": "62027966f0c80a59721b5d312a3cf564bb640c78c24f043c0e498d048f7cff92"
   },
   "instalador": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.20.1/Tsuzuku-Instalador.exe",
-    "sha256": "9b8cb80502ebdb4466c8e01d608ecb585f9fb89dcd5b5b3eaf94b4df4855aeb2"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.21.0/Tsuzuku-Instalador.exe",
+    "sha256": "a503167af9add769d5dfbb38066a1783ef4485327108bcd6145c6979297fca5b"
   }
 }
