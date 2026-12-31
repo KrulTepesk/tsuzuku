@@ -546,6 +546,15 @@ pub fn encolhe(a: &App, p: &str, para: &AtomicBool, diz: &dyn Fn()) -> R<Option<
     })
 }
 
+/// Uma copia menor para o celular ver na rua. O original nao muda.
+pub fn para_celular(a: &App, mpv: &Path, p: &Path, alvo: &Path, para: &AtomicBool, diz: &dyn Fn(i32)) -> R<()> {
+    let ruim = "Não valeu a pena.";
+    let pai = alvo.parent().ok_or(ruim)?;
+    std::fs::create_dir_all(pai).map_err(|e| e.to_string())?;
+    let p = p.display().to_string();
+    um_menor(mpv, &pai.join("fazendo"), &p, (720, 2500), usa_placa(a), para, &|x, _| diz(x), &|_, novo| std::fs::copy(novo, alvo).map(|_| ()).map_err(|e| e.to_string()))?.map(|_| ()).ok_or(ruim.into())
+}
+
 /// Um clipe. So troca se o novo estiver inteiro e valer a pena. Devolve quantos bytes liberou.
 fn um_menor(mpv: &Path, tmp: &Path, p: &str, taxa: (u32, u64), placa: bool, para: &AtomicBool, diz: &dyn Fn(i32, bool), troca: &dyn Fn(&Path, &Path) -> R<()>) -> R<Option<u64>> {
     let v = Path::new(p);

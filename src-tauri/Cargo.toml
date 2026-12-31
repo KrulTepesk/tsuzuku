@@ -28,6 +28,10 @@ getrandom = "0.3"
 tiny_http = { version = "0.12", default-features = false }
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 tauri-plugin-global-shortcut = "2"
+# a conexao com o celular
+tsuzuku-cel = { path = "../celular/nucleo", default-features = false }
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "net"] }
+argon2 = "0.5"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [target.'cfg(windows)'.dependencies]

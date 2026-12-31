@@ -528,7 +528,7 @@ pub fn export(c: &Connection) -> Result<Value> {
     m.insert("thegaming".into(), json!(1));
     for t in TABLES {
         // o segredo do celular nao vai para a copia de seguranca
-        let f = if t == "settings" { " WHERE k NOT IN ('tel_token','mal_nome')" } else { "" };
+        let f = if t == "settings" { " WHERE k<>'mal_nome' AND k NOT LIKE 'cel%'" } else { "" };
         m.insert(t.into(), json!(rows(c, &format!("SELECT * FROM {t}{f}"), &[])?));
     }
     Ok(Value::Object(m))
@@ -540,6 +540,8 @@ pub fn import(c: &mut Connection, data: &Value) -> std::result::Result<(), Strin
         return Err("Esse arquivo não é um backup do Tsuzuku.".into());
     }
     let e = |x: rusqlite::Error| format!("Backup com problema, nada foi alterado: {x}");
+    // quem pode entrar pelo celular e assunto deste PC: um arquivo de fora nao muda isso
+    let cel = rows(c, "SELECT k, v FROM settings WHERE k LIKE 'cel%'", &[]).map_err(e)?;
     let tx = c.transaction().map_err(e)?;
     for t in TABLES.iter().rev() {
         tx.execute(&format!("DELETE FROM {t}"), []).map_err(e)?;
@@ -563,6 +565,10 @@ pub fn import(c: &mut Connection, data: &Value) -> std::result::Result<(), Strin
             );
             tx.execute(&sql, rusqlite::params_from_iter(ks.iter().map(|k| to_sql(&o[*k])))).map_err(e)?;
         }
+    }
+    tx.execute("DELETE FROM settings WHERE k LIKE 'cel%'", []).map_err(e)?;
+    for r in cel {
+        tx.execute("INSERT INTO settings(k,v) VALUES(?1,?2)", params![r["k"].as_str(), r["v"].as_str()]).map_err(e)?;
     }
     tx.commit().map_err(e)
 }

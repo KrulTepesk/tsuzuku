@@ -1,6 +1,6 @@
 //! Manda o progresso para o MyAnimeList. A pessoa entra no site do MyAnimeList pelo navegador;
 //! o app so recebe uma autorizacao, que fica guardada cifrada no PC.
-use crate::{api, db, phone::random_hex, sys, App};
+use crate::{api, db, celular::sorteia as random_hex, sys, App};
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
 use std::io::{Read, Write};

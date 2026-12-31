@@ -28,7 +28,7 @@ mod nvenc;
 mod nvenc_sys;
 mod partidas;
 mod player;
-mod phone;
+mod celular;
 mod reader;
 mod watch;
 mod stores;
@@ -721,11 +721,15 @@ async fn clip_pasta(app: AppHandle, s: State<'_, App>, id: String, tirar: Option
 /// Nome e estrela de um ou mais clipes. `nome` vazio tira o nome.
 #[tauri::command]
 fn clip_marca(s: State<App>, paths: Vec<String>, fav: Option<bool>, nome: Option<String>) -> R<()> {
-    let mut c = s.db.lock().unwrap();
+    marca_clipes(s.inner(), &paths, fav, nome)
+}
+
+pub fn marca_clipes(a: &App, paths: &[String], fav: Option<bool>, nome: Option<String>) -> R<()> {
+    let mut c = a.db.lock().unwrap();
     let t = c.transaction().map_err(e)?;
     for p in paths {
-        let Ok(m) = std::fs::metadata(&p) else { continue };
-        let k = local::clip_chave(&p, m.len());
+        let Ok(m) = std::fs::metadata(p) else { continue };
+        let k = local::clip_chave(p, m.len());
         t.execute("INSERT OR IGNORE INTO clips(key) VALUES(?1)", [&k]).map_err(e)?;
         if let Some(f) = fav {
             t.execute("UPDATE clips SET fav=?2 WHERE key=?1", params![k, f as i64]).map_err(e)?;
@@ -1288,7 +1292,7 @@ fn do_task(s: State<App>, id: i64, done: i64) -> R<()> {
 
 #[tauri::command]
 fn settings(s: State<App>) -> R<Value> {
-    let v = db::rows(&s.db.lock().unwrap(), "SELECT k, v FROM settings WHERE k NOT IN ('recs','tel_token','mal_lista','clip_alias','clip_mover','baixados_alias','baixados_sobra','baixados_lidas','continua_ids','ext_alias','ext_falta') AND k NOT LIKE 'recno|%' AND k NOT LIKE 'serie_vi|%'", &[]).map_err(e)?;
+    let v = db::rows(&s.db.lock().unwrap(), "SELECT k, v FROM settings WHERE k NOT IN ('recs','mal_lista','clip_alias','clip_mover','baixados_alias','baixados_sobra','baixados_lidas','continua_ids','ext_alias','ext_falta') AND k NOT LIKE 'cel%' AND k NOT LIKE 'recno|%' AND k NOT LIKE 'serie_vi|%'", &[]).map_err(e)?;
     let mut m: serde_json::Map<String, Value> = v.iter().map(|x| (x["k"].as_str().unwrap_or("").to_string(), x["v"].clone())).collect();
     m.insert("autostart".into(), json!(sys::autostart_get()));
     m.insert("version".into(), json!(update::version()));
@@ -1297,6 +1301,10 @@ fn settings(s: State<App>) -> R<Value> {
 
 #[tauri::command]
 fn set_setting(s: State<App>, k: String, v: String) -> R<()> {
+    // quem entra pelo celular so muda pela tela dele
+    if k.starts_with("cel") {
+        return Err("Isso muda em Ajustes, Celular.".into());
+    }
     let c = s.db.lock().unwrap();
     db::set_setting(&c, &k, &v).map_err(e)?;
     if k == "nomes" {
@@ -1603,22 +1611,6 @@ fn save_png(app: AppHandle, name: String, data: String) -> R<String> {
     let _ = std::fs::create_dir_all(p.parent().unwrap_or(&p));
     std::fs::write(&p, b).map_err(|_| "Não consegui salvar na pasta Downloads.")?;
     Ok(p.display().to_string())
-}
-
-#[tauri::command]
-fn tel(app: AppHandle, s: State<App>, on: bool, trocar: bool) -> R<Value> {
-    let p = app.state::<phone::Phone>();
-    if trocar {
-        phone::token(s.inner(), true);
-    }
-    let q = if on { phone::qr(s.inner())? } else { Value::Null };
-    if on {
-        phone::start(&app, s.inner(), &p)?;
-    } else {
-        phone::stop(&p);
-    }
-    db::set_setting(&s.db.lock().unwrap(), "tel", if on { "1" } else { "0" }).map_err(e)?;
-    Ok(q)
 }
 
 #[tauri::command]
@@ -2085,7 +2077,7 @@ fn aviso_clicado(app: &AppHandle, alvo: &str) {
             let _ = app.emit("changed", ());
         }
     } else {
-        if alvo == "sessao" || alvo == "descobrir" || alvo.starts_with("lol/") {
+        if alvo == "sessao" || alvo == "descobrir" || alvo == "celular" || alvo.starts_with("lol/") {
             *ALVO.lock().unwrap() = Some(alvo.into());
         }
         show(app);
@@ -2393,9 +2385,9 @@ fn main() {
             }
         }).build())
         .invoke_handler(tauri::generate_handler![
-            em_partida, overlay::ov_pronto, overlay::ov_fecha, overlay::ov_abre, overlay::ov_painel, overlay::ov_junto, overlay::ov_junto_muda, overlay::ov_continua, overlay::ov_corta, overlay::ov_video, overlay::ov_tecla, grava_valve, manga_dados, obra_ordem, obra_parecidos, obra_arte, serie_imdb, acha_musicas, lol_ligado, items, save_item, del_item, bump, search, import_anilist, import_mal, import_mal_file, mal_agora, pc_games, agenda, sync_now, now_playing, media_cmd, top, history,
+            celular::cel_ver, celular::cel_liga, celular::cel_fecha, celular::cel_conta, celular::cel_tira, celular::cel_responde, em_partida, overlay::ov_pronto, overlay::ov_fecha, overlay::ov_abre, overlay::ov_painel, overlay::ov_junto, overlay::ov_junto_muda, overlay::ov_continua, overlay::ov_corta, overlay::ov_video, overlay::ov_tecla, grava_valve, manga_dados, obra_ordem, obra_parecidos, obra_arte, serie_imdb, acha_musicas, lol_ligado, items, save_item, del_item, bump, search, import_anilist, import_mal, import_mal_file, mal_agora, pc_games, agenda, sync_now, now_playing, media_cmd, top, history,
             ext_ver, ext_liga, ext_aponta, desfaz, historico, nota_pend, nota_pede, nota_nao, nota_da, notas, listas, lista_salva, lista_poe, pl_abertura, pl_abertura_marca, pl_abertura_tira, cap_adianta,
-            hide_track, hidden_tracks, players, stats, tasks, add_task, del_task, do_task, settings, set_setting, bgs, get_bg, add_bg, del_bg, autostart, sug, sug_resp, ler, metas, add_meta, del_meta, conquistas, ofertas, recs, rec_no, img_data, save_png, tel, mal_ligar, mal_desligar, atalho, fecha_rapida, abre_rapida, abre_ficha,
+            hide_track, hidden_tracks, players, stats, tasks, add_task, del_task, do_task, settings, set_setting, bgs, get_bg, add_bg, del_bg, autostart, sug, sug_resp, ler, metas, add_meta, del_meta, conquistas, ofertas, recs, rec_no, img_data, save_png, mal_ligar, mal_desligar, atalho, fecha_rapida, abre_rapida, abre_ficha,
             escolhe_musica, quadro, duracao, momentos, faixas_nome, diminui, programas, icone, junto, jogo_dados, continuacoes, continua_nao, continua_volta, animes_da_temporada, area_trabalho, jogo_atalho, jogar, clip_marca, clip_apaga, corta, corta_para, baixados_ver, baixados_pasta, baixados_liga, prontos, discord_liga, pl_cortar, pendente,
             grava_estado, grava_muda, grava_clipa, grava_fps, grava_testa, grava_relatorio, grava_mics, grava_mede, clip_fica, clipes, lol_videos, morte_guarda, morte_tira, clip_jogo, clip_pasta, miniatura, arquivo, local_poe, local_lista, assistir, pl_inicia, pl_estado, pl_cmd, pl_vai, pl_junta, pl_janela, cap_estado, cap_abre, cap_pagina,
             procs, open_url, export, import, find_images, set_image, proc_icon, update_state, check_update, install_update, changelog, pronto, lol_pede, lol_print, lol_olha
@@ -2465,7 +2457,7 @@ fn main() {
             clipador::prepara(&a.db.lock().unwrap());
             app.manage(a.clone());
             app.manage(update::Updater::default());
-            app.manage(phone::Phone::default());
+            app.manage(celular::Celular::default());
             app.manage(ext::Ext::default());
             app.manage(reader::Reader::default());
             app.manage(player::Player::default());
@@ -2476,11 +2468,19 @@ fn main() {
             app.manage(lol.clone());
             let d2 = dir.clone();
             std::thread::spawn(move || lol.abre(&d2));
-            let tel = db::setting(&a.db.lock().unwrap(), "tel").as_deref() == Some("1");
+            {
+                // a pagina antiga do celular saiu: a conexao dela nao era criptografada
+                let c = a.db.lock().unwrap();
+                let _ = c.execute("DELETE FROM settings WHERE k IN ('tel','tel_token')", []);
+            }
             let _ = teclas(app.handle(), &a);
             ouve_no_jogo(app.handle().clone());
-            if tel {
-                let _ = phone::start(app.handle(), &a, &app.state::<phone::Phone>());
+            if db::setting(&a.db.lock().unwrap(), "cel").as_deref() == Some("1") {
+                let (h, b) = (app.handle().clone(), a.clone());
+                std::thread::spawn(move || {
+                    celular::limpa(&b);
+                    let _ = celular::liga(&h, &b);
+                });
             }
             if db::setting(&a.db.lock().unwrap(), "ext").as_deref() == Some("1") {
                 let _ = ext::pasta(&a).and_then(|_| ext::liga(app.handle(), &a));

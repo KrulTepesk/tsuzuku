@@ -84,6 +84,11 @@ pub fn pede(a: &Arc<App>, target: &str, body: Option<Vec<u8>>) -> (u16, Vec<u8>)
     (o.code, o.body)
 }
 
+/// Os nomes dos campeoes e onde fica o icone de cada um.
+pub fn nomes(a: &App) -> serde_json::Value {
+    a.lock().st.as_ref().map(|s| s.champs.iter().map(|(k, c)| (k.clone(), json!([c.name, c.alias]))).collect::<serde_json::Map<_, _>>().into()).unwrap_or_default()
+}
+
 /// imagem devolve um icone, baixando na primeira vez.
 pub fn imagem(a: &App, path: &str) -> Option<(Vec<u8>, &'static str)> {
     let p = unesc(&path.trim_start_matches('/').replace('+', "%2B"));

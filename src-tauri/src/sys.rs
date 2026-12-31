@@ -782,6 +782,12 @@ mod imp {
         v
     }
 
+    /// Este trabalho cede a vez para o resto do PC.
+    pub fn devagar() {
+        use windows::Win32::System::Threading::*;
+        unsafe { let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); }
+    }
+
     /// Guarda um segredo de um jeito que so este usuario do Windows consegue abrir.
     pub fn protect(d: &[u8], abrir: bool) -> Option<Vec<u8>> {
         use windows::Win32::Foundation::{LocalFree, HLOCAL};
@@ -938,6 +944,7 @@ mod imp {
     /// Em teste, o atalho e um texto: programa na primeira linha, argumentos na segunda.
     pub fn atalho(p: &str) -> Option<(String, String)> { let t = std::fs::read_to_string(p).ok()?; let mut l = t.lines().map(String::from); Some((l.next()?, l.next().unwrap_or_default())) }
     pub fn register(_: &str) {}
+    pub fn devagar() {}
     pub fn toast(t: &str, b: &str) { println!("aviso: {t} | {b}") }
     pub fn toast_with(t: &str, b: &str, a: &str) { println!("aviso: {t} | {b} | {a}") }
     pub fn toast_botao(t: &str, b: &str, c: &str, x: Option<(&str, &str)>) { println!("aviso: {t} | {b} | {c} | {x:?}") }

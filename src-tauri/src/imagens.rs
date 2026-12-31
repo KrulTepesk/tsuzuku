@@ -37,11 +37,20 @@ fn acha(h: &str) -> Option<Arc<str>> {
     M.lock().unwrap().get(&u64::from_str_radix(h, 16).ok()?).cloned()
 }
 
-/// Os bytes e o tipo, para o endereco pedido pela tela.
-pub fn pega(path: &str) -> Option<(Vec<u8>, String)> {
-    let s = acha(path.trim_matches('/'))?;
+/// So o codigo de um endereco daqui.
+pub fn curto(s: &str) -> Option<&str> {
+    s.strip_prefix(BASE)
+}
+
+/// Os bytes de uma imagem escrita como texto.
+pub fn bytes(s: &str) -> Option<(Vec<u8>, String)> {
     let (tipo, b) = s.strip_prefix("data:")?.split_once(";base64,")?;
     Some((crate::stores::unb64(b), tipo.to_string()))
+}
+
+/// Os bytes e o tipo, para o endereco pedido pela tela.
+pub fn pega(path: &str) -> Option<(Vec<u8>, String)> {
+    bytes(&acha(path.trim_matches('/'))?)
 }
 
 /// Sem janela aberta, ninguem usa: devolve a memoria.

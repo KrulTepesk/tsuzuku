@@ -388,9 +388,10 @@ async ajustes(){
   <div class="fundoop">${bgl.map(x=>`<span class="bgm"><button data-a="bgsel" data-v="${x.key}" aria-pressed="${x.key===bgk}" aria-label="Usar esta imagem"><img src="${x.mini}" alt=""></button><button class="bgx" data-a="bgdel" data-v="${x.key}" aria-label="Tirar esta imagem">×</button></span>`).join('')}
   <label class="bt ${bgl.length?'':'p'}" style="cursor:pointer">${bgl.length?'Mais uma imagem':vis()?'Usar uma imagem minha':'Fazer um tema com uma imagem'}<input type="file" id="ffundo" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label></div>
   ${bgl.length?`<div class="linha" style="margin-top:14px;gap:18px"><label class="linha"><input type="checkbox" data-c="comfundo" ${conf.comfundo!=='0'?'checked':''}> Mostrar no fundo</label>${vis()?'':`<label class="linha">Força <input type="range" id="forca" min="10" max="95" value="${+(conf.forca??55)}"></label>`}${bgl.length>1?`<label class="linha">Trocar <select data-s="fundomodo" style="width:auto">${Object.entries({fixo:'Só quando eu quiser',dia:'Todo dia',hora:'Manhã, tarde, noite e madrugada'}).map(([k,t])=>`<option value="${k}" ${(conf.fundomodo||'fixo')===k?'selected':''}>${t}</option>`).join('')}</select></label>`:''}</div>`:`<p class="mute" style="margin-top:8px;font-size:14px">${vis()?'A imagem fica atrás dos painéis.':'A imagem vira o fundo e as cores do app saem dela.'} Também dá para copiar uma imagem e apertar Ctrl+V nesta tela.</p>`}`}`],
-  geral:['Geral',`${op('Abrir junto com o Windows','Fica na bandeja, contando música e tempo de jogo.',ck('autostart',conf.autostart))}${op('Busca rápida','Abre por cima de qualquer programa, com um atalho do teclado.',`<select id="atalho" style="width:auto">${ATALHOS.map(k=>`<option value="${k}" ${(conf.atalho??'Ctrl+Alt+G')===k?'selected':''}>${k||'Desligada'}</option>`).join('')}</select>`)}<div class="op"><div><b>Estante no celular</b><p>Abre no navegador do celular, no mesmo Wi-Fi, com este PC ligado. Se o Windows perguntar, permita em redes privadas.</p></div><input type="checkbox" id="tel" aria-label="Estante no celular" ${conf.tel==='1'?'checked':''}></div><div id="telqr"></div>${op('Hora do reset diário','',`<select data-s="hora" style="width:auto">${[...Array(24)].map((_,h)=>`<option value="${h}" ${h===hora()?'selected':''}>${h}h</option>`).join('')}</select>`)}${op('Dia do reset semanal','',`<select data-s="dia" style="width:auto">${sem.map((d,n)=>`<option value="${n}" ${n===diaS()?'selected':''}>${d}</option>`).join('')}</select>`)}`],
+  geral:['Geral',`${op('Abrir junto com o Windows','Fica na bandeja, contando música e tempo de jogo.',ck('autostart',conf.autostart))}${op('Busca rápida','Abre por cima de qualquer programa, com um atalho do teclado.',`<select id="atalho" style="width:auto">${ATALHOS.map(k=>`<option value="${k}" ${(conf.atalho??'Ctrl+Alt+G')===k?'selected':''}>${k||'Desligada'}</option>`).join('')}</select>`)}${op('Hora do reset diário','',`<select data-s="hora" style="width:auto">${[...Array(24)].map((_,h)=>`<option value="${h}" ${h===hora()?'selected':''}>${h}h</option>`).join('')}</select>`)}${op('Dia do reset semanal','',`<select data-s="dia" style="width:auto">${sem.map((d,n)=>`<option value="${n}" ${n===diaS()?'selected':''}>${d}</option>`).join('')}</select>`)}`],
   ver:['Assistir e ler',`${op('Extensão do navegador','Na Netflix, Prime Video, HBO Max, Disney+ e Crunchyroll, o app fica sabendo o episódio certo e pergunta a nota em cima do vídeo.',`<button class="bt ${conf.ext==='1'?'':'p'}" data-a="extj">${conf.ext==='1'?'Abrir':'Instalar'}</button>`)}${op('Marcar o que eu vejo','Reconhece o episódio ou capítulo pelo título da janela do navegador. Os títulos não são guardados.',`<select data-s="auto" style="width:auto">${Object.entries({perguntar:'Perguntar antes',sozinho:'Marcar sozinho',nao:'Desligado'}).map(([k,t])=>`<option value="${k}" ${(conf.auto||'perguntar')===k?'selected':''}>${t}</option>`).join('')}</select>`)}${op('Nome das séries e filmes','O brasileiro nem sempre existe na base, e aí fica o original. O app reconhece os dois na Netflix e nos arquivos. O que você escreveu na ficha não muda.',`<select data-s="nomes" style="width:auto">${Object.entries({'':'Original',pt:'Brasileiro, se tiver'}).map(([k,t])=>`<option value="${k}" ${(conf.nomes||'')===k?'selected':''}>${t}</option>`).join('')}</select>`)}${op('Perguntar a nota de cada episódio','Aparece no fim do episódio. As notas ficam na ficha da obra.',ck('nota_ep',conf.nota_ep!=='0'))}${op('Mostrar no Discord o que eu vejo e leio','O nome, o episódio e a capa aparecem no seu perfil.',conf.discord==='1'?'<button class="bt" data-a="discoff">Desligar</button>':'<button class="bt" data-a="discon">Ligar</button>')}${op('Pasta dos baixados','Liga sozinho os animes, séries, filmes e mangás que você tem no PC.','<button class="bt" data-a="baixados">Abrir</button>')}${op('Crunchyroll','Animes que estão lá já vêm com o botão Assistir na Crunchyroll.','')}`],
   jogos:['Jogos e clipes',`${op('Overlay','Uma barra por cima do jogo com os clipes, o que você está lendo e a música. Se não aparecer no jogo, use o modo de tela sem bordas.',`<input type="checkbox" id="ovliga" aria-label="Overlay" ${conf.ov_tecla===''?'':'checked'}>`)}${conf.ov_tecla===''?'':op('Tecla do overlay','A mesma tecla abre e fecha.',`<div class="linha"><b>${esc(tecN(conf.ov_tecla??'Alt+F7'))}</b><button class="bt" data-a="ovtec">Trocar</button><button class="bt" data-a="ovver">Abrir agora</button></div>`)}${op('Aviso na tela quando salvar um clipe','Aparece no alto do jogo por 3 segundos, sem tirar você dele.',ck('ov_aviso',conf.ov_aviso!=='0'))}${op('Jogos deste PC','Acha o que está instalado pela Steam, Epic Games e Battle.net.','<button class="bt" data-a="jogospc">Procurar jogos</button>')}${op('Gravar meus jogos','Clipes automáticos no LoL e um atalho para guardar o que acabou de acontecer.',`<button class="bt ${conf.grava==='1'?'':'p'}" data-a="grav">${conf.grava==='1'?'Opções':'Ligar'}</button>`)}${op('Abrir junto mesmo sem usar o Jogar','Os programas que você escolheu na página do jogo abrem também quando o jogo é aberto por fora.',ck('junto_fora',conf.junto_fora!=='0'))}${op('Resumo ao fechar um jogo','Mostra quanto tempo você jogou e quantos clipes gravou.',ck('resumo',conf.resumo!=='0'))}${op('Cortar com a placa NVIDIA','Deixa os cortes bem mais rápidos. Desligue se a imagem sair pior.',ck('placa',conf.placa!=='0'))}`],
+  celular:['Celular','<div id="celaj"></div>'],
   avisos:['Avisos',`${op('Avisar quando sair episódio ou capítulo','Só do que está em andamento.',ck('avisos',conf.avisos!=='0'))}${op('Idioma dos capítulos','Para os avisos de mangás, manhuas e manhwas, e para o botão Ler no MangaDex. Com os dois, o português vem primeiro.',`<select data-s="md_lingua" style="width:auto">${Object.entries({'':'Português e inglês',pt:'Só português'}).map(([k,t])=>`<option value="${k}" ${(conf.md_lingua||'')===k?'selected':''}>${t}</option>`).join('')}</select>`)}${op('Avisar de continuações','Quando anunciarem ou estrear a continuação de um anime ou uma temporada nova de uma série que você terminou.',ck('av_continua',conf.av_continua!=='0'))}${op('Avisar quando chegar um arquivo','Episódio ou capítulo novo na pasta dos baixados.',ck('av_baixado',conf.av_baixado!=='0'))}${op('Avisar de jogos de graça e promoções','Epic Games, e o que está na sua fila na Steam.',ck('ofertas',conf.ofertas!=='0'))}`],
   musicas:['Músicas',`${op('Contar o que toca no navegador','Desligado, vídeos do YouTube e de outros sites não entram nas músicas.',ck('navegador',conf.navegador==='1'))}${conf.navegador==='1'?op('Contar vídeos longos também','Desligado, ignora lives e vídeos com mais de 15 minutos.',ck('long',conf.long==='1')):''}
   ${apps.map(a=>op(esc(appNome(a)),'Contar o que toca neste programa.',`<input type="checkbox" data-app="${esc(a)}" aria-label="Contar ${esc(appNome(a))}" ${ig.includes(a)?'':'checked'}>`)).join('')}
@@ -884,7 +885,37 @@ async function reduz(file,larg=480){
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);const j=c.toDataURL('image/webp',.86);return j.startsWith('data:image/webp')?j:c.toDataURL('image/png');
 }
 
-function mostraTel(q){const e=$('#telqr');if(e)e.innerHTML=q?`<div class="qr"><div class="qrc">${q.svg}</div><div><p>Aponte a câmera do celular para o código. Depois, no menu do navegador, use <b>Adicionar à tela inicial</b>.</p><p class="mute" style="margin-top:8px">${esc(q.url)}</p><p style="margin-top:8px"><button class="lk" data-a="teltroca">Trocar o código</button> <span class="mute">e desligar os celulares que já entraram</span></p></div></div>`:''}
+/* ---------- o celular ---------- */
+let cel=null,celTimer=0,celConta=false,celAberto=false;
+const naCel=()=>pag==='ajustes'&&(ajS==='celular'||!!ajQ)&&$('#celaj')&&!document.hidden;
+const ondeCel=x=>x.aberto?`Aberto agora, ${x.onde==='casa'?'em casa':'na rua'}`:`Último acesso ${new Date(x.visto*1000).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}${x.onde?x.onde==='casa'?', em casa':', na rua':''}`;
+function celTela(){
+  const e=$('#celaj');if(!e||!cel)return;const c=cel,ch=JSON.stringify([c,celConta]);if(e.dataset.v===ch)return;
+  const foco=e.contains(document.activeElement)?document.activeElement.name:null,vals=Object.fromEntries($$('input',e).map(x=>[x.name,x.value]));e.dataset.v=ch;
+  const conta=celConta||!c.senha,op=(t,p,b)=>`<div class="op"><div><b>${t}</b>${p?`<p>${p}</p>`:''}</div>${b}</div>`;
+  e.innerHTML=`<p class="mute" style="margin:0 0 14px;max-width:62ch">Veja seus clipes, jogos, estante e músicas no celular, em casa ou na rua. Seus arquivos continuam neste PC, que precisa estar ligado com o Tsuzuku aberto.</p>
+  ${op('Usar o Tsuzuku no celular',c.senha?'Ligado, só entram os celulares que você permitir aqui.':'Primeiro, crie o usuário e a senha.',`<input type="checkbox" id="cel" aria-label="Usar o Tsuzuku no celular" ${c.on?'checked':''} ${c.senha?'':'disabled'}>`)}
+  ${conta?`<form data-l="celconta" class="celf"><h3>${c.senha?'Trocar usuário e senha':'Criar usuário e senha'}</h3><p class="mute">Ela fica embaralhada neste PC e não vai para a internet.${c.senha?' Os celulares que já entraram vão precisar entrar de novo.':''}</p>
+    <label>Usuário<input name="user" required minlength="3" maxlength="30" autocomplete="off" value="${esc(c.user||'')}"></label><label>Senha<input name="senha" type="password" required minlength="8" maxlength="100" autocomplete="new-password"></label><label>Repita a senha<input name="senha2" type="password" required autocomplete="new-password"></label>
+    <div class="linha"><button class="bt p">Salvar</button>${c.senha?'<button type="button" class="bt" data-a="celconta">Cancelar</button>':''}</div></form>`:op('Usuário e senha',`Usuário: ${esc(c.user)}`,'<button class="bt" data-a="celconta">Trocar</button>')}
+  ${c.on&&c.qr&&!conta?`<h3 class="vsh">Colocar um celular</h3><div class="qr celqr"><div class="qrc">${c.qr.svg}</div><ol><li>Instale o app no celular: <button class="lk" data-a="celapp">baixar para Android</button></li><li>Abra o Tsuzuku no celular e aponte para este código.</li><li>Entre com o usuário e a senha e clique em Permitir aqui.</li><li class="mute">O código muda a cada 5 minutos e não contém a sua senha.${c.qr.internet?'':' Sem internet agora: por enquanto só funciona no Wi-Fi de casa.'}</li></ol></div>`:''}
+  ${c.aparelhos.length?`<h3 class="vsh">Celulares que podem entrar</h3>${c.aparelhos.map(x=>op(esc(x.nome),ondeCel(x),`<button class="bt" data-a="celtira" data-v="${esc(x.id)}" data-n="${esc(x.nome)}">Remover</button>`)).join('')}`:''}
+  ${c.trava?`<p class="mute" style="margin-top:14px">Muitas senhas erradas: ninguém novo entra até ${new Date(c.trava*1000).toLocaleTimeString('pt-BR',{timeStyle:'short'})}.</p>`:c.barrada?`<p class="mute" style="margin-top:14px">Última tentativa barrada: ${new Date(c.barrada*1000).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}.</p>`:''}`;
+  for(const x of $$('form input',e))if(vals[x.name]!=null)x.value=vals[x.name];if(foco)$(`[name=${foco}]`,e)?.focus();
+}
+async function celOlha(){
+  clearTimeout(celTimer);const t=naCel();
+  if(celAberto&&!t){celAberto=false;call('cel_fecha')}
+  try{cel=await call('cel_ver',{codigo:!!t})}catch{return}
+  celAberto=t&&!!cel.qr;celTela();celPede();
+  if(naCel())celTimer=setTimeout(celOlha,cel.on&&!cel.qr?1500:15000);
+}
+function celPede(){
+  const d=$('#dlg'),p=cel?.pedido,ja=$('.celp',d);
+  if(!p){if(ja)d.close();return}
+  if(ja?.dataset.v===p.numero)return;
+  abre(`<div class="celp" data-v="${esc(p.numero)}"><h1>Um celular quer entrar</h1><p>${esc(p.nome)}, com a senha certa. Só permita se for você e se o número for igual ao que aparece no celular.</p><div class="celn">${esc(p.numero)}</div><div class="linha"><button class="bt p" data-a="celsim" data-v="${esc(p.numero)}">Permitir</button><button class="bt" data-a="celnao" data-v="${esc(p.numero)}">Recusar</button></div><p class="mute">Sem resposta em 2 minutos, o pedido é recusado.</p></div>`);
+}
 /* ---------- listas de fora ---------- */
 function malu(){abre(`${cab('Trazer do MyAnimeList')}<p>Escreva o seu nome de usuário. Seus animes, mangás e manhuas entram na estante com capa, episódio e nota. Não precisa de senha.</p>
   <form class="linha" data-l="mal" style="margin-top:16px"><input name="u" required autofocus placeholder="Seu usuário" aria-label="Usuário do MyAnimeList" autocomplete="off" spellcheck="false" style="flex:1"><button class="bt p">Trazer</button></form>
@@ -945,7 +976,7 @@ const A={
   async exesta(b){const x=exV,i=item(b.dataset.id);exV=null;await call('ext_aponta',{chave:x.chave,id:i.id});$('#dlg').close();aviso(`Certo: ${x.nome} é ${i.title}.`)},
   async exnao(b){const x=b.dataset.n!=null?exE.falta[b.dataset.n]:ex;await call('ext_aponta',{chave:x.chave,id:0})},
   exdep(){exFora.add(ex.chave);ex=null;faixaSug()},
-  ajs(b){ajS=b.dataset.v;marca(b);ajF();$('#main').scrollTop=0},
+  ajs(b){ajS=b.dataset.v;marca(b);ajF();$('#main').scrollTop=0;if(ajS==='celular'||celAberto)celOlha()},
   async lsabre(b){lsI=b.dataset.id?+b.dataset.id:null;await render();$('#main').scrollTop=0},lsmais:lsJan,
   async lspoe(b){const l=lsL.find(x=>x.id===lsI),id=+b.dataset.id,tem=!l.itens.includes(id);await call('lista_poe',{id:lsI,item:id,tem});tem?l.itens.push(id):l.itens.splice(l.itens.indexOf(id),1);b.setAttribute('aria-pressed',tem);b.textContent=tem?'Está na lista':'Colocar';render()},
   async lstira(b){const id=+b.dataset.id,l=lsI;await call('lista_poe',{id:l,item:id,tem:false});await render();aviso('Saiu da lista. Continua na sua estante.','Desfazer',()=>tenta(async()=>{await call('lista_poe',{id:l,item:id,tem:true});render()}))},
@@ -1020,7 +1051,11 @@ const A={
   cartao,async cartsalva(){const p=await call('save_png',{name:`retrospectiva-${ano}`,data:cartU});aviso('Salva em '+p)},
   async cartcopia(){const b=await(await fetch(cartU)).blob();await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);aviso('Copiada. É só colar no Discord.')},
   malon,async maloff(){await call('mal_desligar');delete conf.mal_nome;render();aviso('Desligado do MyAnimeList.')},
-  async teltroca(){mostraTel(await call('tel',{on:true,trocar:true}));aviso('Código trocado. Os celulares precisam ler de novo.')},
+  celconta(){celConta=!celConta;celTela()},
+  celapp(){call('open_url',{url:'https://github.com/KrulTepesk/tsuzuku/releases/latest/download/Tsuzuku.apk'})},
+  async celtira(b){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Remover mesmo?';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Remover'}},4000);return}await call('cel_tira',{id:b.dataset.v});aviso('Celular removido.');celOlha()},
+  async celsim(b){await call('cel_responde',{numero:b.dataset.v,sim:true});$('#dlg').close();aviso('Pronto. O celular já pode entrar.');celOlha()},
+  async celnao(b){await call('cel_responde',{numero:b.dataset.v,sim:false});$('#dlg').close();aviso('Celular recusado.');celOlha()},
   sugsim:()=>call('sug_resp',{k:sg.k,sim:true}),sugnao:()=>call('sug_resp',{k:sg.k,sim:false}),
   ler:b=>call('ler',{id:+b.dataset.id}),lermd:b=>call('ler',{id:+b.dataset.id,md:true}),
   tocar:b=>call('assistir',{id:+b.dataset.id,path:b.dataset.v||null}),lpasta:b=>poeLocal(+b.dataset.id,true),larq:b=>poeLocal(+b.dataset.id,false),ltira:b=>poeLocal(+b.dataset.id,false,true),
@@ -1081,6 +1116,7 @@ let apl=[];
 const marca=b=>$$('button',b.parentNode).forEach(x=>x.setAttribute('aria-pressed',x===b));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)tenta(()=>A[b.dataset.a](b));else if(e.target.matches?.('dialog'))e.target.close()});
 document.addEventListener('submit',e=>{e.preventDefault();const t=e.target;tenta(async()=>{
+  if(t.dataset.l==='celconta'){const v=n=>t.elements[n].value;if(v('senha')!==v('senha2'))throw'As duas senhas não são iguais.';await call('cel_conta',{user:v('user'),senha:v('senha')});celConta=false;t.reset();if(!cel?.on)await call('cel_liga',{on:true});aviso('Usuário e senha salvos.');return celOlha()}
   if(t.id==='bus')return buscar();
   if(t.id==='ntj'){await call('add_task',{item:jg,name:t.n.value.trim(),period:t.p.value});await render();return $('#ntj input').focus()}
   if(t.id==='nls'){lsI=await call('lista_salva',{id:null,nome:t.n.value});return render()}
@@ -1126,7 +1162,7 @@ document.addEventListener('change',e=>{const t=e.target;tenta(async()=>{
   else if(t.dataset.app!==undefined){const s=new Set((conf.ignored||'').split('\n').filter(Boolean));t.checked?s.delete(t.dataset.app):s.add(t.dataset.app);conf.ignored=[...s].join('\n');await call('set_setting',{k:'ignored',v:conf.ignored})}
   else if(t.id==='ovliga'){const k=t.checked?'Alt+F7':'';try{await call('ov_tecla',{k})}catch(x){t.checked=!t.checked;throw x}conf.ov_tecla=k;await render()}
   else if(t.id==='atalho'){try{await call('atalho',{k:t.value});conf.atalho=t.value}catch(x){t.value=conf.atalho??'Ctrl+Alt+G';throw x}}
-  else if(t.id==='tel'){const on=t.checked;try{const q=await call('tel',{on,trocar:false});conf.tel=on?'1':'0';mostraTel(q)}catch(x){t.checked=!on;throw x}}
+  else if(t.id==='cel'){const on=t.checked;t.disabled=true;try{await call('cel_liga',{on})}catch(x){t.checked=!on;t.disabled=false;throw x}celOlha()}
   else if(t.id==='forca')await call('set_setting',{k:'forca',v:t.value});
   else if(t.id==='ffundo'&&t.files[0]){const a=t.files[0];t.value='';await usaFundo(a)}
   else if(t.id==='iarq'&&t.files[0])await usaArq(t.files[0]);
@@ -1201,7 +1237,7 @@ function poeTela(m,h){
     else if(e.type!=='file'&&e.value!==e.defaultValue)e.value=e.defaultValue;
   }
 }
-async function render(){const eu=++nr,m=$('#main'),h=await V[pag]();if(eu!==nr)return;const y=m.scrollTop,x=$('.fila')?.scrollLeft||0;poeTela(m,h);vDepois();$$('.cm',m).forEach(x=>{olho.unobserve(x);olho.observe(x)});if(pag==='clipes')barraC();else m.classList.remove('escm');if(pag==='ajustes')ajF();if(pag==='ajustes'&&conf.tel==='1')call('tel',{on:true,trocar:false}).then(mostraTel).catch(()=>{});m.scrollTop=y;if($('.fila'))$('.fila').scrollLeft=x}
+async function render(){const eu=++nr,m=$('#main'),h=await V[pag]();if(eu!==nr)return;const y=m.scrollTop,x=$('.fila')?.scrollLeft||0;poeTela(m,h);vDepois();$$('.cm',m).forEach(x=>{olho.unobserve(x);olho.observe(x)});if(pag==='clipes')barraC();else m.classList.remove('escm');if(pag==='ajustes')ajF();if(pag==='ajustes')celOlha();else if(celAberto)celOlha();m.scrollTop=y;if($('.fila'))$('.fila').scrollLeft=x}
 function player(){
   const t=tocando,p=$('#player');if(!t){p.innerHTML='';return}
   const ic={prev:'M3 2h2v12H3zM14 2v12L6 8z',next:'M11 2h2v12h-2zM2 2l8 6-8 6z',play:'M3 1l11 7-11 7z',pause:'M3 2h4v12H3zM9 2h4v12H9z'};
@@ -1219,12 +1255,13 @@ function agora(t){tocando=t;const k=t?[t.title,t.artist,t.playing,t.counts,!!t.c
   L('now',e=>{if(parada()){perdeu=true;return}agora(e.payload)});
   /* vários avisos seguidos viram uma atualização só */
   let indo=false,mais=false;
+  L('celular',celOlha);document.addEventListener('visibilitychange',()=>{if(naCel()||celAberto)celOlha()});celOlha();
   L('changed',()=>tenta(async()=>{if(parada()){perdeu=true;return}if(indo){mais=true;return}indo=true;try{do{mais=false;await loadItens();if(pag==='hoje'&&$('.esc')||$('#nt input')?.value||document.activeElement?.matches('main input,main select,main textarea')||pag==='clipes'&&escm)continue;await render()}while(mais)}finally{indo=false}}));
   L('update',e=>{const er=up?.erro;up={...e.payload,erro:e.payload.busy?'':er};faixaUp()});
   L('diminui',e=>faixaD(e.payload));
   L('corte',e=>{const p=$('#jp .prog');if(p){$('u',p).style.width=e.payload.pct+'%';$('span',p).textContent=`${e.payload.de_novo?'Ajustando o tamanho':'Gravando'}, ${e.payload.pct}%`}});
   L('pl_pct',e=>{const p=$('#jp .prog');if(p){$('u',p).style.width=e.payload+'%';$('span',p).textContent=`Preparando o player, só na primeira vez: ${e.payload}%`}});
-  const alvo=async()=>{const a=await call('pendente');if(a==='sessao')await A.sessao();else if(a==='descobrir')await vai('descobrir');else if(a?.startsWith('lol/'))await lolVai(a)};L('ir',()=>tenta(alvo));
+  const alvo=async()=>{const a=await call('pendente');if(a==='sessao')await A.sessao();else if(a==='descobrir')await vai('descobrir');else if(a==='celular')await celOlha();else if(a?.startsWith('lol/'))await lolVai(a)};L('ir',()=>tenta(alvo));
   L('g_teste',e=>{conf.g_teste=JSON.stringify(e.payload);if(!e.payload.ok){conf.grava='0';delete conf.g_visto}gravP()});
   L('sons',e=>{if(!sMt)return;sM=e.payload?.sons?e.payload:null;if(!e.payload)sMt=0;sonsD()});$('#dlg').addEventListener('close',()=>tenta(somPara));
   L('gravando',e=>{gr={...e.payload};if(parada()){perdeu=true;return}gravP()});
