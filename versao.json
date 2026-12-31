@@ -1,38 +1,38 @@
 {
-  "versao": "0.21.0",
-  "titulo": "Dez visuais novos",
+  "versao": "0.22.0",
+  "titulo": "Overlay novo",
   "itens": [
     {
       "tipo": "novo",
-      "texto": "Dez visuais para o app: Cinema, Vitrine, RPG, Céu, Comando, Mangá, Blocos, Rua neon, Estante e Caderno. Cada um muda a tela Hoje, o menu, as cores e as letras. Escolha em Ajustes, Aparência. A troca é na hora."
+      "texto": "Overlay com visual novo: cartões soltos no canto direito, com o jogo aparecendo entre eles, e o minimapa livre. Em cima fica o que você está vendo, com a arte da obra e o botão Continuar."
     },
     {
       "tipo": "novo",
-      "texto": "Nos visuais novos, a tela Hoje mostra também o seu elo, as últimas 20 partidas do LoL, o último clipe e o que sai nos próximos dias."
+      "texto": "O overlay veste o visual que você escolheu em Ajustes, Aparência: moldura no RPG, preto e branco no Mangá, letreiro no Rua neon, fita adesiva no Caderno."
     },
     {
       "tipo": "novo",
-      "texto": "No Cinema e no Mangá, o app busca a arte larga da obra que você está vendo. Quando ela não existe, usa a capa."
+      "texto": "Painel completo refeito, com a arte da obra no fundo, os seus clipes à direita e a música, a gravação e o Clipar agora embaixo."
     },
     {
       "tipo": "novo",
-      "texto": "No Céu, dá para trocar o papel de parede por uma imagem sua."
+      "texto": "O aviso de clipe salvo mostra a imagem do clipe e some sozinho."
     },
     {
       "tipo": "melhoria",
-      "texto": "O overlay, a busca rápida e o player acompanham as cores e as letras do visual escolhido."
+      "texto": "Em telas menores, a barra encolhe para não chegar no minimapa."
     },
     {
-      "tipo": "aviso",
-      "texto": "O app continua no visual de antes, agora chamado Clássico, até você escolher outro. Os temas de cor valem só nele."
+      "tipo": "melhoria",
+      "texto": "O que você prende no canto agora fica em cima, à esquerda, porque a barra passou para a direita."
     }
   ],
   "windows": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.21.0/Tsuzuku.exe",
-    "sha256": "62027966f0c80a59721b5d312a3cf564bb640c78c24f043c0e498d048f7cff92"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.22.0/Tsuzuku.exe",
+    "sha256": "90a0af68b62d33035f3a439bef74999d6fa635a9f487c1da9c79d5cab4b1a0ba"
   },
   "instalador": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.21.0/Tsuzuku-Instalador.exe",
-    "sha256": "a503167af9add769d5dfbb38066a1783ef4485327108bcd6145c6979297fca5b"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.22.0/Tsuzuku-Instalador.exe",
+    "sha256": "6ad81a4f61595d1de4659f194f5ea0543f82dc0f1f33b7cf6a76b7c7b2af2a38"
   }
 }
