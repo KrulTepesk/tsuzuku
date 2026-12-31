@@ -758,6 +758,13 @@ pub async fn cel_responde(app: AppHandle, numero: String, sim: bool) -> R<()> {
     }).await
 }
 
+/// O codigo que leva o celular ao download do app.
+#[tauri::command]
+pub fn cel_app() -> R<String> {
+    let u = "https://github.com/KrulTepesk/tsuzuku/releases/latest/download/Tsuzuku.apk";
+    Ok(qrcode::QrCode::with_error_correction_level(u.as_bytes(), qrcode::EcLevel::M).map_err(|e| e.to_string())?.render::<qrcode::render::svg::Color>().min_dimensions(240, 240).build())
+}
+
 #[cfg(test)]
 mod testes {
     use super::*;

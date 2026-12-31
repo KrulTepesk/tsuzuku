@@ -17,6 +17,11 @@ def foto(n):
     except Exception as e:return print('sem foto',n,e)
     im.thumbnail((520,1200));o=io.BytesIO();im.save(o,'JPEG',quality=70);t=base64.b64encode(o.getvalue()).decode()
     for i in range(0,len(t),3000):print('IMG',n,t[i:i+3000])
+import atexit
+LC=subprocess.Popen('adb logcat -v time > /tmp/lc.txt 2>&1',shell=True)
+def acaba():
+    print(subprocess.run("free -m|head -2; sudo dmesg|tail -5; pgrep -af qemu|cut -c1-90; ls -la /tmp/android-runner; grep -nE 'FATAL|crash|SIGSEGV|SIGABRT|lowmemory|tombstone|F/' /tmp/lc.txt|tail -25; echo ---; tail -12 /tmp/lc.txt",shell=True,capture_output=True,text=True).stdout[-6000:]);diz('fim')
+atexit.register(acaba);sh('wm size 720x1560');sh('wm density 320')
 print(subprocess.run(['adb','install','-r','-g',os.environ['APK']],capture_output=True,text=True).stdout);sh('logcat -c');sh('settings put global device_name "Galaxy de Teste"')
 print(sh(f'am start -W -n {K}/.MainActivity'));time.sleep(12);foto('f1-abre');print(sh('logcat -d -s Tsuzuku:E AndroidRuntime:E')[-1500:])
 class Pag:
@@ -47,7 +52,7 @@ l=ate(link,1500,'link');v=l
 time.sleep(5);t=time.time();l=link() or l;print('link',l[:60]);g(f"foiLido({json.dumps(l)})");r=ate(lambda:g("ent.passo==='senha'||ent.erro"),60,'senha');OK('achou o PC pela internet',r is True,(r,round(time.time()-t,1),'s'));foto('f2-senha')
 g("$('#fe').u.value='krul';$('#fe').s.value='errada123';$('#fe').requestSubmit()");OK('senha errada',ate(lambda:'errados' in (g('ent.erro')or''),40,'errada'),g('ent.erro'))
 g("$('#fe').u.value='krul';$('#fe').s.value='abacaxi roxo 9';$('#fe').requestSubmit()");ate(lambda:g("ent.passo==='espera'"),60,'numero');foto('f3-numero')
-OK('entrou',ate(lambda:g("pilha.at(-1).t==='inicio'&&!!D.inicio"),90,'entrou'));time.sleep(5);foto('f4-inicio');t=time.time()
+OK('entrou',ate(lambda:g("pilha.at(-1).t==='inicio'&&!!D.inicio"),90,'entrou'));time.sleep(5);foto('f4-inicio');print('vivo',sh('echo sim'));t=time.time()
 print('estado',g("pede('GET','l/estado').then(JSON.stringify)"));OK('visual do PC',g("document.documentElement.dataset.tema")=='cinema');print('obras',g("D.inicio.itens.length"))
 for p in('clipes','estante','jogos','musicas'):
     a=time.time();g(f"vai('{p}')");ate(lambda:g("!document.querySelector('.esp')"),40,p);print(p,round(time.time()-a,1),'s');time.sleep(3);foto('f5-'+p)
@@ -68,4 +73,4 @@ a=time.time();n=g("(async()=>{const c=clipes()[0],r=await fetch('pc/video/'+c.id
 print('memoria do app',sh(f"dumpsys meminfo {K} | grep -m1 'TOTAL PSS'"))
 sh(f'am force-stop {K}');sh(f'am start -W -n {K}/.MainActivity');time.sleep(6);g=ate(Pag,40,'reabre');OK('reabre ja dentro',ate(lambda:g("pilha.at(-1).t==='inicio'&&!!D.inicio"),40,'reabre2'));OK('continua permitido',ate(lambda:g("pede('GET','pc/clipes').then(x=>x.clipes.length===3)"),60,'permitido'))
 diz('remove');r=ate(lambda:g("V.inicio=0;carregaT(1);pilha.at(-1).t==='entrar'"),200,'removido');time.sleep(1);OK('removido no PC sai na hora',r,g("ent.erro"));foto('f13-removido');OK('apagou o guardado',g("pede('GET','g/clipes')") is None)
-print('erros da tela',g("window._er||[]"));print(sh('logcat -d -s Tsuzuku:E AndroidRuntime:E')[-1500:]);diz('fim')
+print('erros da tela',g("window._er||[]"));print(sh('logcat -d -s Tsuzuku:E AndroidRuntime:E')[-1500:])

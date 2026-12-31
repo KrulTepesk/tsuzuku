@@ -38,7 +38,7 @@ with sync_playwright() as pw:
         try:l=g.evaluate("cel?.qr?.link||''")
         except Exception as e:print('perdeu a pagina',e);break
         if l and l!=L:L=l;poe(l)
-        if g.evaluate("!!document.querySelector('.celp')"):
+        if g.evaluate("!!document.querySelector('dialog[open] .celp')"):
             time.sleep(1);n+=1;foto(f'pc-pede{n}');print('PEDIDO',g.evaluate("document.querySelector('.celp').innerText.replaceAll('\\n',' | ')"));g.evaluate("document.querySelector('[data-a=celsim]').click()");time.sleep(3);foto(f'pc-ok{n}')
         a=gh('GET','/contents/fim.txt?ref=correio')
         if 'content' in a:

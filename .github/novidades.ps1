@@ -55,13 +55,9 @@ $p | Stop-Process -Force; Start-Sleep 3; Remove-Item $aviso
 Banco "INSERT OR REPLACE INTO settings(k,v) VALUES('ext','1')" | Out-Null
 $p = Start-Process ./Tsuzuku.exe -PassThru
 Espera 'reabre' { Test-Path $aviso } 120
-$t = Banco "SELECT v FROM settings WHERE k='tel_token'"; Write-Host "codigo do celular criado: $($t.Length -gt 10)"
-if ((Invoke-WebRequest http://127.0.0.1:47812/ -UseBasicParsing).Content -notlike '*Tsuzuku*') { throw 'O celular nao abre' }
-$sem = Invoke-WebRequest http://127.0.0.1:47812/api/estante -SkipHttpErrorCheck
-if ($sem.StatusCode -ne 401) { throw "Sem codigo devia negar: $($sem.StatusCode)" }
-$cod = ($(Banco "SELECT v FROM settings WHERE k='tel_token'") | ConvertFrom-Json)[0]
-$e = Invoke-RestMethod http://127.0.0.1:47812/api/estante -Headers @{'X-Codigo' = "$cod" }
-Write-Host "ok: celular le $($e.Count) obras"; if ($e.Count -ne 2) { throw 'Estante errada no celular' }
+# a pagina antiga do celular saiu: nada mais responde na porta dela
+$velha = $false; try { Invoke-WebRequest http://127.0.0.1:47812/ -UseBasicParsing -TimeoutSec 3 | Out-Null; $velha = $true } catch {}
+if ($velha) { throw 'A pagina antiga do celular ainda responde' }; Write-Host 'ok: pagina antiga do celular saiu'
 # a extensao: a pasta, quem pode falar com o app e o episodio que ela conta
 $x = "$env:TG_DIR\extensao"; if (-not (Test-Path "$x\manifest.json")) { throw 'Nao escreveu a pasta da extensao' }
 if ((Invoke-WebRequest http://127.0.0.1:47814/oi -Method Post -Body '{}' -SkipHttpErrorCheck).StatusCode -ne 403) { throw 'Atendeu quem nao e a extensao' }

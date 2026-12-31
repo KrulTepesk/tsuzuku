@@ -57,8 +57,46 @@ jobs:
     with:
       versao: ${{ needs.versao.outputs.v }}
 
+  celular:
+    needs: versao
+    runs-on: ubuntu-latest
+    env:
+      V: ${{ needs.versao.outputs.v }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chave de assinatura
+        env:
+          CHAVE: ${{ secrets.ANDROID_CHAVE }}
+        run: |
+          # o segredo e "senha:arquivo em base64". Toda versao precisa da mesma chave.
+          if [ -z "$CHAVE" ]; then echo "::error::Falta o segredo ANDROID_CHAVE no repositório (veja o README)."; exit 1; fi
+          echo "${CHAVE#*:}" | base64 -d > "$RUNNER_TEMP/tsuzuku.jks"
+          echo "::add-mask::${CHAVE%%:*}"
+          echo "CHAVE_ARQUIVO=$RUNNER_TEMP/tsuzuku.jks" >> "$GITHUB_ENV"
+          echo "CHAVE_SENHA=${CHAVE%%:*}" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 17}
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Compilar
+        run: |
+          rustup update stable --no-self-update; rustup default stable; rustup target add aarch64-linux-android
+          cargo install cargo-ndk --locked
+          export ANDROID_NDK_HOME=$ANDROID_NDK_LATEST_HOME
+          (cd celular/nucleo && cargo test --locked && cargo ndk -P 29 -t arm64-v8a -o ../android/app/libs build --release --lib --locked)
+          cd celular/android && chmod +x gradlew && ./gradlew -q assembleRelease -Pversao="$V"
+          cp app/build/outputs/apk/release/app-release.apk ../../Tsuzuku.apk
+      - name: Conferir a assinatura
+        run: |
+          F=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          D=$($F/apksigner verify --print-certs Tsuzuku.apk | grep -i 'certificate SHA-256' | head -1 | sed 's/.*: //')
+          echo "assinado por $D"
+          test "$D" = "$(cat celular/android/assinatura.txt)" || { echo "::error::A chave não é a de sempre: os celulares não conseguiriam atualizar."; exit 1; }
+          $F/aapt2 dump badging Tsuzuku.apk | grep -E "^package|sdkVersion|native-code"
+      - uses: actions/upload-artifact@v4
+        with: {name: celular, path: Tsuzuku.apk}
+
   publicar:
-    needs: [versao, testar]
+    needs: [versao, testar, celular]
     runs-on: ubuntu-latest
     env:
       V: ${{ needs.versao.outputs.v }}
@@ -70,6 +108,8 @@ jobs:
         with: {name: programa, path: out}
       - uses: actions/download-artifact@v4
         with: {name: instalador, path: out}
+      - uses: actions/download-artifact@v4
+        with: {name: celular, path: out}
       - name: Notas e aviso de versão
         run: |
           python3 - <<'PY'
@@ -79,16 +119,18 @@ jobs:
           tipo = {"novo": "Novo", "melhoria": "Melhoria", "correcao": "Correção", "aviso": "Atenção"}
           sha = hashlib.sha256(open("out/Tsuzuku.exe", "rb").read()).hexdigest()
           linhas = [f"## {e['titulo']}", ""] + [f"- **{tipo.get(i['tipo'], i['tipo'])}:** {i['texto']}" for i in e["itens"]]
-          linhas += ["", "Baixe o **Tsuzuku-Instalador.exe** para instalar. Quem já usa a 0.2.0 ou mais nova atualiza pelo próprio app.", "", f"SHA-256 do Tsuzuku.exe: `{sha}`"]
+          linhas += ["", "Baixe o **Tsuzuku-Instalador.exe** para instalar. Quem já usa a 0.2.0 ou mais nova atualiza pelo próprio app. No celular, baixe o **Tsuzuku.apk** (Android 10 ou mais novo).", "", f"SHA-256 do Tsuzuku.exe: `{sha}`"]
           open("notas.md", "w", encoding="utf-8").write("\n".join(linhas) + "\n")
           # o nome antigo do repositorio fica aqui: ate a 0.4.1 o app so aceita baixar dele (o GitHub redireciona)
           base = f"https://github.com/KrulTepesk/the-gaming/releases/download/v{v}/"
           inst = hashlib.sha256(open("out/Tsuzuku-Instalador.exe", "rb").read()).hexdigest()
-          json.dump({"versao": v, "titulo": e["titulo"], "itens": e["itens"], "windows": {"url": base + "Tsuzuku.exe", "sha256": sha}, "instalador": {"url": base + "Tsuzuku-Instalador.exe", "sha256": inst}},
+          apk = hashlib.sha256(open("out/Tsuzuku.apk", "rb").read()).hexdigest()
+          a, b, c = map(int, v.split("."))
+          json.dump({"versao": v, "titulo": e["titulo"], "itens": e["itens"], "windows": {"url": base + "Tsuzuku.exe", "sha256": sha}, "instalador": {"url": base + "Tsuzuku-Instalador.exe", "sha256": inst}, "android": {"url": base.replace("/the-gaming/", "/tsuzuku/") + "Tsuzuku.apk", "sha256": apk, "codigo": a * 1000000 + b * 1000 + c}},
                     open("versao.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
           PY
       - name: Release
-        run: gh release create "v$V" out/Tsuzuku-Instalador.exe out/Tsuzuku.exe --target "$GITHUB_SHA" --title "Tsuzuku $V" --notes-file notas.md --latest
+        run: gh release create "v$V" out/Tsuzuku-Instalador.exe out/Tsuzuku.exe out/Tsuzuku.apk --target "$GITHUB_SHA" --title "Tsuzuku $V" --notes-file notas.md --latest
       - name: Avisar os apps
         run: |
           git config user.name "github-actions[bot]"

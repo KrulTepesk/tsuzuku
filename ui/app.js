@@ -914,7 +914,7 @@ function celPede(){
   const d=$('#dlg'),p=cel?.pedido,ja=$('.celp',d);
   if(!p){if(ja)d.close();return}
   if(ja?.dataset.v===p.numero)return;
-  abre(`<div class="celp" data-v="${esc(p.numero)}"><h1>Um celular quer entrar</h1><p>${esc(p.nome)}, com a senha certa. Só permita se for você e se o número for igual ao que aparece no celular.</p><div class="celn">${esc(p.numero)}</div><div class="linha"><button class="bt p" data-a="celsim" data-v="${esc(p.numero)}">Permitir</button><button class="bt" data-a="celnao" data-v="${esc(p.numero)}">Recusar</button></div><p class="mute">Sem resposta em 2 minutos, o pedido é recusado.</p></div>`);
+  abre(`<div class="celp" data-v="${esc(p.numero)}"><h1 tabindex="-1" autofocus>Um celular quer entrar</h1><p>${esc(p.nome)}, com a senha certa. Só permita se for você e se o número for igual ao que aparece no celular.</p><div class="celn">${esc(p.numero)}</div><div class="linha"><button class="bt p" data-a="celsim" data-v="${esc(p.numero)}">Permitir</button><button class="bt" data-a="celnao" data-v="${esc(p.numero)}">Recusar</button></div><p class="mute">Sem resposta em 2 minutos, o pedido é recusado.</p></div>`);
 }
 /* ---------- listas de fora ---------- */
 function malu(){abre(`${cab('Trazer do MyAnimeList')}<p>Escreva o seu nome de usuário. Seus animes, mangás e manhuas entram na estante com capa, episódio e nota. Não precisa de senha.</p>
@@ -1052,7 +1052,7 @@ const A={
   async cartcopia(){const b=await(await fetch(cartU)).blob();await navigator.clipboard.write([new ClipboardItem({'image/png':b})]);aviso('Copiada. É só colar no Discord.')},
   malon,async maloff(){await call('mal_desligar');delete conf.mal_nome;render();aviso('Desligado do MyAnimeList.')},
   celconta(){celConta=!celConta;celTela()},
-  celapp(){call('open_url',{url:'https://github.com/KrulTepesk/tsuzuku/releases/latest/download/Tsuzuku.apk'})},
+  async celapp(){const l='https://github.com/KrulTepesk/tsuzuku/releases/latest/download/Tsuzuku.apk';abre(`<div class="celdl"><h1 tabindex="-1" autofocus>Baixar no celular</h1><p>Aponte a câmera do celular para este código, baixe o arquivo e abra para instalar.</p><div class="qrc">${await call('cel_app')}</div><p class="mute">Serve para Android 10 ou mais novo. O Android pode avisar que o app não veio da Play Store.</p><div class="linha"><button class="bt" data-a="copia" data-v="${l}">Copiar o link</button><button class="bt p" data-a="fechar">Pronto</button></div></div>`)},
   async celtira(b){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Remover mesmo?';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Remover'}},4000);return}await call('cel_tira',{id:b.dataset.v});aviso('Celular removido.');celOlha()},
   async celsim(b){await call('cel_responde',{numero:b.dataset.v,sim:true});$('#dlg').close();aviso('Pronto. O celular já pode entrar.');celOlha()},
   async celnao(b){await call('cel_responde',{numero:b.dataset.v,sim:false});$('#dlg').close();aviso('Celular recusado.');celOlha()},
