@@ -68,6 +68,7 @@ with sync_playwright() as pw:
         except Exception:time.sleep(1)
     g=[x for k in b.contexts for x in k.pages if 'index' in x.url or x.url.endswith('/')][0];er=[];g.on('pageerror',lambda e:er.append(str(e)[:200]));print('UA',g.evaluate('navigator.userAgent'),g.evaluate('[innerWidth,innerHeight]'))
     g.evaluate("if($('#dlg').open)$('#dlg').close()")
+    print('ARTE',g.evaluate('''async()=>{const o=[];for(const[k,t,s,i]of[['anime','Frieren','anilist','154587'],['manga','Berserk','anilist','30002'],['serie','Ruptura','tvmaze','44933'],['filme','Duna','imdb','tt1160419'],['jogo','Hades','steam','1145360'],['jogo','Hades II','steam','1145350'],['jogo','CS2','steam','730']]){const id=await call('save_item',{item:{kind:k,title:t,source:s,source_id:i,status:'andamento',progress:k==='jogo'||k==='filme'?0:3,season:1}});let u;try{u=await call('obra_arte',{id:id.id??id})}catch(e){u='ERRO '+e}let m='';if(u&&u.startsWith('http'))m=await new Promise(r=>{const x=new Image();x.onload=()=>r(x.naturalWidth+'x'+x.naturalHeight);x.onerror=()=>r('NAO ABRE');x.src=u});o.push([t,JSON.stringify(id).slice(0,20),u,m])}await loadItens();return o}'''))
     for v in g.evaluate('Object.keys(VIS)'):
         g.evaluate("v=>A.visual({dataset:{v}})",v);g.evaluate("vai('hoje')");time.sleep(3);n=v or 'classico';foto('v_'+n)
         ruim=[]

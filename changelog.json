@@ -4,30 +4,12 @@
     "data": "2026-12-30",
     "titulo": "Dez visuais novos",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "Dez visuais para o app: Cinema, Vitrine, RPG, Céu, Comando, Mangá, Blocos, Rua neon, Estante e Caderno. Cada um muda a tela Hoje, o menu, as cores e as letras. Escolha em Ajustes, Aparência. A troca é na hora."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Nos visuais novos, a tela Hoje mostra também o seu elo, as últimas 20 partidas do LoL, o último clipe e o que sai nos próximos dias."
-      },
-      {
-        "tipo": "novo",
-        "texto": "No Cinema e no Mangá, o app busca a arte larga da obra que você está vendo. Quando ela não existe, usa a capa."
-      },
-      {
-        "tipo": "novo",
-        "texto": "No Céu, dá para trocar o papel de parede por uma imagem sua."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "O overlay, a busca rápida e o player acompanham as cores e as letras do visual escolhido."
-      },
-      {
-        "tipo": "aviso",
-        "texto": "O app continua no visual de antes, agora chamado Clássico, até você escolher outro. Os temas de cor valem só nele."
-      }
+      {"tipo": "novo", "texto": "Dez visuais para o app: Cinema, Vitrine, RPG, Céu, Comando, Mangá, Blocos, Rua neon, Estante e Caderno. Cada um muda a tela Hoje, o menu, as cores e as letras. Escolha em Ajustes, Aparência. A troca é na hora."},
+      {"tipo": "novo", "texto": "Nos visuais novos, a tela Hoje mostra também o seu elo, as últimas 20 partidas do LoL, o último clipe e o que sai nos próximos dias."},
+      {"tipo": "novo", "texto": "No Cinema e no Mangá, o app busca a arte larga da obra que você está vendo. Quando ela não existe, usa a capa."},
+      {"tipo": "novo", "texto": "No Céu, dá para trocar o papel de parede por uma imagem sua."},
+      {"tipo": "melhoria", "texto": "O overlay, a busca rápida e o player acompanham as cores e as letras do visual escolhido."},
+      {"tipo": "aviso", "texto": "O app continua no visual de antes, agora chamado Clássico, até você escolher outro. Os temas de cor valem só nele."}
     ]
   },
   {
@@ -35,18 +17,9 @@
     "data": "2026-12-29",
     "titulo": "O overlay abre dentro do LoL",
     "itens": [
-      {
-        "tipo": "correcao",
-        "texto": "O overlay não abria com o jogo na frente: o LoL bloqueia os atalhos de outros programas. Agora, com um jogo aberto, o app lê o teclado pelo próprio Windows e só confere as teclas que você escolheu. Nada do que você digita é guardado ou enviado."
-      },
-      {
-        "tipo": "correcao",
-        "texto": "O mesmo vale para o atalho de salvar clipe e o da busca rápida, que também podiam falhar dentro do jogo."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "O overlay fica por cima mesmo se o jogo tentar voltar para a frente, e também tenta abrir com o jogo em tela cheia."
-      }
+      {"tipo": "correcao", "texto": "O overlay não abria com o jogo na frente: o LoL bloqueia os atalhos de outros programas. Agora, com um jogo aberto, o app lê o teclado pelo próprio Windows e só confere as teclas que você escolheu. Nada do que você digita é guardado ou enviado."},
+      {"tipo": "correcao", "texto": "O mesmo vale para o atalho de salvar clipe e o da busca rápida, que também podiam falhar dentro do jogo."},
+      {"tipo": "melhoria", "texto": "O overlay fica por cima mesmo se o jogo tentar voltar para a frente, e também tenta abrir com o jogo em tela cheia."}
     ]
   },
   {
@@ -54,38 +27,14 @@
     "data": "2026-12-29",
     "titulo": "Overlay por cima do jogo e um app mais leve",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "Overlay: uma tecla abre uma barra por cima do jogo com os seus clipes, o que você está lendo ou assistindo e a música. A mesma tecla fecha. O jogo precisa estar em sem bordas."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Você escolhe a tecla do overlay em Ajustes, Jogos e clipes: é só apertar a que quiser. Ela vem como Alt + F7."
-      },
-      {
-        "tipo": "novo",
-        "texto": "No overlay dá para abrir o painel completo, assistir aos clipes e ler o mangá por cima do jogo, com transparência e preso no canto."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Um aviso pequeno aparece no alto do jogo quando um clipe é salvo. Dá para desligar em Ajustes."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "A gravação usa menos memória: o som fica guardado comprimido, sem perder qualidade."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "Salvar clipes e mortes não ocupa mais o processador de uma vez: o som é preparado aos poucos."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "Com a partida rolando, a janela do Tsuzuku fica parada se você não estiver nela, e procurar novidades, capas e versão nova espera o jogo acabar."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "O relatório da gravação agora anota quando o próprio app passa do normal e o que ele estava fazendo."
-      }
+      {"tipo": "novo", "texto": "Overlay: uma tecla abre uma barra por cima do jogo com os seus clipes, o que você está lendo ou assistindo e a música. A mesma tecla fecha. O jogo precisa estar em sem bordas."},
+      {"tipo": "novo", "texto": "Você escolhe a tecla do overlay em Ajustes, Jogos e clipes: é só apertar a que quiser. Ela vem como Alt + F7."},
+      {"tipo": "novo", "texto": "No overlay dá para abrir o painel completo, assistir aos clipes e ler o mangá por cima do jogo, com transparência e preso no canto."},
+      {"tipo": "novo", "texto": "Um aviso pequeno aparece no alto do jogo quando um clipe é salvo. Dá para desligar em Ajustes."},
+      {"tipo": "melhoria", "texto": "A gravação usa menos memória: o som fica guardado comprimido, sem perder qualidade."},
+      {"tipo": "melhoria", "texto": "Salvar clipes e mortes não ocupa mais o processador de uma vez: o som é preparado aos poucos."},
+      {"tipo": "melhoria", "texto": "Com a partida rolando, a janela do Tsuzuku fica parada se você não estiver nela, e procurar novidades, capas e versão nova espera o jogo acabar."},
+      {"tipo": "melhoria", "texto": "O relatório da gravação agora anota quando o próprio app passa do normal e o que ele estava fazendo."}
     ]
   },
   {
@@ -93,26 +42,11 @@
     "data": "2026-12-29",
     "titulo": "Mangás, manhuas e manhwas com o MangaDex",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "Mais obras na busca: quando o AniList não acha, o app procura no MangaDex, também pelo nome em português. O Começo Depois do Fim agora aparece."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Na ficha: autor, situação, outro nome em português e até que capítulo a obra vai em português e em inglês."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Botão Ler sem colar link: abre no MangaDex, dentro do app, já no próximo capítulo quando ele existe lá. Se você já tem o link de outro site, ele continua sendo o principal."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Em Ajustes, Avisos, escolha se quer saber de capítulos só em português ou também em inglês."
-      },
-      {
-        "tipo": "correcao",
-        "texto": "Quem lia pelo MangaDex no app podia ter o capítulo errado marcado, porque o endereço de lá traz um código no lugar do número."
-      }
+      {"tipo": "novo", "texto": "Mais obras na busca: quando o AniList não acha, o app procura no MangaDex, também pelo nome em português. O Começo Depois do Fim agora aparece."},
+      {"tipo": "novo", "texto": "Na ficha: autor, situação, outro nome em português e até que capítulo a obra vai em português e em inglês."},
+      {"tipo": "novo", "texto": "Botão Ler sem colar link: abre no MangaDex, dentro do app, já no próximo capítulo quando ele existe lá. Se você já tem o link de outro site, ele continua sendo o principal."},
+      {"tipo": "novo", "texto": "Em Ajustes, Avisos, escolha se quer saber de capítulos só em português ou também em inglês."},
+      {"tipo": "correcao", "texto": "Quem lia pelo MangaDex no app podia ter o capítulo errado marcado, porque o endereço de lá traz um código no lugar do número."}
     ]
   },
   {
@@ -120,18 +54,9 @@
     "data": "2026-12-28",
     "titulo": "Clipes sozinhos no CS2 e no Dota 2",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "CS2: 3 abates ou mais no mesmo round viram clipe sozinhos, até o ace. Já vem ligado para quem usa a gravação."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Dota 2: de double kill a rampage, e também as lutas em que você ajudou com várias assistências. Vem desligado, porque esse recurso do jogo pode baixar os quadros por segundo. Ligue em Clipes, Opções, e siga o passo a passo."
-      },
-      {
-        "tipo": "aviso",
-        "texto": "Os jogos avisam o app por um recurso oficial da Valve. O app põe um arquivo de texto na pasta de configuração de cada jogo, e tira quando você desliga."
-      }
+      {"tipo": "novo", "texto": "CS2: 3 abates ou mais no mesmo round viram clipe sozinhos, até o ace. Já vem ligado para quem usa a gravação."},
+      {"tipo": "novo", "texto": "Dota 2: de double kill a rampage, e também as lutas em que você ajudou com várias assistências. Vem desligado, porque esse recurso do jogo pode baixar os quadros por segundo. Ligue em Clipes, Opções, e siga o passo a passo."},
+      {"tipo": "aviso", "texto": "Os jogos avisam o app por um recurso oficial da Valve. O app põe um arquivo de texto na pasta de configuração de cada jogo, e tira quando você desliga."}
     ]
   },
   {
@@ -139,22 +64,10 @@
     "data": "2026-12-28",
     "titulo": "Tudo numa busca só",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "Busca geral em Hoje: uma barra só para obras, jogos, clipes, músicas e partidas do LoL. Aperte Enter para procurar também na internet."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Página da obra: na ficha, veja a ordem para assistir, com filmes e especiais, o que você já viu e um botão para pôr o resto na fila. Em Parecidos, outras obras do mesmo tipo."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Procure séries e animes pelo nome brasileiro: Ruptura, Arquivo X, Ataque dos Titãs."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Em Ajustes, Assistir e ler, escolha entre o nome original e o brasileiro nas séries e filmes. O app passa a reconhecer os dois na Netflix e nos arquivos baixados."
-      }
+      {"tipo": "novo", "texto": "Busca geral em Hoje: uma barra só para obras, jogos, clipes, músicas e partidas do LoL. Aperte Enter para procurar também na internet."},
+      {"tipo": "novo", "texto": "Página da obra: na ficha, veja a ordem para assistir, com filmes e especiais, o que você já viu e um botão para pôr o resto na fila. Em Parecidos, outras obras do mesmo tipo."},
+      {"tipo": "novo", "texto": "Procure séries e animes pelo nome brasileiro: Ruptura, Arquivo X, Ataque dos Titãs."},
+      {"tipo": "novo", "texto": "Em Ajustes, Assistir e ler, escolha entre o nome original e o brasileiro nas séries e filmes. O app passa a reconhecer os dois na Netflix e nos arquivos baixados."}
     ]
   },
   {
@@ -162,18 +75,9 @@
     "data": "2026-12-28",
     "titulo": "Aprender com cada morte",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "Marque o motivo de cada morte na aba Mortes: posição, sem visão, ganância, sem Flash, luta ruim ou não tinha o que fazer. O app sugere um quando os dados mostram. Em Meus jogos, O que melhorar, veja o que mais se repete e se está diminuindo."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Aviso de pausa: depois da partida, se você perdeu 2 seguidas ou perdeu de madrugada, o app mostra como costuma ir a próxima. Nunca aparece durante o jogo e dá para desligar em Conta e ajustes, na aba LoL."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Antes da partida: no Draft, com o seu campeão ou o oponente escolhido, veja seu histórico, o erro a evitar e sua última anotação."
-      }
+      {"tipo": "novo", "texto": "Marque o motivo de cada morte na aba Mortes: posição, sem visão, ganância, sem Flash, luta ruim ou não tinha o que fazer. O app sugere um quando os dados mostram. Em Meus jogos, O que melhorar, veja o que mais se repete e se está diminuindo."},
+      {"tipo": "novo", "texto": "Aviso de pausa: depois da partida, se você perdeu 2 seguidas ou perdeu de madrugada, o app mostra como costuma ir a próxima. Nunca aparece durante o jogo e dá para desligar em Conta e ajustes, na aba LoL."},
+      {"tipo": "novo", "texto": "Antes da partida: no Draft, com o seu campeão ou o oponente escolhido, veja seu histórico, o erro a evitar e sua última anotação."}
     ]
   },
   {
@@ -181,14 +85,8 @@
     "data": "2026-12-28",
     "titulo": "Mortes ocupando menos espaço",
     "itens": [
-      {
-        "tipo": "correcao",
-        "texto": "O app não grava mais suas mortes no ARAM: elas não aparecem em Meus jogos e só ocupavam espaço. As que já estavam gravadas vão sozinhas para a Lixeira, menos as que você marcou para guardar."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "Os vídeos das mortes passam de uns 40 MB para uns 12 MB cada. O app faz isso sozinho, com o jogo fechado."
-      }
+      {"tipo": "correcao", "texto": "O app não grava mais suas mortes no ARAM: elas não aparecem em Meus jogos e só ocupavam espaço. As que já estavam gravadas vão sozinhas para a Lixeira, menos as que você marcou para guardar."},
+      {"tipo": "melhoria", "texto": "Os vídeos das mortes passam de uns 40 MB para uns 12 MB cada. O app faz isso sozinho, com o jogo fechado."}
     ]
   },
   {
@@ -196,22 +94,10 @@
     "data": "2026-12-28",
     "titulo": "Suas mortes em vídeo",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "Cada morte no LoL vira um vídeo de 18 segundos, para rever depois da partida na aba Mortes. O app guarda as das últimas 10 partidas e manda as mais velhas para a Lixeira. Dá para guardar, mudar a quantidade ou desligar em Gravar meus jogos."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Cada partida mostra os clipes dela, também os da NVIDIA e do Discord, e uma barra com a partida inteira: clique numa morte ou num clipe para assistir."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Diário das partidas: diga como foi, o que pesou e escreva o que quiser. Em Meus jogos, Diário, veja dia por dia e o que suas marcas mostram."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "Clipes do LoL ganham nome sozinhos, com a jogada, o campeão e o minuto. O nome que você escreveu não muda."
-      }
+      {"tipo": "novo", "texto": "Cada morte no LoL vira um vídeo de 18 segundos, para rever depois da partida na aba Mortes. O app guarda as das últimas 10 partidas e manda as mais velhas para a Lixeira. Dá para guardar, mudar a quantidade ou desligar em Gravar meus jogos."},
+      {"tipo": "novo", "texto": "Cada partida mostra os clipes dela, também os da NVIDIA e do Discord, e uma barra com a partida inteira: clique numa morte ou num clipe para assistir."},
+      {"tipo": "novo", "texto": "Diário das partidas: diga como foi, o que pesou e escreva o que quiser. Em Meus jogos, Diário, veja dia por dia e o que suas marcas mostram."},
+      {"tipo": "melhoria", "texto": "Clipes do LoL ganham nome sozinhos, com a jogada, o campeão e o minuto. O nome que você escreveu não muda."}
     ]
   },
   {
@@ -219,26 +105,11 @@
     "data": "2026-12-27",
     "titulo": "Resumo completo",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "Resumo novo de cada partida do LoL: o que decidiu, você ao lado do seu oponente e da sua média, a partida por fase, e o gráfico de ouro e XP com abates, mortes e objetivos."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Cada morte mostra quanto ouro quem te matou tinha a mais e o que o time deles levou no minuto seguinte."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Mapa e objetivos: o seu caminho minuto a minuto, onde você passou o tempo e se estava perto de cada dragão, Arauto e Barão."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Aula da sua rota, para ADC, suporte e mid: o que você cumpriu em cada partida, com o minuto. Em O que melhorar, quantas vezes você cumpre cada regra."
-      },
-      {
-        "tipo": "aviso",
-        "texto": "As partidas antigas ganham o resumo completo aos poucos, com você fora de jogo. Se abrir uma antes, o app busca na hora."
-      }
+      {"tipo": "novo", "texto": "Resumo novo de cada partida do LoL: o que decidiu, você ao lado do seu oponente e da sua média, a partida por fase, e o gráfico de ouro e XP com abates, mortes e objetivos."},
+      {"tipo": "novo", "texto": "Cada morte mostra quanto ouro quem te matou tinha a mais e o que o time deles levou no minuto seguinte."},
+      {"tipo": "novo", "texto": "Mapa e objetivos: o seu caminho minuto a minuto, onde você passou o tempo e se estava perto de cada dragão, Arauto e Barão."},
+      {"tipo": "novo", "texto": "Aula da sua rota, para ADC, suporte e mid: o que você cumpriu em cada partida, com o minuto. Em O que melhorar, quantas vezes você cumpre cada regra."},
+      {"tipo": "aviso", "texto": "As partidas antigas ganham o resumo completo aos poucos, com você fora de jogo. Se abrir uma antes, o app busca na hora."}
     ]
   },
   {
@@ -246,18 +117,9 @@
     "data": "2026-12-27",
     "titulo": "Bot no bot",
     "itens": [
-      {
-        "tipo": "correcao",
-        "texto": "Mapa das mortes no LoL: de lado vermelho, o top e o bot apareciam trocados. Agora cada partida aparece como no minimapa, e as antigas também se corrigem."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "O mapa mostra Top, Mid e Bot, e os horários das mortes não ficam mais um em cima do outro."
-      },
-      {
-        "tipo": "correcao",
-        "texto": "Ao adicionar uma série, se o nome completo não existir, o app procura pelo nome mais curto. Harry Potter e a Pedra Filosofal, por exemplo, está na base só como Harry Potter."
-      }
+      {"tipo": "correcao", "texto": "Mapa das mortes no LoL: de lado vermelho, o top e o bot apareciam trocados. Agora cada partida aparece como no minimapa, e as antigas também se corrigem."},
+      {"tipo": "melhoria", "texto": "O mapa mostra Top, Mid e Bot, e os horários das mortes não ficam mais um em cima do outro."},
+      {"tipo": "correcao", "texto": "Ao adicionar uma série, se o nome completo não existir, o app procura pelo nome mais curto. Harry Potter e a Pedra Filosofal, por exemplo, está na base só como Harry Potter."}
     ]
   },
   {
@@ -265,14 +127,8 @@
     "data": "2026-12-27",
     "titulo": "Filme é filme",
     "itens": [
-      {
-        "tipo": "correcao",
-        "texto": "Filmes vistos na HBO Max, Netflix, Prime Video e Disney+ não são mais confundidos com série. Os que já estavam na lista de não achados também abrem certo."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "Ao adicionar, se não houver nada em Séries, Filmes ou Animes, o app procura sozinho nas outras duas e avisa onde achou."
-      }
+      {"tipo": "correcao", "texto": "Filmes vistos na HBO Max, Netflix, Prime Video e Disney+ não são mais confundidos com série. Os que já estavam na lista de não achados também abrem certo."},
+      {"tipo": "melhoria", "texto": "Ao adicionar, se não houver nada em Séries, Filmes ou Animes, o app procura sozinho nas outras duas e avisa onde achou."}
     ]
   },
   {
@@ -280,30 +136,12 @@
     "data": "2026-12-27",
     "titulo": "Histórico e pros",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "Clique em qualquer jogador da partida, ou de Meus jogos, para ver o histórico dele: elo, campeões, rotas, sequência e as últimas partidas. Clicar em uma partida abre os dois times."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Aba Pros em Runas e build: runas, itens em ordem, habilidades e quem jogou. A lista de partidas vem do lolvvv e os dados, da Riot."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "Runas mais confiáveis: o app compara primeiro a runa principal com a segunda árvore e só depois os detalhes. No empate, ou com poucos jogos no seu elo, vale a escolha dos pros."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "O que pesa no draft agora diz se o fator pesa, quase não muda ou ainda está em dúvida, com a margem, e o acerto vem de várias divisões das partidas."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "As partidas dos patches anteriores passam a ficar guardadas e só entram na conta do draft se melhorarem o acerto."
-      },
-      {
-        "tipo": "correcao",
-        "texto": "A porcentagem de cada rota agora leva em conta quantos jogos existem: 11 vitórias em 16 não aparecem mais como 69%."
-      }
+      {"tipo": "novo", "texto": "Clique em qualquer jogador da partida, ou de Meus jogos, para ver o histórico dele: elo, campeões, rotas, sequência e as últimas partidas. Clicar em uma partida abre os dois times."},
+      {"tipo": "novo", "texto": "Aba Pros em Runas e build: runas, itens em ordem, habilidades e quem jogou. A lista de partidas vem do lolvvv e os dados, da Riot."},
+      {"tipo": "melhoria", "texto": "Runas mais confiáveis: o app compara primeiro a runa principal com a segunda árvore e só depois os detalhes. No empate, ou com poucos jogos no seu elo, vale a escolha dos pros."},
+      {"tipo": "melhoria", "texto": "O que pesa no draft agora diz se o fator pesa, quase não muda ou ainda está em dúvida, com a margem, e o acerto vem de várias divisões das partidas."},
+      {"tipo": "melhoria", "texto": "As partidas dos patches anteriores passam a ficar guardadas e só entram na conta do draft se melhorarem o acerto."},
+      {"tipo": "correcao", "texto": "A porcentagem de cada rota agora leva em conta quantos jogos existem: 11 vitórias em 16 não aparecem mais como 69%."}
     ]
   },
   {
@@ -311,14 +149,8 @@
     "data": "2026-12-26",
     "titulo": "Tela com imagem de fundo",
     "itens": [
-      {
-        "tipo": "correcao",
-        "texto": "Com imagem de fundo, a tela ficava espremida em uma faixa e não acompanhava o tamanho da janela."
-      },
-      {
-        "tipo": "correcao",
-        "texto": "Os cartões da aba Clipes estavam com uma borda e um espaço a mais."
-      }
+      {"tipo": "correcao", "texto": "Com imagem de fundo, a tela ficava espremida em uma faixa e não acompanhava o tamanho da janela."},
+      {"tipo": "correcao", "texto": "Os cartões da aba Clipes estavam com uma borda e um espaço a mais."}
     ]
   },
   {
@@ -326,22 +158,10 @@
     "data": "2026-12-26",
     "titulo": "LoL",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "Aba LoL, com tudo o que o Last Pick faz: draft, a partida ao vivo com elo e campeões dos dez jogadores, runas e build do seu elo, e a análise das suas partidas."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Ícones oficiais de tudo: campeões, itens, runas, feitiços, habilidades, rotas e elos. Passe o mouse para ver o que cada um faz. Ficam guardados no PC e campeão novo aparece sozinho."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Sua chave da Riot, suas partidas, metas, notas e as estatísticas do seu elo vêm do Last Pick sozinhas. O Last Pick continua como está."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "A coleta de partidas do seu elo para enquanto você joga e volta quando o jogo fecha."
-      }
+      {"tipo": "novo", "texto": "Aba LoL, com tudo o que o Last Pick faz: draft, a partida ao vivo com elo e campeões dos dez jogadores, runas e build do seu elo, e a análise das suas partidas."},
+      {"tipo": "novo", "texto": "Ícones oficiais de tudo: campeões, itens, runas, feitiços, habilidades, rotas e elos. Passe o mouse para ver o que cada um faz. Ficam guardados no PC e campeão novo aparece sozinho."},
+      {"tipo": "novo", "texto": "Sua chave da Riot, suas partidas, metas, notas e as estatísticas do seu elo vêm do Last Pick sozinhas. O Last Pick continua como está."},
+      {"tipo": "melhoria", "texto": "A coleta de partidas do seu elo para enquanto você joga e volta quando o jogo fecha."}
     ]
   },
   {
@@ -349,18 +169,9 @@
     "data": "2026-12-26",
     "titulo": "Escolha o áudio do corte",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "No Cortar, escolha quais faixas de áudio vão no vídeo: jogo, seu microfone, Discord, TeamSpeak e PC. O som muda na hora no player, para você ouvir antes de cortar."
-      },
-      {
-        "tipo": "novo",
-        "texto": "A música, o navegador e os outros programas agora ganham uma faixa só deles nos clipes, chamada PC. Vale para os clipes gravados a partir desta versão."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "O app lembra as faixas que você tirou. Também vale para clipes do NVIDIA App e do Discord que tenham mais de uma faixa."
-      }
+      {"tipo": "novo", "texto": "No Cortar, escolha quais faixas de áudio vão no vídeo: jogo, seu microfone, Discord, TeamSpeak e PC. O som muda na hora no player, para você ouvir antes de cortar."},
+      {"tipo": "novo", "texto": "A música, o navegador e os outros programas agora ganham uma faixa só deles nos clipes, chamada PC. Vale para os clipes gravados a partir desta versão."},
+      {"tipo": "melhoria", "texto": "O app lembra as faixas que você tirou. Também vale para clipes do NVIDIA App e do Discord que tenham mais de uma faixa."}
     ]
   },
   {
@@ -368,26 +179,11 @@
     "data": "2026-12-25",
     "titulo": "Barra de busca em cada aba",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "Barra de busca no topo de Animes, Séries, Filmes, Mangás e Jogos. Cada aba só mostra o tipo dela."
-      },
-      {
-        "tipo": "novo",
-        "texto": "A busca mostra junto o que já está na sua estante e o que dá para adicionar, com o botão Adicionar ali mesmo. Em Jogos, entram também os instalados no PC."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "A busca acha sem acento, pelo nome em inglês ou japonês e, na sua estante, com letra trocada."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Ctrl+F vai para a barra e Esc limpa."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "A busca de jogos deixa de fora conteúdo extra, trilha sonora e programas da Steam."
-      }
+      {"tipo": "novo", "texto": "Barra de busca no topo de Animes, Séries, Filmes, Mangás e Jogos. Cada aba só mostra o tipo dela."},
+      {"tipo": "novo", "texto": "A busca mostra junto o que já está na sua estante e o que dá para adicionar, com o botão Adicionar ali mesmo. Em Jogos, entram também os instalados no PC."},
+      {"tipo": "melhoria", "texto": "A busca acha sem acento, pelo nome em inglês ou japonês e, na sua estante, com letra trocada."},
+      {"tipo": "novo", "texto": "Ctrl+F vai para a barra e Esc limpa."},
+      {"tipo": "melhoria", "texto": "A busca de jogos deixa de fora conteúdo extra, trilha sonora e programas da Steam."}
     ]
   },
   {
@@ -395,38 +191,14 @@
     "data": "2026-12-25",
     "titulo": "Discord, TeamSpeak e microfone nos clipes",
     "itens": [
-      {
-        "tipo": "correcao",
-        "texto": "O som do Discord, do TeamSpeak e do resto do PC agora entra nos clipes. O app grava tudo o que sai no seu fone, sem depender de o Windows separar cada programa."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Escolha de microfone nas opções da gravação. No automático, o app usa o mesmo que o Discord ou o TeamSpeak estiver usando."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Conferir antes de jogar: uma barra para cada som mostra, ao vivo, o que está chegando do jogo, dos microfones, do Discord e do TeamSpeak."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Você decide o que entra no clipe: tudo o que sai no fone, ou só o jogo e a conversa."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "Se um som não chegar durante a partida, o app avisa na aba Clipes e escreve no relatório, em vez de deixar a faixa de fora sem dizer nada."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "Clipes com o som baixo demais ficam mais altos sozinhos, sem estourar."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "O player mostra o nome de cada faixa de som dos clipes gravados pelo Tsuzuku."
-      },
-      {
-        "tipo": "correcao",
-        "texto": "Cortar e Diminuir somavam o som do jogo duas vezes nos clipes com várias faixas."
-      }
+      {"tipo": "correcao", "texto": "O som do Discord, do TeamSpeak e do resto do PC agora entra nos clipes. O app grava tudo o que sai no seu fone, sem depender de o Windows separar cada programa."},
+      {"tipo": "novo", "texto": "Escolha de microfone nas opções da gravação. No automático, o app usa o mesmo que o Discord ou o TeamSpeak estiver usando."},
+      {"tipo": "novo", "texto": "Conferir antes de jogar: uma barra para cada som mostra, ao vivo, o que está chegando do jogo, dos microfones, do Discord e do TeamSpeak."},
+      {"tipo": "novo", "texto": "Você decide o que entra no clipe: tudo o que sai no fone, ou só o jogo e a conversa."},
+      {"tipo": "melhoria", "texto": "Se um som não chegar durante a partida, o app avisa na aba Clipes e escreve no relatório, em vez de deixar a faixa de fora sem dizer nada."},
+      {"tipo": "melhoria", "texto": "Clipes com o som baixo demais ficam mais altos sozinhos, sem estourar."},
+      {"tipo": "melhoria", "texto": "O player mostra o nome de cada faixa de som dos clipes gravados pelo Tsuzuku."},
+      {"tipo": "correcao", "texto": "Cortar e Diminuir somavam o som do jogo duas vezes nos clipes com várias faixas."}
     ]
   },
   {
@@ -434,38 +206,14 @@
     "data": "2026-12-25",
     "titulo": "Gravação refeita para não pesar no jogo",
     "itens": [
-      {
-        "tipo": "correcao",
-        "texto": "A gravação dos jogos foi refeita. Agora o jogo sempre passa na frente: antes, o gravador pedia prioridade alta para a placa e o processador."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "O gravador roda separado do app. Se ele travar ou pesar, o Tsuzuku fecha só ele."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "Só a placa de vídeo dedicada grava. Se ela não aceitar, o app avisa e não grava, em vez de usar o processador."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Freio automático: a gravação começa em 720p, só sobe se o PC estiver folgado e baixa ou desliga sozinha se pesar por alguns segundos."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Teste de 3 minutos no Modo Treino do LoL: a gravação vem desligada nesta versão e só vale nas partidas normais depois de passar nele. Ligue na aba Clipes."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "No LoL, a gravação começa só depois do carregamento, com a partida já rolando."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "Miniaturas e a análise dos clipes esperam a partida acabar."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Relatório da gravação, segundo a segundo, para descobrir o que aconteceu se algo der errado."
-      }
+      {"tipo": "correcao", "texto": "A gravação dos jogos foi refeita. Agora o jogo sempre passa na frente: antes, o gravador pedia prioridade alta para a placa e o processador."},
+      {"tipo": "melhoria", "texto": "O gravador roda separado do app. Se ele travar ou pesar, o Tsuzuku fecha só ele."},
+      {"tipo": "melhoria", "texto": "Só a placa de vídeo dedicada grava. Se ela não aceitar, o app avisa e não grava, em vez de usar o processador."},
+      {"tipo": "novo", "texto": "Freio automático: a gravação começa em 720p, só sobe se o PC estiver folgado e baixa ou desliga sozinha se pesar por alguns segundos."},
+      {"tipo": "novo", "texto": "Teste de 3 minutos no Modo Treino do LoL: a gravação vem desligada nesta versão e só vale nas partidas normais depois de passar nele. Ligue na aba Clipes."},
+      {"tipo": "melhoria", "texto": "No LoL, a gravação começa só depois do carregamento, com a partida já rolando."},
+      {"tipo": "melhoria", "texto": "Miniaturas e a análise dos clipes esperam a partida acabar."},
+      {"tipo": "novo", "texto": "Relatório da gravação, segundo a segundo, para descobrir o que aconteceu se algo der errado."}
     ]
   },
   {
@@ -473,34 +221,13 @@
     "data": "2026-12-24",
     "titulo": "O app grava suas jogadas",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "O Tsuzuku pode gravar seus jogos: ele guarda os últimos momentos na memória e um atalho (Alt+F8) salva o que acabou de acontecer, em qualquer jogo da sua estante. Ligue na aba Clipes."
-      },
-      {
-        "tipo": "novo",
-        "texto": "No League of Legends, os clipes saem sozinhos: double kill para cima, ace, barão e dragão roubados. Lances seguidos viram um clipe só, e você escolhe o que conta."
-      },
-      {
-        "tipo": "novo",
-        "texto": "O som do jogo, o seu microfone, o Discord e o TeamSpeak ficam em faixas separadas dentro do clipe."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Aba Talvez: nos outros jogos, o app separa os momentos em que o jogo ficou barulhento e você gritou junto, para você decidir se ficam."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Teste de quadros por segundo: compara o seu jogo gravando e sem gravar, no seu PC."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "O app ficou mais rápido: abre, troca de aba e atualiza a tela em menos tempo, principalmente com a estante grande."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "As capas não piscam mais quando a tela atualiza."
-      }
+      {"tipo": "novo", "texto": "O Tsuzuku pode gravar seus jogos: ele guarda os últimos momentos na memória e um atalho (Alt+F8) salva o que acabou de acontecer, em qualquer jogo da sua estante. Ligue na aba Clipes."},
+      {"tipo": "novo", "texto": "No League of Legends, os clipes saem sozinhos: double kill para cima, ace, barão e dragão roubados. Lances seguidos viram um clipe só, e você escolhe o que conta."},
+      {"tipo": "novo", "texto": "O som do jogo, o seu microfone, o Discord e o TeamSpeak ficam em faixas separadas dentro do clipe."},
+      {"tipo": "novo", "texto": "Aba Talvez: nos outros jogos, o app separa os momentos em que o jogo ficou barulhento e você gritou junto, para você decidir se ficam."},
+      {"tipo": "novo", "texto": "Teste de quadros por segundo: compara o seu jogo gravando e sem gravar, no seu PC."},
+      {"tipo": "melhoria", "texto": "O app ficou mais rápido: abre, troca de aba e atualiza a tela em menos tempo, principalmente com a estante grande."},
+      {"tipo": "melhoria", "texto": "As capas não piscam mais quando a tela atualiza."}
     ]
   },
   {
@@ -508,26 +235,11 @@
     "data": "2026-12-23",
     "titulo": "Extensão para Netflix, Prime, HBO, Disney+ e Crunchyroll",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "Extensão do navegador: o app sabe o episódio certo que você está vendo na Netflix, Prime Video, HBO Max, Disney+ e Crunchyroll, e no fim pergunta a nota em cima do vídeo, até em tela cheia. A nota já marca o episódio. Instale em Ajustes, Assistir e ler."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Se o nome no site for diferente do da sua estante, como Round 6 e Squid Game, o app pergunta qual é uma vez e lembra."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Com a extensão, o status no Discord também mostra o que você vê nesses sites."
-      },
-      {
-        "tipo": "correcao",
-        "texto": "A busca rápida podia abrir e sumir na mesma hora se outra janela aparecesse junto."
-      },
-      {
-        "tipo": "correcao",
-        "texto": "O app podia travar ao abrir a janela por um aviso do Windows."
-      }
+      {"tipo": "novo", "texto": "Extensão do navegador: o app sabe o episódio certo que você está vendo na Netflix, Prime Video, HBO Max, Disney+ e Crunchyroll, e no fim pergunta a nota em cima do vídeo, até em tela cheia. A nota já marca o episódio. Instale em Ajustes, Assistir e ler."},
+      {"tipo": "novo", "texto": "Se o nome no site for diferente do da sua estante, como Round 6 e Squid Game, o app pergunta qual é uma vez e lembra."},
+      {"tipo": "novo", "texto": "Com a extensão, o status no Discord também mostra o que você vê nesses sites."},
+      {"tipo": "correcao", "texto": "A busca rápida podia abrir e sumir na mesma hora se outra janela aparecesse junto."},
+      {"tipo": "correcao", "texto": "O app podia travar ao abrir a janela por um aviso do Windows."}
     ]
   },
   {
@@ -535,46 +247,16 @@
     "data": "2026-12-23",
     "titulo": "Nota de cada episódio, pular abertura e listas",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "No fim de cada episódio, o app pergunta a sua nota. As notas ficam na ficha da obra, onde também dá para dar, mudar e tirar. Se não quiser a pergunta, desligue em Ajustes, Assistir e ler."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Pular abertura: no player, marque uma vez onde a abertura começa e termina. O app acha a mesma música nos outros episódios e pode pular sozinho."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Listas: junte animes, séries, filmes, mangás e jogos do jeito que quiser."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Histórico, na tela Hoje: veja o que marcou e volte atrás se marcou errado."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Aviso de temporada nova das séries que você terminou."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Mangás do PC em duas páginas lado a lado, e o próximo capítulo já fica carregado."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Com o app só na bandeja e sem jogo aberto, ele se atualiza sozinho. Dá para desligar em Ajustes, Versão."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "A pergunta para marcar o que você vê no navegador agora vem no fim do episódio, e não na metade."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "A ficha mostra quantos episódios faltam e quanto tempo isso dá. As abas de animes, séries e filmes mostram o total."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "Ajustes separados por assunto, com busca."
-      }
+      {"tipo": "novo", "texto": "No fim de cada episódio, o app pergunta a sua nota. As notas ficam na ficha da obra, onde também dá para dar, mudar e tirar. Se não quiser a pergunta, desligue em Ajustes, Assistir e ler."},
+      {"tipo": "novo", "texto": "Pular abertura: no player, marque uma vez onde a abertura começa e termina. O app acha a mesma música nos outros episódios e pode pular sozinho."},
+      {"tipo": "novo", "texto": "Listas: junte animes, séries, filmes, mangás e jogos do jeito que quiser."},
+      {"tipo": "novo", "texto": "Histórico, na tela Hoje: veja o que marcou e volte atrás se marcou errado."},
+      {"tipo": "novo", "texto": "Aviso de temporada nova das séries que você terminou."},
+      {"tipo": "novo", "texto": "Mangás do PC em duas páginas lado a lado, e o próximo capítulo já fica carregado."},
+      {"tipo": "novo", "texto": "Com o app só na bandeja e sem jogo aberto, ele se atualiza sozinho. Dá para desligar em Ajustes, Versão."},
+      {"tipo": "melhoria", "texto": "A pergunta para marcar o que você vê no navegador agora vem no fim do episódio, e não na metade."},
+      {"tipo": "melhoria", "texto": "A ficha mostra quantos episódios faltam e quanto tempo isso dá. As abas de animes, séries e filmes mostram o total."},
+      {"tipo": "melhoria", "texto": "Ajustes separados por assunto, com busca."}
     ]
   },
   {
@@ -582,46 +264,16 @@
     "data": "2026-12-23",
     "titulo": "Montagem melhor, clipes menores e limite por jogo",
     "itens": [
-      {
-        "tipo": "melhoria",
-        "texto": "A janela abre do tamanho e no lugar em que você deixou."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "Os cortes usam a sua placa NVIDIA e ficam bem mais rápidos. Se preferir como era, desligue em Ajustes."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "Juntar num vídeo agora deixa usar só um pedaço de cada clipe, sai em pé, tem passagem de um para o outro e música de fundo do seu PC."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Diminuir clipes: refaz os antigos num tamanho menor, no mesmo lugar. O original vai para a Lixeira."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Clipes repetidos: quando o NVIDIA App e o Discord gravaram a mesma jogada, escolha com qual ficar. Fica em Liberar espaço."
-      },
-      {
-        "tipo": "novo",
-        "texto": "O player marca os momentos mais barulhentos do clipe. Aperte G para pular para o próximo."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Limite de horas por dia para cada jogo, na página dele."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "Os programas que abrem junto com o jogo abrem também quando você não usa o Jogar."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "A busca rápida acha também os clipes que têm nome."
-      },
-      {
-        "tipo": "correcao",
-        "texto": "Clipes em pé apareciam sem miniatura."
-      }
+      {"tipo": "melhoria", "texto": "A janela abre do tamanho e no lugar em que você deixou."},
+      {"tipo": "melhoria", "texto": "Os cortes usam a sua placa NVIDIA e ficam bem mais rápidos. Se preferir como era, desligue em Ajustes."},
+      {"tipo": "melhoria", "texto": "Juntar num vídeo agora deixa usar só um pedaço de cada clipe, sai em pé, tem passagem de um para o outro e música de fundo do seu PC."},
+      {"tipo": "novo", "texto": "Diminuir clipes: refaz os antigos num tamanho menor, no mesmo lugar. O original vai para a Lixeira."},
+      {"tipo": "novo", "texto": "Clipes repetidos: quando o NVIDIA App e o Discord gravaram a mesma jogada, escolha com qual ficar. Fica em Liberar espaço."},
+      {"tipo": "novo", "texto": "O player marca os momentos mais barulhentos do clipe. Aperte G para pular para o próximo."},
+      {"tipo": "novo", "texto": "Limite de horas por dia para cada jogo, na página dele."},
+      {"tipo": "melhoria", "texto": "Os programas que abrem junto com o jogo abrem também quando você não usa o Jogar."},
+      {"tipo": "melhoria", "texto": "A busca rápida acha também os clipes que têm nome."},
+      {"tipo": "correcao", "texto": "Clipes em pé apareciam sem miniatura."}
     ]
   },
   {
@@ -629,30 +281,12 @@
     "data": "2026-12-23",
     "titulo": "Clipes para TikTok, página do jogo e animes da temporada",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "Corte em pé, para TikTok, Shorts e Reels: escolha a parte da tela arrastando o quadro, ou use a tela toda com o fundo desfocado."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Texto e câmera lenta no corte, com prévia em cima do vídeo."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Página do jogo: clique na capa e veja as horas por semana, os clipes, a rotina, as anotações e o que tocou jogando."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Abre junto: escolha programas para abrir com o jogo, como o Discord e o Spotify."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Continuações: quando anunciarem, marcarem data ou estrear a continuação de um anime que você terminou, o app avisa e põe na fila com um clique. Todas ficam em Descobrir."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Animes da temporada: tudo o que está saindo agora, por popularidade, nota ou dia da semana."
-      }
+      {"tipo": "novo", "texto": "Corte em pé, para TikTok, Shorts e Reels: escolha a parte da tela arrastando o quadro, ou use a tela toda com o fundo desfocado."},
+      {"tipo": "novo", "texto": "Texto e câmera lenta no corte, com prévia em cima do vídeo."},
+      {"tipo": "novo", "texto": "Página do jogo: clique na capa e veja as horas por semana, os clipes, a rotina, as anotações e o que tocou jogando."},
+      {"tipo": "novo", "texto": "Abre junto: escolha programas para abrir com o jogo, como o Discord e o Spotify."},
+      {"tipo": "novo", "texto": "Continuações: quando anunciarem, marcarem data ou estrear a continuação de um anime que você terminou, o app avisa e põe na fila com um clique. Todas ficam em Descobrir."},
+      {"tipo": "novo", "texto": "Animes da temporada: tudo o que está saindo agora, por popularidade, nota ou dia da semana."}
     ]
   },
   {
@@ -660,46 +294,16 @@
     "data": "2026-12-23",
     "titulo": "Cortar clipes, pasta única e status no Discord",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "Cortar: no player, marque o começo e o fim da jogada. O vídeo sai no tamanho que cabe no Discord e já fica copiado, é só dar Ctrl+V."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Jogos da Área de Trabalho: em Jogos, escolha os atalhos e abra tudo pelo app. Também dá para escolher o atalho na ficha do jogo."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Juntar num vídeo: escolha vários clipes e faça uma montagem."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Clipes com estrela, nome e busca. Em Liberar espaço, você separa os antigos e manda para a Lixeira."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Ao fechar um jogo, um aviso mostra quanto tempo você jogou e abre os clipes novos."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Pasta dos baixados: mostre onde você baixa animes, séries, filmes e mangás, e o app liga cada arquivo à ficha certa."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Chegou um episódio ou capítulo na pasta: o app avisa, e ele aparece em Hoje, pronto para abrir."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Mostrar no Discord o que você está vendo ou lendo, com a capa. Ligue em Ajustes."
-      },
-      {
-        "tipo": "correcao",
-        "texto": "As miniaturas dos clipes ainda demoravam muito para ser criadas, uns 20 segundos cada. Agora levam menos de 1."
-      },
-      {
-        "tipo": "correcao",
-        "texto": "Salvar a ficha de um jogo da Epic Games ou da Battle.net estragava o link dele. Os que já tinham estragado foram consertados."
-      }
+      {"tipo": "novo", "texto": "Cortar: no player, marque o começo e o fim da jogada. O vídeo sai no tamanho que cabe no Discord e já fica copiado, é só dar Ctrl+V."},
+      {"tipo": "novo", "texto": "Jogos da Área de Trabalho: em Jogos, escolha os atalhos e abra tudo pelo app. Também dá para escolher o atalho na ficha do jogo."},
+      {"tipo": "novo", "texto": "Juntar num vídeo: escolha vários clipes e faça uma montagem."},
+      {"tipo": "novo", "texto": "Clipes com estrela, nome e busca. Em Liberar espaço, você separa os antigos e manda para a Lixeira."},
+      {"tipo": "novo", "texto": "Ao fechar um jogo, um aviso mostra quanto tempo você jogou e abre os clipes novos."},
+      {"tipo": "novo", "texto": "Pasta dos baixados: mostre onde você baixa animes, séries, filmes e mangás, e o app liga cada arquivo à ficha certa."},
+      {"tipo": "novo", "texto": "Chegou um episódio ou capítulo na pasta: o app avisa, e ele aparece em Hoje, pronto para abrir."},
+      {"tipo": "novo", "texto": "Mostrar no Discord o que você está vendo ou lendo, com a capa. Ligue em Ajustes."},
+      {"tipo": "correcao", "texto": "As miniaturas dos clipes ainda demoravam muito para ser criadas, uns 20 segundos cada. Agora levam menos de 1."},
+      {"tipo": "correcao", "texto": "Salvar a ficha de um jogo da Epic Games ou da Battle.net estragava o link dele. Os que já tinham estragado foram consertados."}
     ]
   },
   {
@@ -707,18 +311,9 @@
     "data": "2026-12-23",
     "titulo": "Miniaturas dos clipes na hora",
     "itens": [
-      {
-        "tipo": "melhoria",
-        "texto": "As miniaturas dos clipes ficam guardadas: cada uma é feita uma vez só e depois aparece na hora, mesmo fechando o app."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "O app adianta as miniaturas em segundo plano, com prioridade baixa. Com um jogo aberto, ele espera, a não ser que você abra a aba Clipes."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "As que estão na sua tela são feitas primeiro."
-      }
+      {"tipo": "melhoria", "texto": "As miniaturas dos clipes ficam guardadas: cada uma é feita uma vez só e depois aparece na hora, mesmo fechando o app."},
+      {"tipo": "melhoria", "texto": "O app adianta as miniaturas em segundo plano, com prioridade baixa. Com um jogo aberto, ele espera, a não ser que você abra a aba Clipes."},
+      {"tipo": "melhoria", "texto": "As que estão na sua tela são feitas primeiro."}
     ]
   },
   {
@@ -726,10 +321,7 @@
     "data": "2026-12-23",
     "titulo": "Avisos com o nome certo",
     "itens": [
-      {
-        "tipo": "correcao",
-        "texto": "Os avisos do Windows ainda apareciam como The Gaming. Agora aparecem como Tsuzuku, com o ícone novo."
-      }
+      {"tipo": "correcao", "texto": "Os avisos do Windows ainda apareciam como The Gaming. Agora aparecem como Tsuzuku, com o ícone novo."}
     ]
   },
   {
@@ -737,14 +329,8 @@
     "data": "2026-12-23",
     "titulo": "Clipes do Discord juntos por jogo",
     "itens": [
-      {
-        "tipo": "correcao",
-        "texto": "Cada clipe do Discord virava um jogo separado, por causa do código no nome do arquivo. Agora ficam todos na sessão do jogo certo."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "A data do clipe é a de quando ele foi gravado, mesmo se você copiou o arquivo para outra pasta."
-      }
+      {"tipo": "correcao", "texto": "Cada clipe do Discord virava um jogo separado, por causa do código no nome do arquivo. Agora ficam todos na sessão do jogo certo."},
+      {"tipo": "melhoria", "texto": "A data do clipe é a de quando ele foi gravado, mesmo se você copiou o arquivo para outra pasta."}
     ]
   },
   {
@@ -752,26 +338,11 @@
     "data": "2026-12-23",
     "titulo": "Player de vídeo, clipes e o que você tem baixado",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "Aba Clipes: os clipes do NVIDIA App e do Discord, separados por jogo. Se você salva em outra pasta, escolha em Pastas."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Player de vídeo no app: troca legenda e dublagem, abre arquivos de legenda e de áudio, acerta atraso e tamanho, pula a abertura e volta de onde você parou. Na primeira vez ele baixa 44 MB."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Anime, série e filme baixados: escolha a pasta ou o arquivo na ficha e assista pelo app. O episódio é marcado sozinho no fim."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Mangá, manhua e manhwa baixados: abra pastas de imagens, .cbz e .zip no leitor do app."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "A Estante virou cinco abas: Animes, Séries, Filmes, Mangás e Jogos. Cada uma lembra o filtro que você deixou."
-      }
+      {"tipo": "novo", "texto": "Aba Clipes: os clipes do NVIDIA App e do Discord, separados por jogo. Se você salva em outra pasta, escolha em Pastas."},
+      {"tipo": "novo", "texto": "Player de vídeo no app: troca legenda e dublagem, abre arquivos de legenda e de áudio, acerta atraso e tamanho, pula a abertura e volta de onde você parou. Na primeira vez ele baixa 44 MB."},
+      {"tipo": "novo", "texto": "Anime, série e filme baixados: escolha a pasta ou o arquivo na ficha e assista pelo app. O episódio é marcado sozinho no fim."},
+      {"tipo": "novo", "texto": "Mangá, manhua e manhwa baixados: abra pastas de imagens, .cbz e .zip no leitor do app."},
+      {"tipo": "melhoria", "texto": "A Estante virou cinco abas: Animes, Séries, Filmes, Mangás e Jogos. Cada uma lembra o filtro que você deixou."}
     ]
   },
   {
@@ -779,14 +350,8 @@
     "data": "2026-12-23",
     "titulo": "Agora é Tsuzuku",
     "itens": [
-      {
-        "tipo": "aviso",
-        "texto": "O app mudou de nome para Tsuzuku (つづく, o continua… do fim do episódio). Na primeira vez ele fecha e reabre sozinho para trocar os atalhos. Sua estante, músicas e ajustes continuam iguais."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Ícone novo, também na página do celular."
-      }
+      {"tipo": "aviso", "texto": "O app mudou de nome para Tsuzuku (つづく, o continua… do fim do episódio). Na primeira vez ele fecha e reabre sozinho para trocar os atalhos. Sua estante, músicas e ajustes continuam iguais."},
+      {"tipo": "novo", "texto": "Ícone novo, também na página do celular."}
     ]
   },
   {
@@ -794,18 +359,9 @@
     "data": "2026-12-23",
     "titulo": "Vídeo do YouTube fora das músicas e MyAnimeList na estante",
     "itens": [
-      {
-        "tipo": "correcao",
-        "texto": "O que toca no navegador não entra mais nas músicas, nem aparece no player. Os vídeos que já tinham entrado saíram da lista e da retrospectiva."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Se você ouve música pelo navegador, ligue Contar o que toca no navegador em Ajustes, e tudo volta."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Botão Trazer do MyAnimeList na Estante: escreva só o seu usuário e o catálogo aparece no app. Depois, o que você adicionar ou marcar lá entra aqui sozinho."
-      }
+      {"tipo": "correcao", "texto": "O que toca no navegador não entra mais nas músicas, nem aparece no player. Os vídeos que já tinham entrado saíram da lista e da retrospectiva."},
+      {"tipo": "novo", "texto": "Se você ouve música pelo navegador, ligue Contar o que toca no navegador em Ajustes, e tudo volta."},
+      {"tipo": "novo", "texto": "Botão Trazer do MyAnimeList na Estante: escreva só o seu usuário e o catálogo aparece no app. Depois, o que você adicionar ou marcar lá entra aqui sozinho."}
     ]
   },
   {
@@ -813,46 +369,16 @@
     "data": "2026-12-22",
     "titulo": "Marca sozinho, leitor, celular, busca rápida e muito mais",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "O app percebe o que você está vendo na Crunchyroll ou lendo no navegador e pergunta se quer marcar. Dá para deixar marcando sozinho, em Ajustes."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Ler no app: abre o site do mangá ou manhua sem pop-up, rola a página sozinho e salva o capítulo."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Busca rápida com Ctrl+Alt+G, por cima de qualquer programa: abre uma obra, um jogo ou marca mais um."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Estante no celular pelo Wi-Fi de casa: leia o QR code em Ajustes."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Página Descobrir: sugestões a partir das suas notas, jogos de graça da Epic e promoções do que está na sua fila."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Metas por semana ou mês, limite de horas de jogo, sequência de dias e conquistas."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Retrospectiva em imagem, para salvar ou colar no Discord."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Seu progresso pode ir para o MyAnimeList. Ligue em Ajustes."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Busca de filmes de cinema, e as horas que você já tinha nos jogos da Steam."
-      },
-      {
-        "tipo": "melhoria",
-        "texto": "Até 12 imagens de tema, com troca por dia ou por parte do dia."
-      }
+      {"tipo": "novo", "texto": "O app percebe o que você está vendo na Crunchyroll ou lendo no navegador e pergunta se quer marcar. Dá para deixar marcando sozinho, em Ajustes."},
+      {"tipo": "novo", "texto": "Ler no app: abre o site do mangá ou manhua sem pop-up, rola a página sozinho e salva o capítulo."},
+      {"tipo": "novo", "texto": "Busca rápida com Ctrl+Alt+G, por cima de qualquer programa: abre uma obra, um jogo ou marca mais um."},
+      {"tipo": "novo", "texto": "Estante no celular pelo Wi-Fi de casa: leia o QR code em Ajustes."},
+      {"tipo": "novo", "texto": "Página Descobrir: sugestões a partir das suas notas, jogos de graça da Epic e promoções do que está na sua fila."},
+      {"tipo": "novo", "texto": "Metas por semana ou mês, limite de horas de jogo, sequência de dias e conquistas."},
+      {"tipo": "novo", "texto": "Retrospectiva em imagem, para salvar ou colar no Discord."},
+      {"tipo": "novo", "texto": "Seu progresso pode ir para o MyAnimeList. Ligue em Ajustes."},
+      {"tipo": "novo", "texto": "Busca de filmes de cinema, e as horas que você já tinha nos jogos da Steam."},
+      {"tipo": "melhoria", "texto": "Até 12 imagens de tema, com troca por dia ou por parte do dia."}
     ]
   },
   {
@@ -860,38 +386,14 @@
     "data": "2026-12-22",
     "titulo": "MyAnimeList, Crunchyroll, Epic Games, Battle.net e tema com a sua imagem",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "Faça um tema com qualquer imagem: ela vira o fundo e as cores do app saem dela. Fica em Ajustes, Aparência."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Traga sua lista de animes e mangás do MyAnimeList pelo nome de usuário, em Ajustes: situação, episódio ou capítulo em que parou e nota."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Lista privada também dá: exporte no site e escolha o arquivo no app."
-      },
-      {
-        "tipo": "novo",
-        "texto": "A ficha de cada anime e mangá tem o botão Ver no MyAnimeList."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Animes que estão na Crunchyroll já vêm com o botão Assistir na Crunchyroll."
-      },
-      {
-        "tipo": "novo",
-        "texto": "O app acha os jogos instalados pela Epic Games, Battle.net e Steam: adicione todos de uma vez e abra direto por aqui."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Horas dos jogos da Steam contam sozinhas, sem escolher o programa."
-      },
-      {
-        "tipo": "correcao",
-        "texto": "Obras importadas como completas não contam mais como terminadas neste ano na Retrospectiva. Quem já trouxe do AniList pode trazer de novo para acertar as datas."
-      }
+      {"tipo": "novo", "texto": "Faça um tema com qualquer imagem: ela vira o fundo e as cores do app saem dela. Fica em Ajustes, Aparência."},
+      {"tipo": "novo", "texto": "Traga sua lista de animes e mangás do MyAnimeList pelo nome de usuário, em Ajustes: situação, episódio ou capítulo em que parou e nota."},
+      {"tipo": "novo", "texto": "Lista privada também dá: exporte no site e escolha o arquivo no app."},
+      {"tipo": "novo", "texto": "A ficha de cada anime e mangá tem o botão Ver no MyAnimeList."},
+      {"tipo": "novo", "texto": "Animes que estão na Crunchyroll já vêm com o botão Assistir na Crunchyroll."},
+      {"tipo": "novo", "texto": "O app acha os jogos instalados pela Epic Games, Battle.net e Steam: adicione todos de uma vez e abra direto por aqui."},
+      {"tipo": "novo", "texto": "Horas dos jogos da Steam contam sozinhas, sem escolher o programa."},
+      {"tipo": "correcao", "texto": "Obras importadas como completas não contam mais como terminadas neste ano na Retrospectiva. Quem já trouxe do AniList pode trazer de novo para acertar as datas."}
     ]
   },
   {
@@ -899,30 +401,12 @@
     "data": "2026-12-22",
     "titulo": "Nome novo, atualização pelo app e imagens em tudo",
     "itens": [
-      {
-        "tipo": "aviso",
-        "texto": "O app agora se chama The Gaming. A estante, as músicas e as horas que você já tinha na Toca vêm junto."
-      },
-      {
-        "tipo": "novo",
-        "texto": "O app procura versão nova a cada 5 minutos e mostra o botão Atualizar agora. Ela baixa, confere, troca e reabre sozinha, sem mexer nos seus dados."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Capas e fotos entram sozinhas em jogos, músicas, álbuns e artistas quando o nome bate."
-      },
-      {
-        "tipo": "novo",
-        "texto": "Dá para trocar qualquer imagem: buscar na internet, escolher do computador, colar com Ctrl+V ou usar um endereço."
-      },
-      {
-        "tipo": "novo",
-        "texto": "O ícone do jogo é pego do próprio programa quando ele abre."
-      },
-      {
-        "tipo": "correcao",
-        "texto": "Capas de jogos novos da Steam que não apareciam."
-      }
+      {"tipo": "aviso", "texto": "O app agora se chama The Gaming. A estante, as músicas e as horas que você já tinha na Toca vêm junto."},
+      {"tipo": "novo", "texto": "O app procura versão nova a cada 5 minutos e mostra o botão Atualizar agora. Ela baixa, confere, troca e reabre sozinha, sem mexer nos seus dados."},
+      {"tipo": "novo", "texto": "Capas e fotos entram sozinhas em jogos, músicas, álbuns e artistas quando o nome bate."},
+      {"tipo": "novo", "texto": "Dá para trocar qualquer imagem: buscar na internet, escolher do computador, colar com Ctrl+V ou usar um endereço."},
+      {"tipo": "novo", "texto": "O ícone do jogo é pego do próprio programa quando ele abre."},
+      {"tipo": "correcao", "texto": "Capas de jogos novos da Steam que não apareciam."}
     ]
   },
   {
@@ -930,10 +414,7 @@
     "data": "2026-12-22",
     "titulo": "Primeira versão",
     "itens": [
-      {
-        "tipo": "novo",
-        "texto": "Estante, agenda da semana, músicas mais ouvidas, rotina dos jogos e retrospectiva."
-      }
+      {"tipo": "novo", "texto": "Estante, agenda da semana, músicas mais ouvidas, rotina dos jogos e retrospectiva."}
     ]
   }
 ]
