@@ -38,6 +38,12 @@ fn guardado(m: &Mutex<Connection>, k: &str, f: impl FnOnce() -> Result<Value, St
     }
 }
 
+/// A imagem larga da obra, guardada por uma semana.
+pub fn arte(m: &Mutex<Connection>, id: i64) -> Result<Value, String> {
+    let (s, i): (String, String) = m.lock().unwrap().query_row("SELECT COALESCE(source,''), COALESCE(source_id,'') FROM items WHERE id=?1", [id], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| e.to_string())?;
+    guardado(m, &format!("arte|{s}|{i}"), || Ok(api::arte(&s, &i)?.as_str().filter(|u| u.starts_with("https://")).map(|u| json!(u)).unwrap_or_default()))
+}
+
 /* ---------- a ordem, em animes e mangas ---------- */
 
 /// (obra, relacao, a outra). "A SEQUEL B": B continua A.

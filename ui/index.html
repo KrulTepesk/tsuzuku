@@ -1,16 +1,19 @@
 <!doctype html>
-<html lang="pt-BR">
-<head><meta charset="utf-8"><title>Tsuzuku</title><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="lol.css"></head>
+<html lang="pt-BR" class="app">
+<head><meta charset="utf-8"><title>Tsuzuku</title><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="lol.css"><link rel="stylesheet" href="visual.css"></head>
 <body>
 <div id="fundo"></div>
 <aside>
   <div class="marca"><img src="icone.png" alt="">Tsuzuku</div>
-  <nav id="nav"></nav>
+  <div class="vac"><button class="rdb" data-a="lupa" aria-label="Procurar em tudo" title="Procurar em tudo"><svg viewBox="0 0 24 24"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16.500 16.500 21 21"/></svg></button><button class="rdb" data-a="add" aria-label="Adicionar" title="Adicionar"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <nav id="nav" aria-label="Abas"></nav>
   <div id="player"></div>
 </aside>
 <div id="col"><div id="up" role="status"></div><div id="sug" role="status"></div><div id="tarefa" role="status"></div><main id="main" tabindex="-1"></main></div>
+<div id="extra"></div>
+<div id="mais" hidden></div>
 <dialog id="dlg"></dialog>
 <dialog id="dlg2"></dialog>
 <div id="avisos" role="status"></div>
-<script src="util.js"></script><script src="app.js"></script><script src="lol.js"></script>
+<script src="util.js"></script><script src="app.js"></script><script src="lol.js"></script><script src="visual.js"></script>
 </body></html>

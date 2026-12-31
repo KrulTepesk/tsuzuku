@@ -290,7 +290,7 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='cnome')co.nome
 async function lefila(){const n0=nt;carregou=aplicou=false;if(!co.on)co=CO0();if(painel==='co'){fechaCorte();abrePainel('')}F=await call('pl_estado');$('#fim').hidden=true;topo();if(painel)abrePainel(painel);if(n0){nt=n0;mostraNota(25000)}buscaAb()}
 async function comeca(){
   espera('Abrindo…');await lefila();
-  try{pref=JSON.parse((await call('settings')).player||'{}')||{}}catch{pref={}}
+  try{const c=await call('settings');veste(c,true);pref=JSON.parse(c.player||'{}')||{}}catch{pref={}}
   try{
     await call('pl_inicia');abreCorte();
     for(const[k,v]of[['volume',pref.volume],['sub-scale',pref['sub-scale']],['sub-ass-override',pref.estilo?'force':'scale'],['af',pref.nivel?'dynaudnorm=g=5:f=250:r=0.9:p=0.5':'']])if(v!=null)mpv('set_property',k,v).catch(()=>{});

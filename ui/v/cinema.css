@@ -1,0 +1,28 @@
+@font-face{font-family:Dela;src:url(../f/anton.ttf)}@font-face{font-family:Zen;font-weight:400;src:url(fig4.woff2)}@font-face{font-family:Zen;font-weight:500;src:url(fig5.woff2)}@font-face{font-family:Zen;font-weight:700;src:url(fig7.woff2)}
+:root[data-v=cinema]{--bg:#0f0a20;--side:#170f2e;--sup:#1d1539;--sup2:#2b1c4f;--line:#3f3166;--ink:#fff4e2;--mute:#c9bddc;--acc:#ff5347;--acc-ink:#1a0b12;--nov:#ffb877;--vby:84px;--vbx:48px}
+[data-v=cinema] body{font-size:15.5px}[data-v=cinema] :is(h1,h2,h3){letter-spacing:.2px}[data-v=cinema] h1{font-size:46px;text-transform:uppercase}[data-v=cinema] h2{font-size:25px}
+.app[data-v=cinema] body{grid-template:76px minmax(0,1fr) auto/auto minmax(0,1fr) auto}
+.app[data-v=cinema] aside{display:contents}
+.app[data-v=cinema] .marca{grid-area:1/1;font-size:0;padding:0 18px 0 48px;gap:0;z-index:3}
+.app[data-v=cinema] nav{grid-area:1/2;display:flex;align-items:center;gap:2px;overflow:hidden;z-index:3}
+.app[data-v=cinema] nav button{padding:8px 13px;border-radius:22px;min-height:42px;color:#e6dcf2;font-weight:700}.app[data-v=cinema] nav button[aria-current]{background:var(--ink);color:#1a1036}.app[data-v=cinema] nav button:hover:not([aria-current]){background:#ffffff1f}
+.app[data-v=cinema] .vac{grid-area:1/3;align-items:center;padding:0 48px 0 12px;z-index:3}.app[data-v=cinema] .rdb{background:#1a1036}
+.app[data-v=cinema] body::before{content:'';grid-area:1/1/2/4;background:var(--bg);z-index:2;transition:opacity .15s}
+.app[data-v=cinema][data-pag=hoje]:not(.rolou) body:not(:has(:is(#up,#sug,#tarefa)>*))::before{opacity:0}
+.app[data-v=cinema] #col{grid-area:2/1/3/4}.app[data-v=cinema][data-pag=hoje] body:not(:has(:is(#up,#sug,#tarefa)>*)) #col{grid-row:1/3}
+.app[data-v=cinema] main{padding:24px 48px 50px}.app[data-v=cinema][data-pag=hoje] main{padding:0}
+.app[data-v=cinema] #player{grid-area:3/1/4/4;width:310px;margin:0 0 0 48px;align-self:center;z-index:2}
+.app[data-v=cinema] #extra{display:grid;grid-area:3/1/4/4;background:var(--side);grid-template-columns:1.2fr 1fr 1.2fr;gap:30px;align-items:center;min-height:78px;padding:10px 48px 10px 400px;font-size:14.5px}
+.app[data-v=cinema] body:has(#player:empty) #extra{padding-left:48px}
+[data-v=cinema] .vh{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:max(520px,calc(100vh - 78px));padding:92px 0 24px}
+[data-v=cinema] .vh-arte{inset:0}[data-v=cinema] .vh-arte::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0f0a2066,#0f0a2000 24%,#0f0a2000 40%,#0f0a20 88%),linear-gradient(90deg,#0f0a20d0,#0f0a2060 46%,#0f0a2000 74%)}
+[data-v=cinema] .vh-arte:not(.borra) img{object-position:50% 18%}
+[data-v=cinema] .vh-rel,[data-v=cinema] .vh-capa{display:none}
+[data-v=cinema] .vh-her{align-self:center;padding:0 48px 26px;max-width:900px}[data-v=cinema] .vh-her h1{font-size:calc(clamp(70px,min(17vh,10.500vw),158px)*var(--f));line-height:1.06;max-width:9.500em}
+[data-v=cinema] .vh-sub{font-size:18px;margin:12px 0 20px}[data-v=cinema] .vh-her .bt{border-radius:28px;min-height:54px;padding:8px 26px}[data-v=cinema] .bt{border-radius:21px}
+[data-v=cinema] .vh-con h2{display:none}[data-v=cinema] .vcs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(236px,19%);gap:18px;overflow-x:auto;padding:4px 48px 10px;scrollbar-width:none}
+[data-v=cinema] .vc{display:flex;gap:14px;align-items:flex-end}[data-v=cinema] .vc .capa{width:104px;aspect-ratio:5/7;border-radius:8px;flex:none}[data-v=cinema] .vd{flex:1}[data-v=cinema] .vc:hover .vt{text-decoration:underline;text-underline-offset:3px}
+[data-v=cinema] .vr{padding:30px 48px 50px}
+[data-v=cinema] .capabox .obi{left:0;right:0;bottom:0;background:#0f0a20e6;color:var(--ink);box-shadow:none;border-radius:0 0 8px 8px}[data-v=cinema] .capa{border-radius:8px}[data-v=cinema] .obi button{border-left:0}
+@media(max-width:1240px){.app[data-v=cinema] #extra{grid-template-columns:1fr 1fr;padding-left:390px}.app[data-v=cinema] #extra .vh-lol{display:none}}
+@media(max-width:940px){.app[data-v=cinema] #extra .vh-pro{display:none}.app[data-v=cinema] #extra{grid-template-columns:1fr}.app[data-v=cinema] :is(.marca){padding-left:22px}.app[data-v=cinema] .vac{padding-right:22px}[data-v=cinema] .vh-her,[data-v=cinema] .vcs{padding-left:22px;padding-right:22px}.app[data-v=cinema] #player{margin-left:22px;width:290px}.app[data-v=cinema] #extra{padding-left:340px}}

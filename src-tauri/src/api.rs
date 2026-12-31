@@ -227,16 +227,46 @@ pub fn steam_covers(ids: &[i64]) -> std::collections::HashMap<i64, String> {
     steam_lojas(ids).0
 }
 
+/// Os jogos da loja, com os nomes dos arquivos de imagem.
+fn steam_itens(ids: &[i64]) -> Result<Value, String> {
+    let u = base("TG_STEAM_API", "https://api.steampowered.com");
+    let q = json!({"ids": ids.iter().map(|i| json!({"appid": i})).collect::<Vec<_>>(),
+        "context": {"language": "brazilian", "country_code": "BR"}, "data_request": {"include_assets": true}});
+    done("Steam", agent().get(&format!("{u}/IStoreBrowseService/GetItems/v1")).query("input_json", &q.to_string()).call())
+}
+
+const STEAM_IMG: &str = "https://shared.akamai.steamstatic.com/store_item_assets/";
+
+/// A imagem larga de uma obra ou jogo, para o fundo da tela. Null quando a fonte nao tem.
+pub fn arte(source: &str, id: &str) -> Result<Value, String> {
+    let n: Option<i64> = id.parse().ok();
+    Ok(match (source, n) {
+        ("anilist", Some(n)) => anilist("query($i:Int){Media(id:$i){bannerImage}}", json!({"i": n}))?["Media"]["bannerImage"].clone(),
+        ("tvmaze", Some(n)) => {
+            let u = base("TG_TVMAZE", "https://api.tvmaze.com");
+            let r = done("TVmaze", agent().get(&format!("{u}/shows/{n}/images")).call())?;
+            let l = r.as_array().cloned().unwrap_or_default();
+            l.iter().filter(|x| x["type"] == "background").max_by_key(|x| x["main"] == true).map(|x| x["resolutions"]["original"]["url"].clone()).unwrap_or_default()
+        }
+        ("imdb", _) if id.starts_with("tt") && id[2..].bytes().all(|c| c.is_ascii_digit()) => json!(format!("https://images.metahub.space/background/medium/{id}/img")),
+        ("steam", Some(n)) => {
+            let a = &steam_itens(&[n])?["response"]["store_items"][0]["assets"];
+            match (a["asset_url_format"].as_str(), a["library_hero_2x"].as_str().or(a["library_hero"].as_str())) {
+                (Some(f), Some(h)) => json!(format!("{STEAM_IMG}{}", f.replace("${FILENAME}", h))),
+                _ => Value::Null,
+            }
+        }
+        _ => Value::Null,
+    })
+}
+
 /// As capas, e quais destes nao sao jogo (conteudo extra, programa, trilha, aparelho).
 fn steam_lojas(ids: &[i64]) -> (std::collections::HashMap<i64, String>, Vec<i64>) {
     let (mut m, mut fora) = (std::collections::HashMap::new(), vec![]);
     if ids.is_empty() {
         return (m, fora);
     }
-    let u = base("TG_STEAM_API", "https://api.steampowered.com");
-    let q = json!({"ids": ids.iter().map(|i| json!({"appid": i})).collect::<Vec<_>>(),
-        "context": {"language": "brazilian", "country_code": "BR"}, "data_request": {"include_assets": true}});
-    let r = done("Steam", agent().get(&format!("{u}/IStoreBrowseService/GetItems/v1")).query("input_json", &q.to_string()).call()).unwrap_or_default();
+    let r = steam_itens(ids).unwrap_or_default();
     for g in r["response"]["store_items"].as_array().unwrap_or(&vec![]) {
         let a = &g["assets"];
         // 0 jogo, 1 demonstracao, 2 mod; o resto e video, extra, programa, trilha...
@@ -244,7 +274,7 @@ fn steam_lojas(ids: &[i64]) -> (std::collections::HashMap<i64, String>, Vec<i64>
             fora.push(id);
         }
         if let (Some(id), Some(f), Some(n)) = (g["appid"].as_i64(), a["asset_url_format"].as_str(), a["library_capsule"].as_str().or(a["header"].as_str())) {
-            m.insert(id, format!("https://shared.akamai.steamstatic.com/store_item_assets/{}", f.replace("${FILENAME}", n)));
+            m.insert(id, format!("{STEAM_IMG}{}", f.replace("${FILENAME}", n)));
         }
     }
     (m, fora)

@@ -282,17 +282,26 @@ async function historico_(){
   ${h.length?`<p class="mute" style="margin-top:10px">Marcou errado? Volte a obra para como estava. As marcas dela feitas depois saem junto.</p>${[...g].map(([d,l])=>`<h2>${d}</h2><div class="lista">${l.map(x=>`<div class="li hi"><span class="mute num">${new Date(x.ts*1000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}</span>${mini(x,x.kind)}<div><b>${esc(x.title)}</b><span class="mute">${esc(em(x,x.antes))} → ${esc(em(x,x.depois))}</span></div><button class="bt" data-a="volta" data-id="${x.item}" data-ev="${x.id}">Voltar para ${esc(em(x,x.antes))}</button></div>`).join('')}</div>`).join('')}`
   :'<p class="mute" style="margin-top:14px">As marcas que você fizer a partir de agora aparecem aqui, com um botão para voltar atrás.</p>'}`;
 }
-const V={
-jogo:pjogo,temporada,listas:listas_,historico:historico_,
-async hoje(){
+/* ---------- hoje ---------- */
+async function dadosHoje(){
   const d0=new Date();d0.setHours(0,0,0,0);const dias=[...Array(8)].map((_,n)=>{const d=new Date(d0);d.setDate(d.getDate()+n);return d});
   const [ag,tk,of,pr,cf_]=await Promise.all([call('agenda',{from:dias[0]/1000,to:dias[7]/1000}),call('tasks'),call('ofertas'),call('prontos'),call('settings')]),ss=JSON.parse(cf_.sessao||'null'),gr=of.filter(o=>o.tipo==='gratis');
   const and=itens.filter(i=>i.status==='andamento').sort((a,b)=>(faltam(b)>0)-(faltam(a)>0)||b.updated-a.updated).slice(0,14);
   const pend=tk.filter(t=>t.done*1000<+periodo(t.period,hora(),diaS()));
   const data=cap(d0.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}));
+  return{dias,ag,pr,ss,gr,and,pend,data};
+}
+const sorteioH=()=>`<section class="sorteio"><div><h2>O que eu faço agora?</h2>${chips({20:'20 min',40:'40 min',60:'1 hora',120:'2 horas ou mais'},so.t,'so-t')}
+    ${chips({leve:'Algo leve',acao:'Ação',historia:'História boa',tanto:'Tanto faz'},so.m,'so-m')}
+    <button class="bt p" data-a="sortear" style="margin-top:8px">Escolher por mim</button></div><div id="esc"><p class="mute">Escolho só da sua estante, no tempo que você tem.</p></div></section>`;
+const V={
+jogo:pjogo,temporada,listas:listas_,historico:historico_,
+async hoje(){
+  const D=await dadosHoje(),{dias,ag,pr,ss,gr,and,pend,data}=D;
   if(!itens.length)return`<h1>${data}</h1><div class="vazio" style="margin-top:28px"><h2 style="margin:0">Sua estante está vazia</h2>
     <p>Adicione o que você está vendo, lendo e jogando. O Tsuzuku guarda onde você parou e avisa quando sai coisa nova.</p>
     <div class="linha"><button class="bt p" data-a="add">Adicionar o primeiro</button><button class="bt" data-a="malu">Trazer minha lista do MyAnimeList</button></div></div>${semana(dias,ag)}`;
+  if(vis())return vHoje(D);
   return`<div class="topo"><h1>${data}</h1><button class="bt p" data-a="add">Adicionar</button></div>
   ${gBarra()}<div id="hj" ${gq.trim()?'hidden':''}>
   ${pend.length?`<p style="margin-top:10px"><button class="lk" data-a="pag" data-v="rotina">${pl(pend.length,'tarefa da rotina pendente','tarefas da rotina pendentes')}</button></p>`:''}
@@ -301,9 +310,7 @@ async hoje(){
   ${pr.length?`<h2>Baixado para ver</h2><div class="fila">${pr.map(livroPc).join('')}</div>`:''}
   <div class="topo" style="align-items:center;margin-top:36px"><h2 style="margin:0">Continuar</h2><button class="lk" data-a="pag" data-v="historico">Histórico</button></div>${and.length?`<div class="fila" style="margin-top:14px">${and.map(livro).join('')}</div>`:'<p class="mute">Nada em andamento. Abra algo da estante e marque o primeiro episódio ou capítulo.</p>'}
   ${semana(dias,ag)}
-  <section class="sorteio"><div><h2>O que eu faço agora?</h2>${chips({20:'20 min',40:'40 min',60:'1 hora',120:'2 horas ou mais'},so.t,'so-t')}
-    ${chips({leve:'Algo leve',acao:'Ação',historia:'História boa',tanto:'Tanto faz'},so.m,'so-m')}
-    <button class="bt p" data-a="sortear" style="margin-top:8px">Escolher por mim</button></div><div id="esc"><p class="mute">Escolho só da sua estante, no tempo que você tem.</p></div></section></div>`;
+  ${sorteioH()}</div>`;
 },
 ...Object.fromEntries(Object.keys(ABA).map(a=>[a,()=>aba(a)])),
 async descobrir(){
@@ -377,10 +384,10 @@ async ajustes(){
   const ck=(k,on)=>`<input type="checkbox" data-c="${k}" aria-label="${k}" ${on?'checked':''}>`;
   const op=(t,p,c)=>`<div class="op"><div><b>${t}</b>${p?`<p>${p}</p>`:''}</div>${c}</div>`;
   const sem=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
-  const S={aparencia:['Aparência',`${chips({...TEMA,...(fundo?{img:'Minha imagem'}:{})},conf.tema||'','tema')}
+  const S={aparencia:['Aparência',`<h3 class="vsh">Visual</h3>${visualH()}${vis()&&vis()!=='ceu'?'':`<h3 class="vsh">${vis()?'Papel de parede':'Cores'}</h3>${vis()?'':chips({...TEMA,...(fundo?{img:'Minha imagem'}:{})},conf.tema||'','tema')}
   <div class="fundoop">${bgl.map(x=>`<span class="bgm"><button data-a="bgsel" data-v="${x.key}" aria-pressed="${x.key===bgk}" aria-label="Usar esta imagem"><img src="${x.mini}" alt=""></button><button class="bgx" data-a="bgdel" data-v="${x.key}" aria-label="Tirar esta imagem">×</button></span>`).join('')}
-  <label class="bt ${bgl.length?'':'p'}" style="cursor:pointer">${bgl.length?'Mais uma imagem':'Fazer um tema com uma imagem'}<input type="file" id="ffundo" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label></div>
-  ${bgl.length?`<div class="linha" style="margin-top:14px;gap:18px"><label class="linha"><input type="checkbox" data-c="comfundo" ${conf.comfundo!=='0'?'checked':''}> Mostrar no fundo</label><label class="linha">Força <input type="range" id="forca" min="10" max="95" value="${+(conf.forca??55)}"></label>${bgl.length>1?`<label class="linha">Trocar <select data-s="fundomodo" style="width:auto">${Object.entries({fixo:'Só quando eu quiser',dia:'Todo dia',hora:'Manhã, tarde, noite e madrugada'}).map(([k,t])=>`<option value="${k}" ${(conf.fundomodo||'fixo')===k?'selected':''}>${t}</option>`).join('')}</select></label>`:''}</div>`:'<p class="mute" style="margin-top:8px;font-size:14px">A imagem vira o fundo e as cores do app saem dela. Também dá para copiar uma imagem e apertar Ctrl+V nesta tela.</p>'}`],
+  <label class="bt ${bgl.length?'':'p'}" style="cursor:pointer">${bgl.length?'Mais uma imagem':vis()?'Usar uma imagem minha':'Fazer um tema com uma imagem'}<input type="file" id="ffundo" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label></div>
+  ${bgl.length?`<div class="linha" style="margin-top:14px;gap:18px"><label class="linha"><input type="checkbox" data-c="comfundo" ${conf.comfundo!=='0'?'checked':''}> Mostrar no fundo</label>${vis()?'':`<label class="linha">Força <input type="range" id="forca" min="10" max="95" value="${+(conf.forca??55)}"></label>`}${bgl.length>1?`<label class="linha">Trocar <select data-s="fundomodo" style="width:auto">${Object.entries({fixo:'Só quando eu quiser',dia:'Todo dia',hora:'Manhã, tarde, noite e madrugada'}).map(([k,t])=>`<option value="${k}" ${(conf.fundomodo||'fixo')===k?'selected':''}>${t}</option>`).join('')}</select></label>`:''}</div>`:`<p class="mute" style="margin-top:8px;font-size:14px">${vis()?'A imagem fica atrás dos painéis.':'A imagem vira o fundo e as cores do app saem dela.'} Também dá para copiar uma imagem e apertar Ctrl+V nesta tela.</p>`}`}`],
   geral:['Geral',`${op('Abrir junto com o Windows','Fica na bandeja, contando música e tempo de jogo.',ck('autostart',conf.autostart))}${op('Busca rápida','Abre por cima de qualquer programa, com um atalho do teclado.',`<select id="atalho" style="width:auto">${ATALHOS.map(k=>`<option value="${k}" ${(conf.atalho??'Ctrl+Alt+G')===k?'selected':''}>${k||'Desligada'}</option>`).join('')}</select>`)}<div class="op"><div><b>Estante no celular</b><p>Abre no navegador do celular, no mesmo Wi-Fi, com este PC ligado. Se o Windows perguntar, permita em redes privadas.</p></div><input type="checkbox" id="tel" aria-label="Estante no celular" ${conf.tel==='1'?'checked':''}></div><div id="telqr"></div>${op('Hora do reset diário','',`<select data-s="hora" style="width:auto">${[...Array(24)].map((_,h)=>`<option value="${h}" ${h===hora()?'selected':''}>${h}h</option>`).join('')}</select>`)}${op('Dia do reset semanal','',`<select data-s="dia" style="width:auto">${sem.map((d,n)=>`<option value="${n}" ${n===diaS()?'selected':''}>${d}</option>`).join('')}</select>`)}`],
   ver:['Assistir e ler',`${op('Extensão do navegador','Na Netflix, Prime Video, HBO Max, Disney+ e Crunchyroll, o app fica sabendo o episódio certo e pergunta a nota em cima do vídeo.',`<button class="bt ${conf.ext==='1'?'':'p'}" data-a="extj">${conf.ext==='1'?'Abrir':'Instalar'}</button>`)}${op('Marcar o que eu vejo','Reconhece o episódio ou capítulo pelo título da janela do navegador. Os títulos não são guardados.',`<select data-s="auto" style="width:auto">${Object.entries({perguntar:'Perguntar antes',sozinho:'Marcar sozinho',nao:'Desligado'}).map(([k,t])=>`<option value="${k}" ${(conf.auto||'perguntar')===k?'selected':''}>${t}</option>`).join('')}</select>`)}${op('Nome das séries e filmes','O brasileiro nem sempre existe na base, e aí fica o original. O app reconhece os dois na Netflix e nos arquivos. O que você escreveu na ficha não muda.',`<select data-s="nomes" style="width:auto">${Object.entries({'':'Original',pt:'Brasileiro, se tiver'}).map(([k,t])=>`<option value="${k}" ${(conf.nomes||'')===k?'selected':''}>${t}</option>`).join('')}</select>`)}${op('Perguntar a nota de cada episódio','Aparece no fim do episódio. As notas ficam na ficha da obra.',ck('nota_ep',conf.nota_ep!=='0'))}${op('Mostrar no Discord o que eu vejo e leio','O nome, o episódio e a capa aparecem no seu perfil.',conf.discord==='1'?'<button class="bt" data-a="discoff">Desligar</button>':'<button class="bt" data-a="discon">Ligar</button>')}${op('Pasta dos baixados','Liga sozinho os animes, séries, filmes e mangás que você tem no PC.','<button class="bt" data-a="baixados">Abrir</button>')}${op('Crunchyroll','Animes que estão lá já vêm com o botão Assistir na Crunchyroll.','')}`],
   jogos:['Jogos e clipes',`${op('Overlay','Uma barra por cima do jogo com os clipes, o que você está lendo e a música. Se não aparecer no jogo, use o modo de tela sem bordas.',`<input type="checkbox" id="ovliga" aria-label="Overlay" ${conf.ov_tecla===''?'':'checked'}>`)}${conf.ov_tecla===''?'':op('Tecla do overlay','A mesma tecla abre e fecha.',`<div class="linha"><b>${esc(tecN(conf.ov_tecla??'Alt+F7'))}</b><button class="bt" data-a="ovtec">Trocar</button><button class="bt" data-a="ovver">Abrir agora</button></div>`)}${op('Aviso na tela quando salvar um clipe','Aparece no alto do jogo por 3 segundos, sem tirar você dele.',ck('ov_aviso',conf.ov_aviso!=='0'))}${op('Jogos deste PC','Acha o que está instalado pela Steam, Epic Games e Battle.net.','<button class="bt" data-a="jogospc">Procurar jogos</button>')}${op('Gravar meus jogos','Clipes automáticos no LoL e um atalho para guardar o que acabou de acontecer.',`<button class="bt ${conf.grava==='1'?'':'p'}" data-a="grav">${conf.grava==='1'?'Opções':'Ligar'}</button>`)}${op('Abrir junto mesmo sem usar o Jogar','Os programas que você escolheu na página do jogo abrem também quando o jogo é aberto por fora.',ck('junto_fora',conf.junto_fora!=='0'))}${op('Resumo ao fechar um jogo','Mostra quanto tempo você jogou e quantos clipes gravou.',ck('resumo',conf.resumo!=='0'))}${op('Cortar com a placa NVIDIA','Deixa os cortes bem mais rápidos. Desligue se a imagem sair pior.',ck('placa',conf.placa!=='0'))}`],
@@ -392,7 +399,7 @@ async ajustes(){
   <div class="op"><div><b>Lista do MyAnimeList por arquivo</b><p>Para lista privada: <button class="lk" data-a="malexp">exporte no site</button> (anime e mangá, um de cada vez) e escolha o arquivo aqui.</p></div><label class="bt" style="cursor:pointer" id="fmalb">Escolher arquivo<input type="file" id="fmal" accept=".xml,.gz" multiple style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label></div>
   <div class="op"><div><b>Mandar meu progresso para o MyAnimeList</b><p>${conf.mal_nome?`Ligado à conta ${esc(conf.mal_nome)}. O que você marca aqui aparece lá em até um minuto.`:'O que você marcar aqui muda lá também. Precisa de um cadastro rápido no site.'}</p></div>${conf.mal_nome?'<button class="bt" data-a="maloff">Desligar</button>':'<button class="bt" data-a="malon">Ligar</button>'}</div>
   <div class="op"><div><b>Trazer minha lista do AniList</b><p>Também precisa estar pública.</p></div><form class="linha" data-l="anilist"><input name="u" required placeholder="Seu usuário" aria-label="Usuário do AniList" style="width:150px"><button class="bt">Trazer</button></form></div>`],
-  dados:['Seus dados',`${op('Cópia de segurança','Salva tudo num arquivo na pasta Downloads.','<button class="bt" data-a="exportar">Salvar cópia</button>')}${op('Restaurar uma cópia','Troca tudo o que está aqui pelo que está no arquivo.','<label class="bt" style="cursor:pointer">Escolher arquivo<input type="file" id="fi" accept=".json" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label>')}${op('Agenda e novidades',syncing?'Atualizando agora…':conf.sync_at?`Atualizada ${new Date(conf.sync_at*1000).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}.${conf.sync_err?' '+esc(conf.sync_err):''}`:'Ainda não atualizou.',`<button class="bt" data-a="sync" ${syncing?'disabled':''}>Atualizar agora</button>`)}<p class="mute" style="margin-top:34px;font-size:13px">Dados de AniList, MyAnimeList, TVmaze (CC BY-SA), MangaDex, Steam, Epic Games, Cinemeta, Deezer e Wikipédia. O player de vídeo é o mpv, e a letra dos cortes é a Anton (licença OFL). Seus registros ficam só neste computador.</p>`],
+  dados:['Seus dados',`${op('Cópia de segurança','Salva tudo num arquivo na pasta Downloads.','<button class="bt" data-a="exportar">Salvar cópia</button>')}${op('Restaurar uma cópia','Troca tudo o que está aqui pelo que está no arquivo.','<label class="bt" style="cursor:pointer">Escolher arquivo<input type="file" id="fi" accept=".json" style="position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0"></label>')}${op('Agenda e novidades',syncing?'Atualizando agora…':conf.sync_at?`Atualizada ${new Date(conf.sync_at*1000).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}.${conf.sync_err?' '+esc(conf.sync_err):''}`:'Ainda não atualizou.',`<button class="bt" data-a="sync" ${syncing?'disabled':''}>Atualizar agora</button>`)}<p class="mute" style="margin-top:34px;font-size:13px">Dados de AniList, MyAnimeList, TVmaze (CC BY-SA), MangaDex, Steam, Epic Games, Cinemeta, Deezer e Wikipédia. O player de vídeo é o mpv. A letra dos cortes é a Anton, e as dos visuais são Figtree, Bricolage Grotesque, Jersey, M PLUS Rounded, Saira, Chakra Petch, Dela Gothic, Unbounded, Tilt Neon, Kanit, Jost, Patrick Hand e Caveat Brush (licença OFL). Seus registros ficam só neste computador.</p>`],
   versao:['Versão',`<p style="margin-bottom:14px">Você está na versão <b>${esc(conf.version)}</b>.</p>${op('Atualizações',up?.new?`A ${esc(up.new.versao)} já está disponível.`:up?.err?esc(up.err):`Procuro versão nova a cada 5 minutos.${up?.checked?` Última vez: ${new Date(up.checked*1000).toLocaleTimeString('pt-BR',{timeStyle:'short'})}.`:''}`,up?.new?'<button class="bt p" data-a="atualizar">Atualizar agora</button>':'<button class="bt" data-a="procurar">Procurar atualização</button>')}${op('Novidades','O que mudou em cada versão.','<button class="bt" data-a="novidades">Ver novidades</button>')}${op('Atualizar sozinho','Quando sai uma versão nova e o app está só na bandeja, sem jogo aberto, ele troca sem perguntar.',ck('att_sozinho',conf.att_sozinho!=='0'))}`]};
   if(!S[ajS])ajS='aparencia';
   return`<div class="topo"><h1>Ajustes</h1><input id="aj-q" type="search" placeholder="Procurar nos ajustes" aria-label="Procurar nos ajustes" value="${esc(ajQ)}" style="width:250px"></div>
@@ -1003,7 +1010,7 @@ const A={
   async desocultar(){for(const x of await call('hidden_tracks'))await call('hide_track',{id:x.id,hidden:false});render()},
   async deltask(b){await call('del_task',{id:+b.dataset.id});render()},
   async tema(b){conf.tema=b.dataset.v;await call('set_setting',{k:'tema',v:conf.tema});tema();render()},
-  async bgsel(b){conf.fundosel=b.dataset.v;conf.fundomodo='fixo';conf.tema='img';for(const k of['fundosel','fundomodo','tema'])await call('set_setting',{k,v:conf[k]});await poeFundo();tema();render()},
+  async bgsel(b){conf.fundosel=b.dataset.v;conf.fundomodo='fixo';if(!vis())conf.tema='img';for(const k of['fundosel','fundomodo','tema'])await call('set_setting',{k,v:conf[k]??''});await poeFundo();tema();render()},
   async bgdel(b){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Tirar?';return}await call('del_bg',{key:b.dataset.v});bgk=null;fundo=null;await leFundo();if(!bgl.length&&conf.tema==='img'){conf.tema='';await call('set_setting',{k:'tema',v:''})}tema();render()},
   url:b=>call('open_url',{url:b.dataset.v}),async copia(b){await navigator.clipboard.writeText(b.dataset.v);aviso('Copiado.')},
   dk:b=>{dk=b.dataset.v;render()},async recnovo(b){b.disabled=true;b.textContent='Procurando…';await call('recs',{novo:true});render()},
@@ -1125,16 +1132,16 @@ document.addEventListener('change',e=>{const t=e.target;tenta(async()=>{
   else if(t.id==='iarq'&&t.files[0])await usaArq(t.files[0]);
   else if(t.id==='fmal'&&t.files[0]){const fs=[...t.files],b=$('#fmalb');b.style.pointerEvents='none';b.style.opacity=.5;aviso('Lendo a lista. Pode levar um minuto.');
     try{const rows=(await Promise.all(fs.map(leMal))).flat();await trouxe(call('import_mal_file',{rows}))}finally{t.value='';b.style.cssText='cursor:pointer'}}
-  else if(t.id==='fi'&&t.files[0]){const x=await t.files[0].text();t.value='';aviso('Isso troca tudo o que está no app.','Restaurar',()=>tenta(async()=>{await call('import',{text:x});conf=await call('settings');await leFundo();tema();await loadItens();await render();aviso('Cópia restaurada.')}))}
+  else if(t.id==='fi'&&t.files[0]){const x=await t.files[0].text();t.value='';aviso('Isso troca tudo o que está no app.','Restaurar',()=>tenta(async()=>{await call('import',{text:x});conf=await call('settings');await poeVisual();await leFundo();tema();navega();await loadItens();await render();aviso('Cópia restaurada.')}))}
 })});
 
 /* ---------- moldura ---------- */
 let fundo=null,cores=null;
 function tema(){
-  const r=document.documentElement,img=conf.tema==='img'&&fundo&&cores;r.dataset.tema=img?'img':conf.tema==='img'?'':conf.tema||'';
+  const r=document.documentElement,v=vis(),img=!v&&conf.tema==='img'&&fundo&&cores;r.dataset.tema=v?VIS[v].claro?'papel':'':img?'img':conf.tema==='img'?'':conf.tema||'';
   for(const k of['bg','side','sup','sup2','line','ink','mute','acc','acc-ink'])img?r.style.setProperty('--'+k,cores[k]):r.style.removeProperty('--'+k);
   r.style.colorScheme=img?(cores.claro?'light':'dark'):'';
-  const com=fundo&&conf.comfundo!=='0';r.classList.toggle('cf',!!com);$('#fundo').style.backgroundImage=com?`url(${fundo})`:'';
+  const com=fundo&&conf.comfundo!=='0';r.classList.toggle('cf',!!com&&!v);$('#fundo').style.backgroundImage=com&&(!v||v==='ceu')?`url(${fundo})`:'';
   call('set_setting',{k:'cores',v:img?JSON.stringify(cores):''}).catch(()=>{});
   r.style.setProperty('--veu',(100-+(conf.forca??55))+'%');
 }
@@ -1168,10 +1175,10 @@ async function poeFundo(){
 setInterval(()=>tenta(async()=>{if(!parada()&&await poeFundo())tema()}),60000);
 async function usaFundo(arq){
   const u=await reduz(arq,2560),mn=await reduz(arq,320);cores=await tiraCores(u);const k=await call('add_bg',{data:u,mini:mn});
-  for(const[x,v]of[['tema','img'],['comfundo','1'],['fundosel',k]]){conf[x]=v;await call('set_setting',{k:x,v})}
-  await leFundo();tema();await render();aviso('Tema feito com a sua imagem.');
+  for(const[x,v]of[...(vis()?[]:[['tema','img']]),['comfundo','1'],['fundosel',k]]){conf[x]=v;await call('set_setting',{k:x,v})}
+  await leFundo();tema();await render();aviso(vis()?'Pronto. A sua imagem está no fundo.':'Tema feito com a sua imagem.');
 }
-function navega(){$('#nav').innerHTML=Object.entries(PAG).map(([k,t])=>`<button data-a="pag" data-v="${k}" ${k===({jogo:'jogos',temporada:'animes',historico:'hoje'}[pag]||pag)?'aria-current="page"':''}>${t}</button>`).join('')}
+function navega(){$('#nav').innerHTML=Object.entries(PAG).map(([k,t])=>`<button data-a="pag" data-v="${k}" ${k===({jogo:'jogos',temporada:'animes',historico:'hoje'}[pag]||pag)?'aria-current="page"':''}>${vis()?vIc(k):''}${t}</button>`).join('')+(vis()?`<button id="nmais" data-a="vmais" aria-haspopup="true" hidden>${vIc('mais')}Mais</button>`:'');document.documentElement.dataset.pag=pag;document.documentElement.classList.remove('rolou');cabeNav()}
 async function vai(p){pag=p;f.q=gq='';ajQ='';if(p==='listas')lsI=null;navega();await render();$('#main').scrollTop=0;$('#main').focus()}
 let nr=0,pagR='';
 /* muda na tela só o que mudou: as capas não piscam e não são abertas de novo */
@@ -1194,7 +1201,7 @@ function poeTela(m,h){
     else if(e.type!=='file'&&e.value!==e.defaultValue)e.value=e.defaultValue;
   }
 }
-async function render(){const eu=++nr,m=$('#main'),h=await V[pag]();if(eu!==nr)return;const y=m.scrollTop,x=$('.fila')?.scrollLeft||0;poeTela(m,h);$$('.cm',m).forEach(x=>{olho.unobserve(x);olho.observe(x)});if(pag==='clipes')barraC();else m.classList.remove('escm');if(pag==='ajustes')ajF();if(pag==='ajustes'&&conf.tel==='1')call('tel',{on:true,trocar:false}).then(mostraTel).catch(()=>{});m.scrollTop=y;if($('.fila'))$('.fila').scrollLeft=x}
+async function render(){const eu=++nr,m=$('#main'),h=await V[pag]();if(eu!==nr)return;const y=m.scrollTop,x=$('.fila')?.scrollLeft||0;poeTela(m,h);vDepois();$$('.cm',m).forEach(x=>{olho.unobserve(x);olho.observe(x)});if(pag==='clipes')barraC();else m.classList.remove('escm');if(pag==='ajustes')ajF();if(pag==='ajustes'&&conf.tel==='1')call('tel',{on:true,trocar:false}).then(mostraTel).catch(()=>{});m.scrollTop=y;if($('.fila'))$('.fila').scrollLeft=x}
 function player(){
   const t=tocando,p=$('#player');if(!t){p.innerHTML='';return}
   const ic={prev:'M3 2h2v12H3zM14 2v12L6 8z',next:'M11 2h2v12h-2zM2 2l8 6-8 6z',play:'M3 1l11 7-11 7z',pause:'M3 2h4v12H3zM9 2h4v12H9z'};
@@ -1232,7 +1239,7 @@ function agora(t){tocando=t;const k=t?[t.title,t.artist,t.playing,t.counts,!!t.c
   L('ficha',e=>{const i=item(e.payload);if(i)ficha(i)});
   L('sync',e=>{syncing=e.payload.on;if(parada()){perdeu=true;return}if(pag==='ajustes'&&!document.activeElement?.matches('main input'))render()});
   await tenta(async()=>{const tudo=[call('now_playing').then(agora),loadItens(),call('update_state').then(x=>up=x),call('sug').then(x=>sg=x),call('nota_pend').then(x=>nt=x),...lig];
-    conf=await call('settings');await leFundo();tema();await Promise.all(tudo);if(conf.ext==='1')await exVe()});
+    conf=await call('settings');if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r));await poeVisual();await leFundo();tema();await Promise.all(tudo);if(conf.ext==='1')await exVe()});
   navega();await tenta(render);faixaUp();faixaSug();await tenta(alvo);
   if(conf.vista!==conf.version){tenta(()=>call('set_setting',{k:'vista',v:conf.version}));if(conf.vista||itens.length)tenta(novidades)}
   call('pronto',{info:{app:conf.version,janela:navigator.userAgent,itens:itens.length,titulo:$('#main h1')?.textContent,tocando}});

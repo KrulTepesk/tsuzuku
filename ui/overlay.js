@@ -105,8 +105,7 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(ass!=null)
 async function carrega(){
   const n=seg();
   [conf,its,mus,grv,jt,ag]=await Promise.all([call('settings'),call('items'),call('now_playing').catch(()=>null),call('grava_estado'),call('ov_junto'),call('agenda',{from:n,to:n+7*86400}).catch(()=>[])]);
-  document.documentElement.dataset.tema=conf.tema==='img'?'':conf.tema||'';
-  if(conf.cores)try{const o=JSON.parse(conf.cores);for(const k in o)if(k!=='claro')document.documentElement.style.setProperty('--'+k,o[k])}catch{}
+  veste(conf);
 }
 const leC=async()=>{clis=(await call('clipes').catch(()=>({clipes:[]}))).clipes.filter(c=>c.tipo!=='talvez').sort((a,b)=>b.ts-a.ts)};
 (async()=>{

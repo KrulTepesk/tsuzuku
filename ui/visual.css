@@ -1,0 +1,54 @@
+/* o que é igual em todos os visuais. No Clássico, só a escolha nos Ajustes aparece */
+.vac,#extra,#mais[hidden]{display:none}
+.vsh{font:400 17px/1.2 Dela,"Yu Gothic UI";margin:20px 0 12px}[data-aj=aparencia]>.vsh:first-of-type{margin-top:8px}
+.viss{display:grid;grid-template-columns:repeat(auto-fill,minmax(164px,1fr));gap:18px 14px;margin-bottom:28px}
+.viss button{min-width:0}.viss img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:7px;background:var(--sup2);margin-bottom:8px}.viss b,.viss span{display:block;line-height:1.3}.viss span{color:var(--mute);font-size:13.5px}
+.viss button:hover img{filter:brightness(1.1)}.viss [aria-pressed=true] img{outline:3px solid var(--acc);outline-offset:3px}
+[data-v] .vac{display:flex;gap:8px}
+.rdb{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;background:var(--sup);flex:none}.rdb:hover{background:var(--sup2)}.rdb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.nic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;display:none}
+[data-v] nav button{flex:none;white-space:nowrap;justify-content:flex-start;align-items:center;min-height:36px}
+#mais{position:fixed;z-index:30;min-width:190px;max-height:calc(100vh - 20px);overflow-y:auto;padding:8px;border-radius:12px;background:var(--sup2);box-shadow:0 12px 40px #0009;display:grid;gap:2px}
+#mais button{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:8px;font-weight:600;min-height:42px}#mais button:hover{background:var(--line)}#mais [aria-current]{background:var(--acc);color:var(--acc-ink)}#mais .nic{display:block}
+[data-v] .bt{min-height:42px}
+/* a busca só aparece quando é chamada */
+.vbus{position:relative;z-index:4}.vbus .bq{margin:0 0 20px}
+.vbus:not(:focus-within):has(input:placeholder-shown){position:absolute;opacity:0;pointer-events:none;height:0;overflow:hidden}
+[data-pag=hoje] .vbus:is(:focus-within,:has(input:not(:placeholder-shown))){padding:var(--vby,24px) var(--vbx,34px) 0}.vbus #ger{padding-bottom:30px}
+.vbus .bq input{background:var(--sup2)}
+.vh{position:relative}.vh section,.vh-arte{min-width:0;position:relative}.vh-arte{position:absolute}
+.vh-arte img{width:100%;height:100%;object-fit:cover;display:block}.vh-arte{overflow:hidden}.vh-arte.borra img{filter:blur(38px) brightness(.8);transform:scale(1.25)}
+.vh h2,#extra h2{margin:0}
+.vh .bt{min-height:48px;padding:8px 20px;font-size:16px;gap:10px}.vpl{width:15px;height:15px;fill:currentColor}
+.vh-her h1{overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:break-word;padding-bottom:.08em}
+.vh-her .linha{gap:10px}.vh-sub{margin:10px 0 18px;font-size:17px}.vh-capa{display:block;flex:none}.vh-fi{color:inherit}
+.vc{display:block;min-width:0;width:100%}.vc .capa,.vh-capa .capa{display:block}.vd{display:block;min-width:0}.vc :is(.vt,.vs,.vx){display:block;overflow:hidden;text-overflow:ellipsis}
+.vt{line-height:1.25;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical}.vs,.vx{color:var(--mute);font-size:14.5px;line-height:1.35;white-space:nowrap}.vc.tnv .vx{color:var(--nov,var(--acc));font-weight:600}.vtp{display:none}
+.vbr,.vl-b{display:block;height:4px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:9px}:is(.vbr,.vl-b) i{display:block;height:100%;width:var(--p);background:var(--acc)}
+.vl-t{font:400 24px/1.15 Dela,"Yu Gothic UI";display:block}.vl-t:hover{text-decoration:underline;text-underline-offset:4px}
+.vl-f{display:flex;gap:3px;margin:12px 0 8px}.vl-f i{flex:1;max-width:16px;height:24px;border-radius:3px;background:var(--line)}.vl-f i.w{background:var(--acc)}
+.vl-g{display:none}.vl-g svg{display:block;width:100%;height:70px;stroke:var(--acc);stroke-width:2.5;stroke-linejoin:round}.vl-g small{color:var(--mute)}
+.vh-pro ul,#extra ul{list-style:none;padding:0}.vh-pro li button{display:flex;gap:14px;width:100%;padding:7px 0;line-height:1.35}.vh-pro li b{flex:0 0 118px}.vh-pro li span{min-width:0}.vh-pro li button:hover span{text-decoration:underline;text-underline-offset:3px}
+.vh-cli .cv,#extra .cv{border-radius:var(--rc,8px)}.vh-cli p{color:var(--mute)}
+.vr{padding:26px 34px 60px}.vr>:first-child{margin-top:0}.vav{display:flex;flex-wrap:wrap;gap:6px 24px}
+[data-v] .vav+h2{margin-top:26px}
+/* a tira de baixo */
+#extra section{min-width:0}#extra h2,#extra :is(.vl-f,.vl-g,.vl-b,.vl-m,.vl-p){display:none!important}#extra li:not(:first-child){display:none}
+#extra li button{display:block;width:100%;line-height:1.35}#extra :is(b,li span,p,.vl-t){display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+#extra .vl-t{font:700 15px/1.35 Zen}#extra :is(p,li span){color:var(--mute)}#extra .vh-cli{display:flex;align-items:center;gap:14px}#extra .vh-cli>div{min-width:0}#extra .cv{width:80px;flex:none}#extra .cm svg{width:20px;height:20px}
+/* o player deitado, para barras e cantos */
+[data-v] .toca{border-radius:var(--rt,10px)}
+:is([data-v=cinema],[data-v=vitrine],[data-v=ceu],[data-v=estante]) .toca{display:flex;align-items:center;gap:12px;background:none;padding:0;border-radius:0}
+:is([data-v=cinema],[data-v=vitrine],[data-v=ceu],[data-v=estante]) .toca img{width:48px;height:48px;border-radius:6px;flex:none}
+:is([data-v=cinema],[data-v=vitrine],[data-v=ceu],[data-v=estante]) .toca .t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:0;flex:1;min-width:0;align-items:center}
+:is([data-v=cinema],[data-v=vitrine],[data-v=ceu],[data-v=estante]) .toca .t>:is(b,span,small){grid-column:1;grid-row:auto;line-height:1.35;margin:0}
+:is([data-v=cinema],[data-v=vitrine],[data-v=ceu],[data-v=estante]) .toca .t>small{display:none}
+:is([data-v=cinema],[data-v=vitrine],[data-v=ceu],[data-v=estante]) .toca .ctl{grid-column:2;grid-row:1/3;margin:0;gap:2px}
+:is([data-v=cinema],[data-v=vitrine],[data-v=ceu],[data-v=estante]) .toca .ctl button{width:34px;height:40px;background:none;flex:none}
+:is([data-v=cinema],[data-v=vitrine],[data-v=ceu],[data-v=estante]) .toca .ctl button:nth-child(2){width:40px;border-radius:20px;background:var(--sup2)}
+@media(prefers-reduced-motion:no-preference){.p0,.p1,.p2{animation:vent .22s ease-out}@keyframes vent{from{opacity:.4}}}
+:is([data-v=estante],[data-v=caderno],[data-v=manga],[data-v=neon]) .vc .capa img:not(.icone,.largo){object-position:50% 12%}
+@media(max-width:1300px){.vh .bt{padding:7px 15px;font-size:15px}}
+:is([data-v=ceu],[data-v=blocos]) .vc .nome{display:none}
+[data-v] .ficha>:first-child .bt{padding:7px 8px;font-size:.94em}
+#extra .cd{display:none}

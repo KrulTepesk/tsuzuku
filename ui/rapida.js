@@ -28,8 +28,7 @@ document.addEventListener('keydown',e=>{const i=vis[sel];
 $('#q').addEventListener('input',()=>{sel=0;filtra()});
 $('#l').addEventListener('click',e=>{const l=e.target.closest('[data-n]');if(l)tenta(()=>abre(vis[+l.dataset.n]))});
 (async()=>{
-  const c=await call('settings');document.documentElement.dataset.tema=c.tema==='img'?'':c.tema||'';
-  if(c.cores)try{const o=JSON.parse(c.cores);for(const k in o)if(k!=='claro')document.documentElement.style.setProperty('--'+k,o[k])}catch{}
+  const c=await call('settings');veste(c);
   its=await call('items');filtra();$('#q').focus();
   clis=(await call('clipes').catch(()=>({clipes:[]}))).clipes.filter(c=>c.titulo);if($('#q').value)filtra();
 })();

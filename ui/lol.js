@@ -758,5 +758,12 @@ window.lolAcha=async t=>{
   const M=(await jogosDe('',false)).matches,tx=m=>[nm(m.champ),nm(m.opp),m.win?'vitoria':'derrota','lol league of legends partida'].map(x=>x.split(' ').map(norm).join(' ')+' '+norm(x)).join(' ').split(' ');
   return M.filter(m=>{const w=tx(m);return ps.every(p=>w.some(x=>x.startsWith(p)))}).sort((a,b)=>b.when-a.when).map(m=>({id:m.id,when:m.when,titulo:`${nm(m.champ)} contra ${nm(m.opp)}`,texto:`${m.win?'Vitória':'Derrota'}, ${m.k} / ${m.d} / ${m.a}`,img:($('img',Object.assign(document.createElement('div'),{innerHTML:pic(m.champ,44)}))||{}).src}));
 };
+/* o resumo que os visuais mostram em Hoje: elo, meta e as ultimas 20 */
+window.lolHoje=async()=>{
+  if(!await call('lol_ligado'))return null;
+  await base();if(pag!=='lol')S=await api('state');if(!conn())return null;const l=solo();
+  const M=D&&S.games?(await jogosDe('',false)).matches.slice(0,20).reverse():[];
+  return{elo:l?eloN(l):'',pdl:l?l.lp:null,meta:S.goal?.text||'',f:M.map(m=>({w:!!m.win,d:m.d}))};
+};
 window.LOL_={ocr,get S(){return S},get D(){return D},get F(){return F},lePrint,get tb(){return tb},gres:()=>gres,partida};
 })();
