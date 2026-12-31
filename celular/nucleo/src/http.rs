@@ -8,6 +8,21 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 
 static TELA: Dir = include_dir!("$CARGO_MANIFEST_DIR/../ui");
+// as letras e as imagens dos visuais sao as mesmas do PC
+static LETRAS: Dir = include_dir!("$CARGO_MANIFEST_DIR/../../ui/f");
+static VISUAIS: Dir = include_dir!("$CARGO_MANIFEST_DIR/../../ui/v");
+static ICONE: &[u8] = include_bytes!("../../../ui/icone.png");
+
+fn arquivo(p: &str) -> Option<&'static [u8]> {
+    if p == "icone.png" {
+        return Some(ICONE);
+    }
+    match p.split_once('/') {
+        Some(("f", x)) => LETRAS.get_file(x),
+        Some(("v", x)) if !x.contains('/') => VISUAIS.get_file(x),
+        _ => TELA.get_file(p),
+    }.map(|f| f.contents())
+}
 
 /// Desfaz os %XX de um endereco.
 pub fn abre(s: &str) -> String {
@@ -73,7 +88,7 @@ async fn da(s: &mut TcpStream, code: u64, v: &Value) -> std::io::Result<()> {
 fn tipo(p: &str) -> &'static str {
     match p.rsplit('.').next().unwrap_or("") {
         "html" => "text/html; charset=utf-8", "js" => "text/javascript; charset=utf-8", "css" => "text/css; charset=utf-8",
-        "png" => "image/png", "jpg" => "image/jpeg", "woff2" => "font/woff2", "svg" => "image/svg+xml", _ => "application/octet-stream",
+        "png" => "image/png", "jpg" => "image/jpeg", "woff2" => "font/woff2", "ttf" => "font/ttf", "svg" => "image/svg+xml", _ => "application/octet-stream",
     }
 }
 
@@ -104,10 +119,11 @@ async fn um(cel: Arc<Cel>, casa: &str, mut s: TcpStream) -> std::io::Result<()> 
         return pc(cel, &mut s, &q, p).await;
     }
     let p = if limpo.is_empty() { "index.html" } else { &limpo };
-    match TELA.get_file(p) {
-        Some(f) if q.m == "GET" => {
-            cab(&mut s, 200, tipo(p), f.contents().len() as u64, "Cache-Control: no-store\r\n").await?;
-            s.write_all(f.contents()).await
+    match arquivo(p) {
+        Some(b) if q.m == "GET" => {
+            let guarda = p.ends_with(".woff2") || p.ends_with(".jpg") || p.ends_with(".ttf");
+            cab(&mut s, 200, tipo(p), b.len() as u64, if guarda { "Cache-Control: max-age=86400\r\n" } else { "Cache-Control: no-store\r\n" }).await?;
+            s.write_all(b).await
         }
         _ => cab(&mut s, 404, "text/plain", 0, "").await,
     }
