@@ -44,8 +44,7 @@ with sync_playwright() as pw:
         if 'content' in a:
             t=base64.b64decode(a['content']).decode().strip();print('fone disse',t)
             if t.startswith('remove') and not med:
-                med=True;print('aparelhos',g.evaluate("JSON.stringify(cel.aparelhos.map(x=>[x.nome,x.onde,x.aberto]))"));ocioso('com um celular dentro');g.evaluate("cel_=cel.aparelhos[0].id;call('cel_tira',{id:cel_})");print('removeu');foto('pc-fim')
+                med=True;print('aparelhos',g.evaluate("JSON.stringify(cel.aparelhos.map(x=>[x.nome,x.onde,x.aberto]))"));ocioso('com um celular dentro');g.evaluate("cel_=cel.aparelhos[0].id;call('cel_tira',{id:cel_})");print('removeu');foto('pc-fim');g.evaluate("A.celapp()");time.sleep(2);foto('pc-baixar');g.evaluate("$('#dlg').close();vai('hoje')");time.sleep(20);ocioso('ligado sem ninguem')
             if t.startswith('fim'):break
         time.sleep(4)
     print('ERROS',g.evaluate("window._er||[]"));mata(p)
-gh('DELETE','/git/refs/heads/correio')

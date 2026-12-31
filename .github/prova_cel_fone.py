@@ -21,7 +21,7 @@ import atexit
 LC=subprocess.Popen('adb logcat -v time > /tmp/lc.txt 2>&1',shell=True)
 def acaba():
     print(subprocess.run("free -m|head -2; sudo dmesg|tail -5; pgrep -af qemu|cut -c1-90; ls -la /tmp/android-runner; grep -nE 'FATAL|crash|SIGSEGV|SIGABRT|lowmemory|tombstone|F/' /tmp/lc.txt|tail -25; echo ---; tail -12 /tmp/lc.txt",shell=True,capture_output=True,text=True).stdout[-6000:]);diz('fim')
-atexit.register(acaba);sh('wm size 720x1560');sh('wm density 320')
+atexit.register(acaba);sh('wm size 720x1560');sh('wm density 320');sh('settings put secure immersive_mode_confirmations confirmed')
 print(subprocess.run(['adb','install','-r','-g',os.environ['APK']],capture_output=True,text=True).stdout);sh('logcat -c');sh('settings put global device_name "Galaxy de Teste"')
 print(sh(f'am start -W -n {K}/.MainActivity'));time.sleep(12);foto('f1-abre');print(sh('logcat -d -s Tsuzuku:E AndroidRuntime:E')[-1500:])
 class Pag:
@@ -60,7 +60,7 @@ OK('clipes',g("clipes().length")==3,g("clipes().map(c=>c.nome+' '+c.jogo).join('
 for q in('original','menor'):
     a=time.time();g(f"est.qual='{q}';vai('clipe',clipes()[0].id)");time.sleep(1);b=ate(lambda:g("$('#vid').src&&$('#vid').readyState>=3"),120,'video '+q);print(q,'pronto em',round(time.time()-a,1),'s',g("$('#qtx').textContent"));g("$('#vid').muted=true;$('#vid').play()");time.sleep(4);r=g("[$('#vid').currentTime,$('#vid').videoWidth,$('#vid').videoHeight,$('#vid').error?.code]");OK('toca '+q,isinstance(r,list) and r[0]>1.2,r);foto('f6-'+q)
 g("$('#vid').currentTime=9");time.sleep(3);OK('pula no video',(g("$('#vid').currentTime")or 0)>=9 or g("$('#vid').ended"),g("$('#vid').currentTime"))
-g("A.cheia()");time.sleep(3);foto('f7-cheia');print('gira',sh("dumpsys window | grep -m1 mCurrentRotation"));sh('input keyevent 4');time.sleep(2);print('cheia saiu',g("!document.fullscreenElement"),g("pilha.at(-1).t"))
+g("A.cheia()");time.sleep(3);foto('f7-cheia');print('gira',sh("dumpsys window | grep -m1 mCurrentRotation"));sh('input keyevent 4');time.sleep(2);OK('voltar sai da tela cheia',g("!document.fullscreenElement&&pilha.at(-1).t==='clipe'"));foto('f7b-saiu')
 g("$('#vid').pause();$('[data-a=salvar]').click()");OK('salva na galeria',ate(lambda:'Tsuzuku' in sh('content query --uri content://media/external/video/media --projection _display_name:relative_path:_size'),90,'salvar'),sh('content query --uri content://media/external/video/media --projection _display_name:relative_path:_size'));time.sleep(1);foto('f8-salvo');print(g("$('#av').innerText"))
 g("$('[data-a=enviar]').click()");OK('abre o enviar',ate(lambda:any(x in sh('dumpsys activity activities | grep -m3 -i resumed') for x in('Chooser','Resolver','intentresolver')),60,'enviar'),sh('dumpsys activity activities | grep -m2 -i resumed'));time.sleep(2);foto('f9-enviar');sh('input keyevent 4');time.sleep(2)
 g("$('[data-a=estrela]').click()");time.sleep(2);OK('estrela',g("D.clipes.clipes.some(c=>c.fav)"))
@@ -72,5 +72,20 @@ r=ate(lambda:g("pede('GET','l/estado').then(x=>x.caminho)"),20);print('CAMINHO',
 a=time.time();n=g("(async()=>{const c=clipes()[0],r=await fetch('pc/video/'+c.id);return(await r.arrayBuffer()).byteLength})()");d=time.time()-a;print('VELOCIDADE',round(n/1e6,1),'MB em',round(d,1),'s =',round(n*8/1e6/d,1),'Mbps')
 print('memoria do app',sh(f"dumpsys meminfo {K} | grep -m1 'TOTAL PSS'"))
 sh(f'am force-stop {K}');sh(f'am start -W -n {K}/.MainActivity');time.sleep(6);g=ate(Pag,40,'reabre');OK('reabre ja dentro',ate(lambda:g("pilha.at(-1).t==='inicio'&&!!D.inicio"),40,'reabre2'));OK('continua permitido',ate(lambda:g("pede('GET','pc/clipes').then(x=>x.clipes.length===3)"),60,'permitido'))
+# operadora que nao deixa ligar direto: sem UDP so sobra o caminho de reserva
+subprocess.run('sudo iptables -I OUTPUT -p udp ! --dport 53 -j DROP; sudo iptables -I INPUT -p udp ! --sport 53 -j DROP',shell=True)
+sh(f'am force-stop {K}');sh(f'am start -W -n {K}/.MainActivity');time.sleep(5);g=ate(Pag,40,'reserva');a=time.time();OK('entra sem conexao direta',ate(lambda:g("pede('GET','pc/clipes').then(x=>x.clipes.length===3)"),90,'reserva2'),round(time.time()-a,1));print('CAMINHO',g("pede('GET','l/estado').then(x=>x.caminho)"))
+g("vai('clipes');est.qual='menor';vai('clipe',clipes()[0].id)");a=time.time();ate(lambda:g("$('#vid').src&&$('#vid').readyState>=3"),90,'video reserva');print('menor pronto em',round(time.time()-a,1));g("$('#vid').muted=true;$('#vid').play()");time.sleep(6);r=g("[$('#vid').currentTime,$('#vid').videoHeight]");OK('toca pelo caminho de reserva',isinstance(r,list) and r[0]>4,r)
+a=time.time();n=g("(async()=>{const c=clipes()[0],r=await fetch('pc/video/'+c.id);return(await r.arrayBuffer()).byteLength})()");d=time.time()-a;print('VELOCIDADE reserva',round(n/1e6,1),'MB',round(n*8/1e6/d,1),'Mbps') if isinstance(n,(int,float)) else print('ERRO',n)
+subprocess.run('sudo iptables -D OUTPUT 1; sudo iptables -D INPUT 1',shell=True);a=time.time();r=ate(lambda:g("pede('GET','pc/clipes').then(()=>pede('GET','l/estado')).then(x=>x.caminho==='direto')"),60,'direto');print('voltou ao direto',r,round(time.time()-a,1))
 diz('remove');r=ate(lambda:g("V.inicio=0;carregaT(1);pilha.at(-1).t==='entrar'"),200,'removido');time.sleep(1);OK('removido no PC sai na hora',r,g("ent.erro"));foto('f13-removido');OK('apagou o guardado',g("pede('GET','g/clipes')") is None)
 print('erros da tela',g("window._er||[]"));print(sh('logcat -d -s Tsuzuku:E AndroidRuntime:E')[-1500:])
+# o app como vai ser publicado (encolhido, sem depuracao)
+sh(f'pm uninstall {K}');print(subprocess.run(['adb','install','-g',os.environ['APK'].replace('debug/app-debug','release/app-release')],capture_output=True,text=True).stdout)
+sh('logcat -c');print(sh(f'am start -W -n {K}/.MainActivity').splitlines()[-3:]);time.sleep(9);foto('r1-abre')
+sh('uiautomator dump /sdcard/u.xml');x=sh('cat /sdcard/u.xml')
+import re
+m=re.search(r'text="Ler o c.digo"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x);OK('botao na versao final',bool(m))
+if m:
+    c=list(map(int,m.groups()));sh(f'input tap {(c[0]+c[2])//2} {(c[1]+c[3])//2}');time.sleep(5);foto('r2-leitor');print(sh('dumpsys activity activities | grep -m1 topResumed'));sh('input keyevent 4');time.sleep(2);foto('r3-voltou')
+OK('sem queda na versao final',not sh('logcat -d -s AndroidRuntime:E'),sh('logcat -d -s AndroidRuntime:E')[-900:]);print(sh('run-as com.krul.tsuzuku ls 2>&1'))
