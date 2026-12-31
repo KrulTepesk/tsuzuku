@@ -1,8 +1,8 @@
 'use strict';
 let conf={},its=[],clis=[],mus=null,grv={},jt=null,painel=false,aba='inicio',ass=null,ag=[],aberto=true,bq='',ouv=[];
 const ur=new Map(),figs=new Map();
-const PG={inicio:'Início',clipes:'Clipes',ler:'Ler',musicas:'Músicas',buscar:'Buscar'};
-const IC={play:'M4 2l10 6-10 6z',pause:'M3 2h4v12H3zM9 2h4v12H9z',prev:'M3 2h2v12H3zM14 2v12L6 8z',next:'M11 2h2v12h-2zM2 2l8 6-8 6z',mais:'M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z',x:'M3.4 2 8 6.6 12.6 2 14 3.4 9.4 8l4.6 4.6-1.4 1.4L8 9.4 3.4 14 2 12.6 6.6 8 2 3.4z'};
+const PG={inicio:'Início',clipes:'Clipes',ler:'Ler',musicas:'Músicas'};
+const IC={play:'M4 2l10 6-10 6z',pause:'M3 2h4v12H3zM9 2h4v12H9z',prev:'M3 2h2v12H3zM14 2v12L6 8z',next:'M11 2h2v12h-2zM2 2l8 6-8 6z',mais:'M2 2h5v2H4v3H2zM9 2h5v5h-2V4H9zM2 9h2v3h3v2H2zM12 9h2v5H9v-2h3z',corta:'M4 1.500a2.500 2.500 0 0 1 2.100 3.800L8 7.200 13.500 1.700l1.200 1.200-8.600 7.800A2.500 2.500 0 1 1 4 9.500c.4 0 .8.1 1.100.3L6.900 8 5.100 6.200A2.500 2.500 0 1 1 4 1.500zM4 3a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm0 8a1 1 0 1 0 0 2 1 1 0 0 0 0-2zm5.300-1.900 1.300-1.200 4.100 5.200-1.200 1.200z',lupa:'M7 1.500a5.500 5.500 0 1 0 3.300 9.900l3.200 3.200 1.100-1.100-3.200-3.200A5.500 5.500 0 0 0 7 1.500zM7 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8z',x:'M3.4 2 8 6.6 12.6 2 14 3.4 9.4 8l4.6 4.6-1.4 1.4L8 9.4 3.4 14 2 12.6 6.6 8 2 3.4z'};
 const sv=(k,c='')=>`<svg viewBox="0 0 16 16" aria-hidden="true" class="${c}"><path d="${IC[k]}"/></svg>`;
 const rd=(k,l,a,c='')=>`<button class="rd ${c}" data-a="${a}" aria-label="${l}" title="${l}">${sv(k)}</button>`;
 const hora=()=>new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -30,15 +30,29 @@ const ctl=g=>mus?`${rd('prev','Anterior','m-prev')}${rd(mus.playing?'pause':'pla
 const est=()=>`<span class="est ${grv.grava?'on':''}">${grv.grava?'Gravando':conf.grava==='1'?'Fora de partida':'Gravação desligada'}</span>`;
 const clipar=()=>conf.grava==='1'?`<button class="bt p" data-a="clipar" ${grv.grava?'':'disabled'}>Clipar agora</button>`:'';
 const marca=()=>`<div class="marca"><img src="icone.png" alt="">Tsuzuku</div>`;
-const junto=()=>jt?`<section class="jt"><div class="nm">${esc(jt.titulo)}</div><label class="mute">Transparência <span id="tq">${jt.transparencia}%</span><input type="range" id="tr" min="0" max="80" step="5" value="${jt.transparencia}"></label><div class="linha"><button class="bt" data-a="canto">${jt.canto?'Pôr no meio':'Prender no canto'}</button><button class="bt" data-a="fjunto">Fechar</button></div></section>`:'';
+const junto=()=>jt?`<section class="cx jt"><div class="nm">${esc(jt.titulo)}</div><label class="mute">Transparência <span id="tq">${jt.transparencia}%</span><input type="range" id="tr" min="0" max="80" step="5" value="${jt.transparencia}"></label><div class="linha"><button class="bt" data-a="canto">${jt.canto?'Pôr no meio':'Prender no canto'}</button><button class="bt" data-a="fjunto">Fechar</button></div></section>`:'';
+/* a arte larga da obra; enquanto não chega, ou se não existe, a capa */
+const arteC=new Map();
+async function buscaArte(i){
+  if(!i||arteC.has(i.id))return;arteC.set(i.id,'');const u=await call('obra_arte',{id:i.id}).catch(()=>null);
+  if(!u)return;const m=new Image();m.onload=()=>{if(m.naturalWidth<700)return;arteC.set(i.id,u);const e=$(`[data-arte="${i.id}"]`);if(e&&aberto){e.classList.remove('sc');$('.fig',e).innerHTML=`<img src="${esc(u)}" alt="">`}};m.src=u;
+}
+const tamT=t=>{const n=t.length,p=Math.max(...t.split(/\s+/).map(x=>x.length));return Math.min(n<=14?1:n<=22?.78:n<=34?.62:.5,p>9?10/p:1).toFixed(2)};
+const nomeO=i=>i.nome_pt||i.title;
+const paraV=i=>{const p=prox(i).replace(' · Ep.',', ep.');return p+(i.total&&p!=='Em dia'&&!/^T\d/.test(p)&&i.kind!=='filme'?` de ${n1(i.total)}`:'')};
+function heroi(i,g){
+  const u=arteC.get(i.id),c=i.cover||i.icon;buscaArte(i);
+  return`<section class="cx heroi ${u?'':'sc'}" data-arte="${i.id}" style="--f:${tamT(nomeO(i))}"><div class="fig" aria-hidden="true">${u||c?`<img src="${esc(u||c)}" alt="">`:''}</div>${c?`<img class="cp" src="${esc(c)}" alt="">`:''}<div class="ht"><h2><span>${esc(nomeO(i))}</span></h2><div class="hl"><span>${paraV(i)}</span><button class="bt p" data-a="obra" data-id="${i.id}">${sv('play')}Continuar</button>${g?'<button class="bt" data-a="barra">Só a barra</button>':''}</div></div></section>`;
+}
+const vazio=()=>'<section class="cx nada"><h2>Nada em andamento</h2><p class="mute">O que você estiver lendo ou assistindo aparece aqui.</p></section>';
+const pq=i=>{const f=faltam(i);return`<button class="ob ${f>0&&i.latest?'tn':''}" data-a="obra" data-id="${i.id}">${capaO(i)}<span class="nm">${esc(nomeO(i))}</span><span class="mute">${f>0&&i.latest?pl(f,'novo','novos'):prox(i).replace('Episódio','Ep.').replace('Capítulo','Cap.')}</span></button>`};
 function lateral(){
-  const a=and().slice(0,3),h=clis.length?nomeC(clis[0]):null;
-  return`<div class="lat"><header>${marca()}<span class="hora">${hora()}</span>${rd('mais','Painel completo','painel')}</header>
-  <div class="top${h?'':' sem'}">${h?`${quadroV(0)}<div class="tx">${rd('play','Assistir ao clipe','ver','a')}<div><h2>${esc(h[0])}</h2><div>${h[1]}</div></div></div>`:''}</div>
-  <div class="meio">${junto()}${clis.length>1?`<section style="display:grid;gap:12px">${[1,2].filter(n=>clis[n]).map(linhaC).join('')}</section>`:clis.length?'':'<p class="mute">Seus clipes aparecem aqui assim que você salvar o primeiro.</p>'}
-  ${a.length?`<section><h3>Continuar de onde parou</h3><div class="tres">${a.map(i=>obra(i)).join('')}</div></section>`:''}</div>
-  <div class="ms">${musica()}${ctl()}</div>
-  <footer>${est()}${clipar()}</footer></div>`;
+  const a=and(),l=a.slice(1,5),h=clis.length?nomeC(clis[0]):null,k=clipar();
+  return`<div class="lat"><header class="cx cab"><img src="icone.png" alt="Tsuzuku"><span class="hora">${hora()}</span>${est()}<span class="fim">${rd('mais','Abrir o painel completo','painel')}${rd('x','Voltar ao jogo','fecha')}</span></header>
+  ${jt?junto():''}${a.length?heroi(a[0]):vazio()}
+  ${l.length&&!jt?`<section class="cx fil" aria-label="Continuar">${l.map(pq).join('')}</section>`:''}
+  <section class="cx cli">${h?`<div class="cl1"><button class="cv" data-a="ver" data-n="0" aria-label="Assistir ao clipe">${quadroV(0,sv('play','tr'))}</button><div><div class="nm">${esc(h[0])}</div><span class="mute">${h[1]}</span></div>${rd('corta','Cortar o clipe','corta')}</div>`:'<p class="mute">Seus clipes aparecem aqui assim que você salvar o primeiro.</p>'}${k}</section>
+  <section class="cx mus ms">${musica()}<span class="ctl">${ctl()}</span></section></div>`;
 }
 function novas(){
   const l=[];
@@ -48,8 +62,8 @@ function novas(){
   return l.join('');
 }
 const P={
-  inicio(){const a=and().slice(0,3),h=clis.length?nomeC(clis[0]):null;return`<div class="ini"><section>${h?`<div class="her">${quadroV(0)}<div class="tx">${rd('play','Assistir ao clipe','ver','a')}<div><h2 style="margin:0">${esc(h[0])}</h2><div>${h[1]}</div></div><button class="bt" data-a="corta" data-n="0">Cortar</button></div></div><div class="dois">${[1,2].filter(n=>clis[n]).map(linhaC).join('')}</div>`:'<h3>Clipes</h3><p class="mute">Seus clipes aparecem aqui assim que você salvar o primeiro.</p>'}</section>
-    <section>${a.length?`<h3>Continuar de onde parou</h3><div class="tres">${a.map(i=>obra(i)).join('')}</div>`:'<h3>Continuar de onde parou</h3><p class="mute">O que você estiver lendo ou assistindo aparece aqui.</p>'}<div style="margin-top:22px">${junto()}${novas()}</div></section></div>`},
+  inicio(){const a=and(),h=clis.length?nomeC(clis[0]):null;return`<div class="ini"><div class="esq">${a.length?heroi(a[0],1):vazio()}${a.length>1?`<section class="fl2" aria-label="Continuar">${a.slice(1,5).map(pq).join('')}</section>`:''}</div>
+    <aside>${junto()}${h?`<div class="her">${quadroV(0)}<div class="tx">${rd('play','Assistir ao clipe','ver','a')}<div><h3>${esc(h[0])}</h3><div>${h[1]}</div></div><button class="bt" data-a="corta" data-n="0">Cortar</button></div></div>${jt?'':[1,2].filter(n=>clis[n]).map(linhaC).join('')}`:'<p class="mute">Seus clipes aparecem aqui assim que você salvar o primeiro.</p>'}${novas()}</aside></div>`},
   clipes(){return clis.length?`<div class="gr v">${clis.slice(0,40).map((c,n)=>{const[t,q]=nomeC(c);return`<button class="ob" data-a="ver" data-n="${n}">${quadroV(n,sv('play','tr'))}<div class="nm">${esc(t)}</div><div class="mute">${esc(c.jogo)} · ${q}</div></button>`}).join('')}</div>`:'<p class="mute">Nenhum clipe ainda.</p>'},
   ler(){const l=its.filter(i=>read(i)&&i.status==='andamento').sort((a,b)=>(faltam(b)||0)-(faltam(a)||0)||b.updated-a.updated);return l.length?`<div class="gr">${l.map(i=>obra(i)).join('')}</div>`:'<p class="mute">Nada em andamento para ler.</p>'},
   musicas(){return ouv.length?`<h3>Mais ouvidas nos últimos 30 dias</h3><div class="gr">${ouv.slice(0,18).map(m=>`<div class="ob">${m.cover?`<img class="cpo" style="aspect-ratio:1" src="${esc(m.cover)}" alt="">`:`<span class="cpo sem" style="aspect-ratio:1">${esc(m.title)}</span>`}<div class="nm">${esc(m.title)}</div><div class="mute">${esc(m.artist||'')}</div></div>`).join('')}</div>`:'<p class="mute">Nenhuma música contada ainda.</p>'},
@@ -60,13 +74,15 @@ function achados(){
   const o=its.filter(i=>i.kind!=='jogo'&&w.every(x=>limpa([i.title,i.alt,i.nome_pt,i.orig].join(' ')).includes(x))).slice(0,12),c=clis.map((c,n)=>[c,n]).filter(([c])=>w.every(x=>limpa(`${c.titulo||''} ${c.jogo}`).includes(x))).slice(0,8);
   return o.length||c.length?`${o.length?`<div class="gr">${o.map(i=>obra(i)).join('')}</div>`:''}${c.length?`<h3 style="margin-top:28px">Clipes</h3><div class="dois">${c.map(x=>linhaC(x[1])).join('')}</div>`:''}`:'<p class="mute">Não achei nada com esse nome.</p>';
 }
-const inteiro=()=>`<div class="pnl"><header>${marca()}<nav aria-label="Áreas do overlay">${Object.entries(PG).map(([k,t])=>`<button data-a="aba" data-v="${k}" ${k===aba?'aria-current="page"':''}>${t}</button>`).join('')}</nav><div class="fim"><span class="hora">${hora()}</span><button class="bt" data-a="barra">Só a barra</button><button class="bt" data-a="fecha">Voltar ao jogo</button></div></header>
-  <main>${P[aba]()}</main><footer><div class="ms">${musica()}</div><div class="ctl">${ctl(true)}</div><div class="fim">${est()}${clipar()}</div></footer></div>`;
+const inteiro=()=>`<div class="pnl"><header>${marca()}<nav aria-label="Áreas do overlay">${Object.entries(PG).map(([k,t])=>`<button data-a="aba" data-v="${k}" ${k===aba?'aria-current="page"':''}>${t}</button>`).join('')}</nav><div class="fim"><span class="hora">${hora()}</span><button class="rd lu ${aba==='buscar'?'c':''}" data-a="aba" data-v="buscar" aria-label="Buscar" title="Buscar">${sv('lupa')}</button>${aba==='inicio'&&and().length?'':'<button class="bt" data-a="barra">Só a barra</button>'}<button class="bt" data-a="fecha">Voltar ao jogo</button></div></header>
+  <main class="m-${aba}">${P[aba]()}</main><footer><div class="ms">${musica()}</div><div class="ctl">${ctl(true)}</div><div class="fim">${est()}${clipar()}</div></footer></div>`;
 const vendo=()=>{const c=clis[ass],[t,q]=nomeC(c);return`<div class="ass"><video id="vid" controls autoplay src="${ur.get(c.path)||''}"></video><footer><div><div class="nm">${esc(t)}</div><span class="mute">${esc(c.jogo)}, ${q}</span></div><button class="bt" data-a="corta" data-n="${ass}">Cortar</button><button class="bt p" data-a="fver">Fechar</button></footer></div>`};
+/* os visuais claros valem na barra; no painel, que cobre o jogo todo, as cores são escuras */
+function vesteO(){veste(conf,false,painel||conf.visual==='estante');document.documentElement.dataset.o=VCOR[conf.visual]?conf.visual:'';document.documentElement.classList.toggle('pn',painel)}
 function pinta(){
-  const f=document.activeElement?.id,y=$('.meio,main')?.scrollTop||0;
+  const f=document.activeElement?.id,y=$('.lat,main')?.scrollTop||0;vesteO();
   $('#tela').innerHTML=(painel?inteiro():lateral())+(ass!=null&&clis[ass]?vendo():'');
-  const m=$('.meio,main');if(m)m.scrollTop=y;if(f==='bs'){const b=$('#bs');b?.focus();b?.setSelectionRange(bq.length,bq.length)}
+  const m=$('.lat,main');if(m)m.scrollTop=y;if(f==='bs'){const b=$('#bs');b?.focus();b?.setSelectionRange(bq.length,bq.length)}
   quadros();
 }
 /* a miniatura pronta; se ainda nao tem (clipe de agora), um quadro do proprio video */
@@ -105,7 +121,6 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(ass!=null)
 async function carrega(){
   const n=seg();
   [conf,its,mus,grv,jt,ag]=await Promise.all([call('settings'),call('items'),call('now_playing').catch(()=>null),call('grava_estado'),call('ov_junto'),call('agenda',{from:n,to:n+7*86400}).catch(()=>[])]);
-  veste(conf,false,true);
 }
 const leC=async()=>{clis=(await call('clipes').catch(()=>({clipes:[]}))).clipes.filter(c=>c.tipo!=='talvez').sort((a,b)=>b.ts-a.ts)};
 (async()=>{

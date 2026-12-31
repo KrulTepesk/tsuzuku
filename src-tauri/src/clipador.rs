@@ -512,7 +512,7 @@ fn guarda(app: &AppHandle, a: &App, st: Arc<Gravador>, l: Lance, jogo: String, t
                 }
                 if tipo != "talvez" {
                     let n = v["nome"].as_str().map(String::from).unwrap_or_else(|| format!("{jogo}, {:.0} s", v["seg"].as_f64().unwrap_or(0.0)));
-                    crate::overlay::avisa(&a, "Clipe salvo", &n);
+                    crate::overlay::avisa(&a, "Clipe salvo", &n, v["path"].as_str().unwrap_or(""));
                 }
                 let _ = app.emit("clipou", v);
             }

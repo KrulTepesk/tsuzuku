@@ -9,7 +9,10 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 pub const TECLA: &str = "Alt+F7";
-const LARGURA: f64 = 384.0;
+/// Os cartoes, com a folga ate a borda da tela.
+const LARGURA: f64 = 456.0;
+/// Quanto da altura a barra pode usar: o minimapa, embaixo, continua a vista.
+const ALTURA: f64 = 0.75;
 
 /// Esta na tela agora.
 static ABERTO: AtomicBool = AtomicBool::new(false);
@@ -51,9 +54,10 @@ pub fn alterna(app: &AppHandle) {
 
 fn lugar(w: &WebviewWindow) {
     let (x, y, l, a, k) = *TELA.lock().unwrap();
-    let l = if PAINEL.load(SeqCst) { l } else { ((LARGURA * k) as i32).min(l) };
-    let _ = w.set_position(PhysicalPosition::new(x, y));
-    let _ = w.set_size(PhysicalSize::new(l as u32, a as u32));
+    // a barra fica no alto, a direita; o painel, na tela toda
+    let (px, pl, pa) = if PAINEL.load(SeqCst) { (x, l, a) } else { let b = ((LARGURA * k) as i32).min(l); (x + l - b, b, (a as f64 * ALTURA) as i32) };
+    let _ = w.set_position(PhysicalPosition::new(px, y));
+    let _ = w.set_size(PhysicalSize::new(pl as u32, pa as u32));
 }
 
 pub fn abre(app: &AppHandle) {
@@ -183,10 +187,10 @@ fn poe(app: &AppHandle, j: &Junto) -> R<()> {
     let w = app.get_webview_window(j.janela).ok_or("A janela não abriu.")?;
     let (x, y, l, a, k) = *TELA.lock().unwrap();
     let p = |v: f64| (v * k) as i32;
-    let livre = (x + p(LARGURA), l - p(LARGURA)); // o que sobra a direita da barra
+    let livre = (x, l - p(LARGURA)); // o que sobra a esquerda da barra
     let video = j.janela == "player";
     let (tl, ta) = match (j.canto, video) {
-        // em cima, a direita: o minimapa continua a vista
+        // em cima, a esquerda: nao tapa a barra nem o minimapa
         (true, true) => (p(480.0).min(l / 2), p(300.0).min(a / 2)),
         (true, false) => (p(430.0).min(l / 2), p(620.0).min(a * 6 / 10)),
         (false, true) => { let t = (livre.1 * 9 / 10).min(p(1200.0)); (t, (t * 9 / 16 + p(32.0)).min(a * 9 / 10)) }
@@ -195,7 +199,7 @@ fn poe(app: &AppHandle, j: &Junto) -> R<()> {
     let _ = w.unminimize();
     let _ = w.set_min_size(None::<PhysicalSize<u32>>);
     let _ = w.set_size(PhysicalSize::new(tl.max(300) as u32, ta.max(200) as u32));
-    let _ = w.set_position(if j.canto { PhysicalPosition::new(x + l - tl - p(16.0), y + p(16.0)) } else { PhysicalPosition::new(livre.0 + (livre.1 - tl) / 2, y + (a - ta) / 2) });
+    let _ = w.set_position(if j.canto { PhysicalPosition::new(x + p(16.0), y + p(16.0)) } else { PhysicalPosition::new(livre.0 + (livre.1 - tl) / 2, y + (a - ta) / 2) });
     let _ = (w.set_always_on_top(true), w.show());
     sys::transparente(&w, j.alfa);
     Ok(())
@@ -350,10 +354,50 @@ fn trecho(faixa: Option<&str>, tam: u64) -> Option<(u64, u64)> {
     (de < tam && ate >= de).then(|| (de, ate.min(tam - 1).min(de + MAX - 1)))
 }
 
+/// As cores, a moldura e a letra do aviso em cada visual (as mesmas de `ui/v/`).
+#[cfg_attr(not(windows), allow(dead_code))]
+pub struct Cara {
+    pub fundo: u32,
+    pub tinta: u32,
+    pub mudo: u32,
+    pub cor: u32,
+    pub linha: u32,
+    pub raio: f64,
+    pub borda: (f64, u32),
+    pub fam: &'static str,
+    pub tam: f64,
+    pub alta: bool,
+    pub cinza: bool,
+    pub letra: &'static [u8],
+}
+macro_rules! cara {
+    ($f:literal, $t:literal, $m:literal, $c:literal, $l:literal, $r:literal, $b:expr, $n:literal, $tam:literal, $al:literal, $ci:literal) => {
+        Cara { fundo: $f, tinta: $t, mudo: $m, cor: $c, linha: $l, raio: $r, borda: $b, fam: concat!("Tsuzuku ", $n), tam: $tam, alta: $al, cinza: $ci, letra: include_bytes!(concat!("../letras/", $n, ".ttf")) }
+    };
+}
+static CARAS: [(&str, Cara); 11] = [
+    ("", cara!(0x14161c, 0xf3efe4, 0xa3a7b3, 0xff5347, 0x343945, 10.0, (0.0, 0), "manga", 20.0, false, false)),
+    ("cinema", cara!(0x170f2e, 0xfff4e2, 0xc9bddc, 0xff5347, 0x3f3166, 16.0, (0.0, 0), "cinema", 26.0, false, false)),
+    ("vitrine", cara!(0x120b2b, 0xffffff, 0xc9bfe4, 0xffd98f, 0x44367c, 18.0, (0.0, 0), "vitrine", 23.0, false, false)),
+    ("rpg", cara!(0x1c2a8c, 0xffffff, 0xc9d3ff, 0xffe15a, 0x0a0f3a, 0.0, (4.0, 0xffffff), "rpg", 30.0, false, false)),
+    ("ceu", cara!(0x1c1742, 0xffffff, 0xd9d3ec, 0xffd3a0, 0x5a5391, 24.0, (0.0, 0), "ceu", 22.0, false, false)),
+    ("comando", cara!(0x0a0602, 0xffe9d1, 0xdcab75, 0xff8c1a, 0x6b3f10, 0.0, (2.0, 0xff8c1a), "comando", 27.0, true, false)),
+    ("manga", cara!(0xffffff, 0x0b0b0c, 0x4a4a50, 0xc40025, 0xd8d8dc, 0.0, (4.0, 0x0b0b0c), "manga", 20.0, false, true)),
+    ("blocos", cara!(0x3d3bf3, 0xffffff, 0xe4e3ff, 0xffe14a, 0x5e5cf7, 24.0, (0.0, 0), "blocos", 20.0, false, false)),
+    ("neon", cara!(0x061019, 0xffffff, 0xc3d5da, 0xffc24a, 0x2a5868, 13.0, (3.0, 0xff5a4d), "neon", 25.0, false, false)),
+    ("estante", cara!(0x234a40, 0xfff3de, 0xd3dfce, 0xf0b53c, 0x477c6d, 6.0, (0.0, 0), "estante", 24.0, false, false)),
+    ("caderno", cara!(0xfbfcff, 0x1d2333, 0x4b5264, 0xf0705f, 0xa9bcdd, 3.0, (0.0, 0), "caderno", 29.0, false, false)),
+];
+fn cara(v: &str) -> &'static Cara {
+    CARAS.iter().find(|c| c.0 == v).map_or(&CARAS[0].1, |c| &c.1)
+}
+
 /// Salvou um clipe: um aviso pequeno por cima do jogo, sem tomar a frente.
-pub fn avisa(a: &App, titulo: &str, texto: &str) {
-    if db::setting(&a.db.lock().unwrap(), "ov_aviso").as_deref() != Some("0") && !ABERTO.load(SeqCst) {
-        sys::avisinho(titulo, texto);
+pub fn avisa(a: &App, titulo: &str, texto: &str, video: &str) {
+    let (quer, v) = { let c = a.db.lock().unwrap(); (db::setting(&c, "ov_aviso").as_deref() != Some("0"), db::setting(&c, "visual").unwrap_or_default()) };
+    if quer && !ABERTO.load(SeqCst) {
+        // o que esta preso no canto fica a esquerda: ai o aviso vai para o outro lado
+        sys::avisinho(titulo, texto, video, cara(&v), JUNTO.lock().unwrap().is_some());
     }
 }
 
@@ -372,6 +416,13 @@ pub async fn ov_tecla(app: AppHandle, s: State<'_, App>, k: String) -> R<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn cada_visual_tem_a_sua_cara() {
+        for (v, c) in &CARAS {
+            assert!(c.letra.starts_with(&[0, 1, 0, 0]) && std::ptr::eq(cara(v), c), "{v}");
+        }
+        assert!(cara("rpg").fam == "Tsuzuku rpg" && cara("nada").cor == cara("").cor);
+    }
     #[test]
     fn pedacos_do_video() {
         let m = 2u64 << 20;

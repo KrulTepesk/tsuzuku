@@ -562,76 +562,108 @@ mod imp {
         }
     }
 
-    /// Um aviso pequeno no alto da tela do jogo. Nao toma a frente, e o clique passa por ele.
-    /// Desenhado direto pelo Windows: abrir uma pagina para isso pesaria no meio da partida.
-    pub fn avisinho(titulo: &str, texto: &str) {
-        let (t, x) = (titulo.to_string(), texto.to_string());
+    /// Um aviso pequeno no alto da tela do jogo, com o quadro do clipe e as cores do visual. Nao toma a
+    /// frente, e o clique passa por ele. Desenhado direto pelo Windows: abrir uma pagina para isso pesaria.
+    pub fn avisinho(titulo: &str, texto: &str, video: &str, c: &'static crate::overlay::Cara, direita: bool) {
+        let (t, x, video) = (if c.alta { titulo.to_uppercase() } else { titulo.to_string() }, texto.to_string(), video.to_string());
         std::thread::spawn(move || unsafe {
             use windows::Win32::Foundation::*;
             use windows::Win32::Graphics::Gdi::*;
+            use windows::Win32::System::Threading::*;
             use windows::Win32::UI::WindowsAndMessaging::*;
+            let _ = SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
             let (mx, my, ml, _, k) = janela_da_frente().1.unwrap_or((0, 0, 1280, 720, 1.0));
-            let p = |v: f64| (v * k) as i32;
-            let (l, a, m) = (p(330.0), p(74.0), p(24.0));
+            let p = |v: f64| (v * k).round() as i32;
+            let (l, a, m) = (p(392.0), p(98.0), p(24.0));
             let dc = CreateCompatibleDC(None);
             let bi = BITMAPINFO { bmiHeader: BITMAPINFOHEADER { biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32, biWidth: l, biHeight: -a, biPlanes: 1, biBitCount: 32, ..Default::default() }, ..Default::default() };
             let mut px = std::ptr::null_mut();
             let Ok(bm) = CreateDIBSection(Some(dc), &bi, DIB_RGB_COLORS, &mut px, None, 0) else { let _ = DeleteDC(dc); return };
             let velho = SelectObject(dc, bm.into());
             let v = std::slice::from_raw_parts_mut(px as *mut u32, (l * a) as usize);
-            v.fill(0x14161c);
-            // o icone do app a esquerda, de ponta a ponta
-            let li = a;
-            if let Ok(i) = image::load_from_memory(include_bytes!("../icons/icon.png")) {
-                let i = i.resize_exact(li as u32, a as u32, image::imageops::FilterType::Triangle).to_rgba8();
-                for (n, c) in i.pixels().enumerate() {
-                    let (x, y, f) = (n as i32 % li, n as i32 / li, c.0[3] as u32);
-                    let q = |c: u8, b: u32| (c as u32 * f + b * (255 - f)) / 255;
-                    v[(y * l + x) as usize] = q(c.0[0], 0x14) << 16 | q(c.0[1], 0x16) << 8 | q(c.0[2], 0x1c);
+            v.fill(c.fundo);
+            // o quadro do clipe; se o Windows nao der, o icone do app
+            let q = video_thumb(&video).and_then(|b| image::load_from_memory(&b).ok());
+            let (qx, qy, ql, qa) = if q.is_some() { (p(12.0), p(12.0), p(124.0), p(70.0)) } else { (p(20.0), p(17.0), p(60.0), p(60.0)) };
+            if let Some(i) = q.or_else(|| image::load_from_memory(include_bytes!("../icons/icon.png")).ok()) {
+                let i = i.resize_to_fill(ql as u32, qa as u32, image::imageops::FilterType::Triangle).to_rgba8();
+                let r = (c.raio * 0.6).min(10.0) * k;
+                for (n, o) in i.pixels().enumerate() {
+                    let (x, y) = (n as i32 % ql, n as i32 / ql);
+                    let f = (canto(x, y, ql, qa, r) * o.0[3] as f64) as u32;
+                    let cinza = (o.0[0] as u32 * 30 + o.0[1] as u32 * 59 + o.0[2] as u32 * 11) / 100;
+                    let b = c.fundo;
+                    let q = |s: u32, n: usize| ((if c.cinza { cinza } else { o.0[n] as u32 }) * f + (b >> s & 255) * (255 - f)) / 255 << s;
+                    v[((y + qy) * l + x + qx) as usize] = q(16, 0) | q(8, 1) | q(0, 2);
                 }
             }
+            // a letra vai dentro do programa: vale so aqui, nada e instalado
+            let mut nl = 0u32;
+            let letra = AddFontMemResourceEx(c.letra.as_ptr() as _, c.letra.len() as u32, None, &mut nl);
             SetBkMode(dc, TRANSPARENT);
             let mut fontes = vec![];
-            for (s, y, tam, peso, cor) in [(&t, 14.0, 18.0, 700, 0xe4eff3u32), (&x, 38.0, 16.0, 400, 0xddd7d5)] {
-                let f = CreateFontW(-p(tam), 0, 0, 0, peso, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, 0, w!("Segoe UI"));
+            let bgr = |c: u32| COLORREF((c & 255) << 16 | (c & 0xff00) | c >> 16);
+            let tx = qx + ql + p(16.0);
+            for (s, y, h, tam, peso, cor, fam) in [(&t, 16.0, 36.0, c.tam, 400, c.tinta, c.fam), (&x, 51.0, 26.0, 16.0, 400, c.mudo, "Segoe UI")] {
+                let f = CreateFontW(-p(tam), 0, 0, 0, peso, 0, 0, 0, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, 0, &windows::core::HSTRING::from(fam));
                 SelectObject(dc, f.into());
-                SetTextColor(dc, COLORREF(cor));
+                SetTextColor(dc, bgr(cor));
                 let mut s: Vec<u16> = s.encode_utf16().collect();
-                let mut r = RECT { left: li + p(16.0), top: p(y), right: l - p(14.0), bottom: p(y) + p(24.0) };
-                DrawTextW(dc, &mut s, &mut r, DT_SINGLELINE | DT_END_ELLIPSIS | DT_NOPREFIX);
+                let mut r = RECT { left: tx, top: p(y), right: l - p(16.0), bottom: p(y + h) };
+                DrawTextW(dc, &mut s, &mut r, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
                 fontes.push(f);
             }
             let _ = GdiFlush();
-            // cantos arredondados; o texto do Windows apaga a transparencia, entao ela entra no fim
-            let r = 8.0 * k;
-            for (n, c) in v.iter_mut().enumerate() {
-                let (x, y) = ((n as i32 % l) as f64 + 0.5, (n as i32 / l) as f64 + 0.5);
-                let (dx, dy) = ((r - x).max(x - (l as f64 - r)).max(0.0), (r - y).max(y - (a as f64 - r)).max(0.0));
-                let f = ((r - dx.hypot(dy) + 0.5).clamp(0.0, 1.0) * 255.0) as u32;
-                let q = |s: u32| (*c >> s & 255) * f / 255;
-                *c = f << 24 | q(16) << 16 | q(8) << 8 | q(0);
-            }
+            // moldura e cantos; o texto do Windows apaga a transparencia, entao ela entra no fim
+            let (r, gb) = (c.raio * k, c.borda.0 * k);
+            let base: Vec<(u32, f64)> = v.iter().enumerate().map(|(n, &o)| {
+                let (x, y) = (n as i32 % l, n as i32 / l);
+                let dentro = gb == 0.0 || (x as f64 >= gb && y as f64 >= gb && ((l - 1 - x) as f64) >= gb && ((a - 1 - y) as f64) >= gb && canto(x - gb as i32, y - gb as i32, l - 2 * gb as i32, a - 2 * gb as i32, (r - gb).max(0.0)) > 0.5);
+                (if dentro { o } else { c.borda.1 }, canto(x, y, l, a, r))
+            }).collect();
+            let g = gb as i32;
+            // a linha de baixo encolhe ate o aviso sumir
+            let pinta = |v: &mut [u32], resta: f64, tudo: bool| {
+                let (y0, y1) = (a - g - p(4.0), a - g);
+                for y in if tudo { 0 } else { y0 }..if tudo { a } else { y1 } {
+                    for x in 0..l {
+                        let (o, f) = base[(y * l + x) as usize];
+                        let o = if y >= y0 && y < y1 && x >= g && x < l - g { if ((x - g) as f64) < (l - 2 * g) as f64 * resta { c.cor } else { c.linha } } else { o };
+                        let q = |s: u32| ((o >> s & 255) as f64 * f) as u32;
+                        v[(y * l + x) as usize] = ((f * 255.0) as u32) << 24 | q(16) << 16 | q(8) << 8 | q(0);
+                    }
+                }
+            };
+            pinta(v, 1.0, true);
             static CLASSE: std::sync::Once = std::sync::Once::new();
             unsafe extern "system" fn wp(h: HWND, m: u32, w: WPARAM, l: LPARAM) -> LRESULT { DefWindowProcW(h, m, w, l) }
             CLASSE.call_once(|| { RegisterClassW(&WNDCLASSW { lpfnWndProc: Some(wp), lpszClassName: w!("TsuzukuAviso"), ..Default::default() }); });
             // o anterior sai antes de entrar outro
             static ATUAL: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
-            if let Ok(h) = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, w!("TsuzukuAviso"), w!("Aviso do Tsuzuku"), WS_POPUP, mx + ml - l - m, my + m, l, a, None, None, None, None) {
+            let pos = POINT { x: if direita { mx + ml - l - m } else { mx + m }, y: my + m };
+            if let Ok(h) = CreateWindowExW(WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_TOPMOST, w!("TsuzukuAviso"), w!("Aviso do Tsuzuku"), WS_POPUP, pos.x, pos.y, l, a, None, None, None, None) {
                 let a_ = ATUAL.swap(h.0 as isize, std::sync::atomic::Ordering::SeqCst);
                 if a_ != 0 {
                     let _ = ShowWindowAsync(HWND(a_ as _), SW_HIDE);
                 }
-                let (pos, tam, zero) = (POINT { x: mx + ml - l - m, y: my + m }, SIZE { cx: l, cy: a }, POINT::default());
+                let (tam, zero) = (SIZE { cx: l, cy: a }, POINT::default());
                 let b = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8, ..Default::default() };
-                let _ = UpdateLayeredWindow(h, None, Some(&pos), Some(&tam), Some(dc), Some(&zero), COLORREF(0), Some(&b), ULW_ALPHA);
+                let poe = || { let _ = UpdateLayeredWindow(h, None, Some(&pos), Some(&tam), Some(dc), Some(&zero), COLORREF(0), Some(&b), ULW_ALPHA); };
+                poe();
                 let _ = ShowWindow(h, SW_SHOWNOACTIVATE);
                 let ini = std::time::Instant::now();
                 let mut msg = MSG::default();
-                while ini.elapsed().as_millis() < 3200 {
+                loop {
+                    let f = ini.elapsed().as_secs_f64() / 3.4;
+                    if f >= 1.0 {
+                        break;
+                    }
                     while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
                         DispatchMessageW(&msg);
                     }
-                    std::thread::sleep(std::time::Duration::from_millis(50));
+                    pinta(v, 1.0 - f, false);
+                    poe();
+                    std::thread::sleep(std::time::Duration::from_millis(66));
                 }
                 let _ = ATUAL.compare_exchange(h.0 as isize, 0, std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst);
                 let _ = DestroyWindow(h);
@@ -640,8 +672,21 @@ mod imp {
             for f in fontes {
                 let _ = DeleteObject(f.into());
             }
+            if !letra.is_invalid() {
+                let _ = RemoveFontMemResourceEx(letra);
+            }
             let _ = (DeleteObject(bm.into()), DeleteDC(dc));
         });
+    }
+
+    /// Quanto do pixel fica dentro de uma caixa de cantos redondos (0 a 1).
+    fn canto(x: i32, y: i32, l: i32, a: i32, r: f64) -> f64 {
+        let (x, y) = (x as f64 + 0.5, y as f64 + 0.5);
+        if r <= 0.0 {
+            return 1.0;
+        }
+        let (dx, dy) = ((r - x).max(x - (l as f64 - r)).max(0.0), (r - y).max(y - (a as f64 - r)).max(0.0));
+        (r - dx.hypot(dy) + 0.5).clamp(0.0, 1.0)
     }
 
     /// Com o jogo aberto, o app inteiro cede a vez para ele.
@@ -859,7 +904,7 @@ mod imp {
     pub fn janela_da_frente() -> (isize, Option<(i32, i32, i32, i32, f64)>) { (0, None) }
     pub fn volta_para(_: isize) {}
     pub fn transparente(_: &tauri::WebviewWindow, p: u8) { println!("opaca {p}%") }
-    pub fn avisinho(t: &str, x: &str) { println!("avisinho: {t} | {x}") }
+    pub fn avisinho(t: &str, x: &str, v: &str, c: &'static crate::overlay::Cara, d: bool) { println!("avisinho: {t} | {x} | {v} | {} {} {:06x} {}", c.fam, c.letra.len(), c.cor, d) }
     pub fn janela_leve(_: &tauri::WebviewWindow, _: bool) {}
     pub fn video_thumb(_: &str) -> Option<Vec<u8>> { None }
     pub fn video_dur(_: &str) -> f64 { 0.0 }
