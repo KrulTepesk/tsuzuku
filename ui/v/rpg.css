@@ -28,3 +28,4 @@
 [data-v=rpg] dialog{box-shadow:var(--jan)}
 @media(max-width:1000px){[data-v=rpg] .vh{grid-template:"rel" auto "her" auto "con" auto "lol" auto "pro" auto "cli" auto/minmax(0,1fr);min-height:0}.app[data-v=rpg] body{grid-template-columns:180px minmax(0,1fr);gap:18px;padding:18px}}
 @media(max-height:820px){.app[data-v=rpg] nav button{min-height:0;height:31px;font-size:21px}.app[data-v=rpg] aside{gap:16px}[data-v=rpg] .vh{grid-template-rows:auto auto auto}[data-v=rpg] .vc:nth-child(n+5){display:none}[data-v=rpg] .vh-her{min-height:0}}
+@media(max-width:1200px){[data-v=rpg] .vh-her{gap:18px;padding:16px}[data-v=rpg] .vh-her::before{width:104px;height:104px}[data-v=rpg] .vh .bt{font-size:20px;padding:6px 12px}}

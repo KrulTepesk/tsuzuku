@@ -15,7 +15,7 @@
 .app[data-v=cinema] #extra{display:grid;grid-area:3/1/4/4;background:var(--side);grid-template-columns:1.2fr 1fr 1.2fr;gap:30px;align-items:center;min-height:78px;padding:10px 48px 10px 400px;font-size:14.5px}
 .app[data-v=cinema] body:has(#player:empty) #extra{padding-left:48px}
 [data-v=cinema] .vh{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:max(520px,calc(100vh - 78px));padding:92px 0 24px}
-[data-v=cinema] .vh-arte{inset:0}[data-v=cinema] .vh-arte::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0f0a2066,#0f0a2000 24%,#0f0a2000 40%,#0f0a20 88%),linear-gradient(90deg,#0f0a20d0,#0f0a2060 46%,#0f0a2000 74%)}
+[data-v=cinema] .vh-arte{inset:0}[data-v=cinema] .vh-arte::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0f0a20f0,#0f0a20b0 9%,#0f0a2000 25%,#0f0a2000 40%,#0f0a20 88%),linear-gradient(90deg,#0f0a20d0,#0f0a2060 46%,#0f0a2000 74%)}
 [data-v=cinema] .vh-arte:not(.borra) img{object-position:50% 18%}
 [data-v=cinema] .vh-rel,[data-v=cinema] .vh-capa{display:none}
 [data-v=cinema] .vh-her{align-self:center;padding:0 48px 26px;max-width:900px}[data-v=cinema] .vh-her h1{font-size:calc(clamp(70px,min(17vh,10.500vw),158px)*var(--f));line-height:1.06;max-width:9.500em}
