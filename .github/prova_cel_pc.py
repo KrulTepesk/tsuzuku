@@ -7,9 +7,9 @@ def gh(m,p,b=None):
     try:return json.load(urllib.request.urlopen(r,timeout=30))
     except urllib.error.HTTPError as e:return {'erro':e.code}
 def poe(t):
-    a=gh('GET','/contents/link.txt?ref=correio');b={'message':'link [skip ci]','content':base64.b64encode(t.encode()).decode(),'branch':'correio'}
+    a=gh('GET','/contents/link-'+os.environ['GITHUB_RUN_ID']+'.txt?ref=correio');b={'message':'link [skip ci]','content':base64.b64encode(t.encode()).decode(),'branch':'correio'}
     if 'sha' in a:b['sha']=a['sha']
-    r=gh('PUT','/contents/link.txt',b);print('correio',r.get('erro','ok'))
+    r=gh('PUT','/contents/link-'+os.environ['GITHUB_RUN_ID']+'.txt',b);print('correio',r.get('erro','ok'))
 sha=gh('GET','/git/ref/heads/main')['object']['sha'];gh('DELETE','/git/refs/heads/correio') if 0 else None;print(gh('POST','/git/refs',{'ref':'refs/heads/correio','sha':sha}).get('erro','criou'))
 W=os.path.join(T,'w');env=prepara('Tsuzuku.exe',W);V=W+'-v';ff=imageio_ffmpeg.get_ffmpeg_exe()
 os.makedirs(V+'/NVIDIA/League of Legends');os.makedirs(V+'/NVIDIA/Counter-strike 2')
@@ -40,7 +40,7 @@ with sync_playwright() as pw:
         if l and l!=L:L=l;poe(l)
         if g.evaluate("!!document.querySelector('dialog[open] .celp')"):
             time.sleep(1);n+=1;foto(f'pc-pede{n}');print('PEDIDO',g.evaluate("document.querySelector('.celp').innerText.replaceAll('\\n',' | ')"));g.evaluate("document.querySelector('[data-a=celsim]').click()");time.sleep(3);foto(f'pc-ok{n}')
-        a=gh('GET','/contents/fim.txt?ref=correio')
+        a=gh('GET','/contents/fim-'+os.environ['GITHUB_RUN_ID']+'.txt?ref=correio')
         if 'content' in a:
             t=base64.b64decode(a['content']).decode().strip();print('fone disse',t)
             if t.startswith('remove') and not med:
