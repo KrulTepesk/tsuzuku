@@ -168,17 +168,19 @@ const dorme=t=>new Promise(r=>setTimeout(r,t));
 let vq=null;const leves=new Map();
 /* por onde o celular esta falando com o PC: casa, direto ou ponte (o servidor de passagem, que e bem lento) */
 const caminho=()=>pede('GET','l/estado').then(r=>r.caminho,()=>null);
+/* a ligacao comeca pela ponte e vira direta em alguns segundos: espera antes de desistir */
+const naPonte=async()=>{for(let i=0;i<6;i++){if(await caminho()!=='ponte')return false;await dorme(600)}return true};
 function soltaLeves(){for(const u of leves.values())URL.revokeObjectURL(u);leves.clear()}
 function monta(){
   const v=$('#vid');if(!v)return;const id=pilha.at(-1).id,t=$('#tl');let quer=est.qual||'auto',ja='';
   const poe=(q,tx,u)=>{if($('#vid')!==v)return;ja=q;const p=v.currentTime,toca=!v.paused;v.src=u||`pc/video/${id}${q==='menor'?'?q=menor':''}`;if(p)v.currentTime=p;if(toca)v.play().catch(()=>{});$('#pp0').textContent='';$('#qtx').textContent=tx};
-  const leve=async eu=>{const vivo=()=>vq===eu&&$('#vid')===v;
-    $('#qtx').textContent='Bem leve, porque esta internet não liga direto ao PC';
+  const leve=async(eu,auto)=>{const vivo=()=>vq===eu&&$('#vid')===v;
+    $('#qtx').textContent=auto?'Bem leve, porque esta internet não liga direto ao PC':'Bem leve, para internet ruim';
     if(!leves.has(id)){for(;;){let r;try{r=await pede('GET',`pc/prepara/${id}?q=leve`)}catch{r={sem:true}}if(!vivo())return;if(r.pronto)break;if(r.sem)return poe('original','Original. Pode travar nesta internet');$('#pp0').textContent=`Preparando o vídeo… ${r.pct}%`;await dorme(700)}
       // nesta rede o video so toca liso se vier inteiro antes
-      try{const r=await fetch(`pc/video/${id}?q=leve`),n=+r.headers.get('content-length')||1,l=r.body.getReader(),b=[];if(!r.ok)throw 0;let k=0;for(;;){const{done,value}=await l.read();if(!vivo()){l.cancel();return}if(done)break;b.push(value);k+=value.length;$('#pp0').textContent=`Carregando ${Math.min(99,Math.round(k*100/n))}%`}if(k<n)throw 0;if(leves.size>7){const[a,u]=leves.entries().next().value;URL.revokeObjectURL(u);leves.delete(a)}leves.set(id,URL.createObjectURL(new Blob(b,{type:'video/mp4'})))}catch{if(vivo())$('#pp0').textContent='A internet caiu no meio. Toque em Qualidade para tentar de novo.';return}}
-    poe('leve','Bem leve, porque esta internet não liga direto ao PC',leves.get(id))};
-  const decide=async(q,erro)=>{const eu=vq={};if(q==='leve'||q==='auto'&&await caminho()==='ponte'){if(vq===eu)leve(eu);return}if(vq!==eu)return;if(q==='original'||q==='auto'&&!P.medida())return poe('original',q==='auto'?'Original, porque você está no Wi-Fi':'Como foi gravado');
+      try{const r=await fetch(`pc/video/${id}?q=leve`),n=+r.headers.get('content-length')||1,l=r.body.getReader(),b=[];if(!r.ok)throw 0;let k=0,olhou=Date.now();for(;;){const{done,value}=await l.read();if(!vivo()){l.cancel();return}if(auto&&Date.now()-olhou>4000){olhou=Date.now();if(await caminho()==='direto'){l.cancel();return decide('auto')}}if(done)break;b.push(value);k+=value.length;$('#pp0').textContent=`Carregando ${Math.min(99,Math.round(k*100/n))}%`}if(k<n)throw 0;if(leves.size>7){const[a,u]=leves.entries().next().value;URL.revokeObjectURL(u);leves.delete(a)}leves.set(id,URL.createObjectURL(new Blob(b,{type:'video/mp4'})))}catch{if(vivo())$('#pp0').textContent='A internet caiu no meio. Toque em Qualidade para tentar de novo.';return}}
+    poe('leve',auto?'Bem leve, porque esta internet não liga direto ao PC':'Bem leve, para internet ruim',leves.get(id))};
+  const decide=async(q,erro)=>{const eu=vq={};if(q==='leve'||q==='auto'&&await naPonte()){if(vq===eu)leve(eu,q==='auto');return}if(vq!==eu)return;if(q==='original'||q==='auto'&&!P.medida())return poe('original',q==='auto'?'Original, porque você está no Wi-Fi':'Como foi gravado');
     $('#qtx').textContent='Fazendo a versão menor…';for(;;){let r;try{r=await pede('GET','pc/prepara/'+id)}catch{r={sem:true}}if(vq!==eu||$('#vid')!==v)return;if(r.pronto)return poe('menor',erro?'Menor, porque o celular não abre a original':'Menor, para gastar menos dados');if(r.sem)return poe('original','Original. O PC não pôde fazer a menor agora');$('#pp0').textContent=`Preparando o vídeo… ${r.pct}%`;await dorme(700)}};
   v.addEventListener('error',()=>{if(ja==='original'&&v.error?.code>=3)decide('menor',1);else if(ja&&v.error&&v.isConnected)$('#pp0').textContent=fora?'O PC não respondeu.':'Não consegui abrir este vídeo.'});
   const bt=$('.pbt'),pt=()=>{if(!v.isConnected)return;bt.innerHTML=sv(v.paused?PLAY:PAUSA,24,1);bt.setAttribute('aria-label',v.paused?'Tocar':'Pausar');$('#pv').classList.toggle('to',!v.paused)};v.onplay=v.onpause=pt;
@@ -188,7 +190,7 @@ function monta(){
 /* traz o clipe para o celular, contando quanto falta */
 async function traz(id,b,q){
   const c=(D.clipes?.clipes||[]).find(x=>x.id===id)||morte(id),era=b.innerHTML;b.disabled=true;const diz=t=>{if(b.isConnected)b.lastChild.textContent=t};
-  try{if(q&&await caminho()==='ponte'){q='leve';aviso('Esta internet não liga direto ao PC: o vídeo vai mais leve.')}
+  try{if(q&&await naPonte()){q='leve';aviso('Esta internet não liga direto ao PC: o vídeo vai mais leve.')}
     if(q){for(;;){const r=await pede('GET',`pc/prepara/${id}?q=${q}`);if(r.pronto)break;if(r.sem){q='';break}diz(`Diminuindo ${r.pct}%`);await dorme(700)}}
     await pede('POST','l/baixar',{id,nome:`${nomeC(c)}${c.jt!=null?` ${relog(c.jt).replace(':','.')}`:''}`,q});for(;;){await dorme(300);const r=await pede('GET','l/baixar');if(r?.erro)throw Object.assign(new Error(r.erro==='fora'?'O PC não respondeu. Tente de novo.':r.erro));if(r?.arquivo)return r.arquivo;diz(`${r?.pct||0}%`)}}
   finally{if(b.isConnected){b.disabled=false;b.innerHTML=era}}

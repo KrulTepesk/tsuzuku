@@ -2,30 +2,6 @@ name: prova
 on: workflow_dispatch
 permissions: {contents: write}
 jobs:
-  pc:
-    runs-on: windows-latest
-    timeout-minutes: 75
-    defaults: {run: {shell: pwsh}}
-    steps:
-      - uses: actions/checkout@v4
-      - run: rustup update stable --no-self-update && rustup default stable
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            src-tauri/target
-          key: windows-${{ hashFiles('src-tauri/Cargo.lock') }}
-          restore-keys: windows-
-      - working-directory: src-tauri
-        run: |
-          cargo build --locked --release
-          if ($LASTEXITCODE) { exit 1 }
-          Copy-Item target/release/tsuzuku.exe ../Tsuzuku.exe
-          (Get-Item ../Tsuzuku.exe).Length
-      - run: pip install playwright psutil pillow imageio-ffmpeg
-      - run: python -u .github/prova_cel_pc.py
-        continue-on-error: true
-        env: {PYTHONUTF8: '1', GH_TOKEN: '${{ github.token }}'}
   fone:
     runs-on: ubuntu-latest
     timeout-minutes: 75
@@ -43,8 +19,10 @@ jobs:
       - working-directory: celular/android
         run: |
           chmod +x gradlew
-          ./gradlew -q assembleDebug assembleRelease -Pversao=0.22.9 -Pabis=arm64-v8a,x86_64
-          find app/build/outputs -name '*.apk' | xargs ls -la; ./gradlew --stop; pkill -f kotlin || true; free -m
+          keytool -genkeypair -keystore /tmp/t.jks -storetype PKCS12 -alias tsuzuku -keyalg RSA -keysize 2048 -validity 900 -storepass prova123 -dname CN=prova
+          export CHAVE_ARQUIVO=/tmp/t.jks CHAVE_SENHA=prova123
+          ./gradlew -q assembleRelease -Pversao=0.22.9 -Pabis=arm64-v8a,x86_64
+          find app/build/outputs -name '*.apk' | xargs ls -la; $(ls -d $ANDROID_HOME/build-tools/*|sort -V|tail -1)/apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk; ./gradlew --stop; pkill -f kotlin || true; free -m
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
