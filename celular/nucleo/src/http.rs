@@ -75,7 +75,7 @@ async fn le(s: &mut TcpStream, casa: &str, segredo: &str) -> Option<Pedido> {
 }
 
 async fn cab(s: &mut TcpStream, code: u64, tipo: &str, n: u64, mais: &str) -> std::io::Result<()> {
-    let csp = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self'; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+    let csp = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
     s.write_all(format!("HTTP/1.1 {code} x\r\nContent-Type: {tipo}\r\nContent-Length: {n}\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: {csp}\r\n{mais}\r\n").as_bytes()).await
 }
 
@@ -137,9 +137,9 @@ async fn local(cel: Arc<Cel>, s: &mut TcpStream, q: &Pedido, p: &str) -> std::io
         ("GET", "espera") => cel.espera().await.map(|v| (200, v)),
         ("POST", "sair") => { cel.sair(q.corpo["avisa"] != false).await; Ok((200, json!({}))) }
         ("POST", "baixar") => {
-            let (id, nome, menor) = (q.corpo["id"].as_str().unwrap_or("").to_string(), q.corpo["nome"].as_str().unwrap_or("").to_string(), q.corpo["menor"] == true);
+            let (id, nome, qual) = (q.corpo["id"].as_str().unwrap_or("").to_string(), q.corpo["nome"].as_str().unwrap_or("").to_string(), q.corpo["q"].as_str().unwrap_or("").to_string());
             cel.baixa.lock().unwrap().clear();
-            tokio::spawn(async move { let _ = cel.clone().baixar(id, nome, menor).await; });
+            tokio::spawn(async move { let _ = cel.clone().baixar(id, nome, qual).await; });
             Ok((200, json!({})))
         }
         ("GET", "baixar") => { let v = cel.baixa.lock().unwrap().values().next().cloned().unwrap_or_default(); Ok((200, v)) }

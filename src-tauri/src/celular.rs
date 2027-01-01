@@ -422,35 +422,40 @@ fn acha(app: &AppHandle, a: &App, k: &str) -> Option<PathBuf> {
 }
 
 /// O tamanho menor, para a rua. Fica guardado ate a limpeza.
-fn menor(a: &App, k: &str) -> PathBuf {
-    a.dir.join("celular").join(format!("{k}.mp4"))
+fn menor(a: &App, k: &str, leve: bool) -> PathBuf {
+    a.dir.join("celular").join(format!("{k}{}.mp4", if leve { "-leve" } else { "" }))
 }
 
 /// Faz o menor em segundo plano. Durante a partida nao faz: o celular recebe o original.
-fn prepara(app: &AppHandle, a: &App, k: &str) -> Value {
+fn prepara(app: &AppHandle, a: &App, k: &str, leve: bool) -> Value {
     let Some(p) = acha(app, a, k) else { return json!({"sem": true}) };
-    let alvo = menor(a, k);
+    let alvo = menor(a, k, leve);
     if alvo.is_file() {
         return json!({"pronto": true});
     }
+    let k = &format!("{k}{}", if leve { "-leve" } else { "" });
     let st = app.state::<Celular>();
     let mut g = st.0.lock().unwrap();
-    match g.fazendo.get(k) {
+    match g.fazendo.get(k.as_str()) {
         Some(-1) => return json!({"sem": true}),
         Some(n) => return json!({"pct": n}),
         None => {}
     }
-    if local::EM_JOGO.load(Ordering::SeqCst) || g.fazendo.values().any(|x| *x >= 0) {
+    if local::EM_JOGO.load(Ordering::SeqCst) {
         return json!({"sem": true});
     }
+    // um de cada vez: quem chega depois espera
+    if g.fazendo.values().any(|x| *x >= 0) {
+        return json!({"pct": 0});
+    }
     let Some(mpv) = player::mpv(a) else { return json!({"sem": true}) };
-    g.fazendo.insert(k.into(), 0);
+    g.fazendo.insert(k.clone(), 0);
     drop(g);
     let (h, a, k) = (app.clone(), a.clone(), k.to_string());
     std::thread::spawn(move || {
         sys::devagar();
         let poe = |n: i32| { h.state::<Celular>().0.lock().unwrap().fazendo.insert(k.clone(), n); };
-        let r = corte::para_celular(&a, &mpv, &p, &alvo, &AtomicBool::new(false), &|x| poe(x.clamp(0, 99)));
+        let r = corte::para_celular(&a, &mpv, &p, &alvo, leve, &AtomicBool::new(false), &|x| poe(x.clamp(0, 99)));
         // nao valeu a pena ou nao deu: nao tenta de novo ate reabrir o app
         if r.is_ok() { h.state::<Celular>().0.lock().unwrap().fazendo.remove(&k); } else { poe(-1); }
     });
@@ -522,11 +527,12 @@ fn rota(app: &AppHandle, a: &App, id: &str, m: &str, alvo: &str, b: &Value, faix
             let v = acha(app, a, k).map(|p| local::miniatura(&a.dir, &p.display().to_string(), mpv)).unwrap_or_default();
             v["img"].as_str().and_then(imagens::bytes).map(|(b, t)| Sai::Bytes(if t.contains("png") { "image/png" } else { "image/jpeg" }, b)).unwrap_or_else(|| erro(404, "Sem imagem ainda."))
         }
-        ("GET", ["prepara", k]) => Sai::Json(200, prepara(app, a, k)),
+        ("GET", ["prepara", k]) => Sai::Json(200, prepara(app, a, k, arg("q") == "leve")),
         ("GET", ["video", k]) => {
             let Some(p) = acha(app, a, k) else { return erro(404, "Esse clipe não está mais no PC.") };
-            let n = menor(a, k);
-            video(if arg("q") == "menor" && n.is_file() { &n } else { &p }, faixa)
+            let q = arg("q");
+            let n = menor(a, k, q == "leve");
+            video(if (q == "menor" || q == "leve") && n.is_file() { &n } else { &p }, faixa)
         }
         ("POST", ["estrela", k]) => {
             let Some(p) = acha(app, a, k) else { return erro(404, "Esse clipe não está mais no PC.") };

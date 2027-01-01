@@ -278,7 +278,7 @@ impl Cel {
     }
 
     /// Baixa um clipe para o celular, contando quanto falta.
-    pub async fn baixar(self: Arc<Self>, id: String, nome: String, menor: bool) -> R<()> {
+    pub async fn baixar(self: Arc<Self>, id: String, nome: String, q: String) -> R<()> {
         use tokio::io::AsyncWriteExt;
         let diz = |v: Value| { self.baixa.lock().unwrap().insert(id.clone(), v); };
         diz(json!({"pct": 0}));
@@ -289,7 +289,7 @@ impl Cel {
             let _ = std::fs::remove_dir_all(&d);
             std::fs::create_dir_all(&d).map_err(|_| "O celular está sem espaço.")?;
             let f = d.join(format!("{}.mp4", if limpo.is_empty() { "Clipe" } else { &limpo }));
-            let (h, mut r) = self.pede("GET", &format!("/video/{id}{}", if menor { "?q=menor" } else { "" }), None, &Value::Null).await?;
+            let (h, mut r) = self.pede("GET", &format!("/video/{id}{}", match q.as_str() { "menor" => "?q=menor", "leve" => "?q=leve", _ => "" }), None, &Value::Null).await?;
             if h["s"].as_u64().unwrap_or(0) / 100 != 2 { return Err("Esse clipe não está mais no PC.".into()); }
             let total = h["n"].as_u64().unwrap_or(0);
             let mut a = tokio::fs::File::create(&f).await.map_err(|_| "O celular está sem espaço.")?;

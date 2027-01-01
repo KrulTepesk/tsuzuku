@@ -26,7 +26,7 @@ async function busca(k,forca){
     finally{delete busca.vai[k]}return D[k]})();return busca.vai[k];
 }
 async function tenta(f){try{return await f()}catch(e){if(e.barrado)return removido();if(e.fora)fora=true;aviso(e.message||'Não deu certo.')}}
-let saindo=false;async function removido(){if(saindo)return;saindo=true;await pede('POST','l/sair',{avisa:false}).catch(()=>{});for(const k in D)delete D[k];saindo=false;pilha.length=0;ent={passo:'ler',erro:'Este celular foi removido no PC, ou a senha mudou. Leia o código de novo para entrar.'};vai('entrar',null,1)}
+let saindo=false;async function removido(){if(saindo)return;saindo=true;await pede('POST','l/sair',{avisa:false}).catch(()=>{});for(const k in D)delete D[k];soltaLeves();saindo=false;pilha.length=0;ent={passo:'ler',erro:'Este celular foi removido no PC, ou a senha mudou. Leia o código de novo para entrar.'};vai('entrar',null,1)}
 
 /* ---------- as obras ---------- */
 const LER=['manga','manhua','manhwa'],le=i=>LER.includes(i.kind),nomeO=i=>i.nome_pt||i.title,obras=()=>(D.inicio?.itens||[]).filter(i=>i.kind!=='jogo');
@@ -83,7 +83,7 @@ clipe(id){
   <div class="tl"><input type="range" id="tl" min="0" max="1000" value="0" aria-label="Momento do vídeo"><div><span id="t0">0:00</span><span id="t1">${c.seg?relog(c.seg):''}</span></div></div>
   <div class="cb"><h1 class="md">${esc(nomeC(c))}</h1><p class="mu">${quando(c.ts)}${c.jt!=null?`, aos ${relog(c.jt)} da partida`:''}, ${mb(c.tam)}</p></div>
   <div class="g3"><button class="qd p" data-a="enviar" data-id="${id}">${sv(I.envia)}Enviar</button><button class="qd" data-a="salvar" data-id="${id}">${sv(I.baixa)}Baixar</button>${c.morte?`<button class="qd" data-a="ir" data-v="partida" data-id="${esc(c.partida||'')}" ${c.partida?'':'disabled'}>${sv(I.vai)}Partida</button>`:`<button class="qd ${c.fav?'on':''}" data-a="estrela" data-id="${id}" aria-pressed="${!!c.fav}">${sv(I.star,22,c.fav?1:0)}Estrela</button>`}</div>
-  <div class="cx ql"><span><b>Qualidade</b><small id="qtx"></small></span><select id="qs" aria-label="Qualidade"><option value="auto">Automática</option><option value="menor">Menor</option><option value="original">Original</option></select></div>
+  <div class="cx ql"><span><b>Qualidade</b><small id="qtx"></small></span><select id="qs" aria-label="Qualidade"><option value="auto">Automática</option><option value="menor">Menor</option><option value="leve">Bem leve</option><option value="original">Original</option></select></div>
   ${c.partida&&!c.morte&&D.lol?.partidas?.some(p=>p.id===c.partida)?`<button class="cx lin sg" data-a="ir" data-v="partida" data-id="${esc(c.partida)}"><span><b>Ver a partida</b><small>Placar, erros e os outros vídeos dela</small></span>${sv(I.vai,20)}</button>`:''}
   ${o.length?`<h2>${m.length?'Da mesma partida':'Mais deste jogo'}</h2><div class="g2">${o.map(cli).join('')}</div>`:''}`;
 },
@@ -165,11 +165,20 @@ async function espera(){const eu=ent;while(ent===eu&&ent.passo==='espera'){let r
 const dorme=t=>new Promise(r=>setTimeout(r,t));
 
 /* ---------- o video ---------- */
-let vq=null;
+let vq=null;const leves=new Map();
+/* por onde o celular esta falando com o PC: casa, direto ou ponte (o servidor de passagem, que e bem lento) */
+const caminho=()=>pede('GET','l/estado').then(r=>r.caminho,()=>null);
+function soltaLeves(){for(const u of leves.values())URL.revokeObjectURL(u);leves.clear()}
 function monta(){
   const v=$('#vid');if(!v)return;const id=pilha.at(-1).id,t=$('#tl');let quer=est.qual||'auto',ja='';
-  const poe=(q,tx)=>{if($('#vid')!==v)return;ja=q;const p=v.currentTime,toca=!v.paused;v.src=`pc/video/${id}${q==='menor'?'?q=menor':''}`;if(p)v.currentTime=p;if(toca)v.play().catch(()=>{});$('#pp0').textContent='';$('#qtx').textContent=tx};
-  const decide=async(q,erro)=>{const eu=vq={};if(q==='original'||q==='auto'&&!P.medida())return poe('original',q==='auto'?'Original, porque você está no Wi-Fi':'Como foi gravado');
+  const poe=(q,tx,u)=>{if($('#vid')!==v)return;ja=q;const p=v.currentTime,toca=!v.paused;v.src=u||`pc/video/${id}${q==='menor'?'?q=menor':''}`;if(p)v.currentTime=p;if(toca)v.play().catch(()=>{});$('#pp0').textContent='';$('#qtx').textContent=tx};
+  const leve=async eu=>{const vivo=()=>vq===eu&&$('#vid')===v;
+    $('#qtx').textContent='Bem leve, porque esta internet não liga direto ao PC';
+    if(!leves.has(id)){for(;;){let r;try{r=await pede('GET',`pc/prepara/${id}?q=leve`)}catch{r={sem:true}}if(!vivo())return;if(r.pronto)break;if(r.sem)return poe('original','Original. Pode travar nesta internet');$('#pp0').textContent=`Preparando o vídeo… ${r.pct}%`;await dorme(700)}
+      // nesta rede o video so toca liso se vier inteiro antes
+      try{const r=await fetch(`pc/video/${id}?q=leve`),n=+r.headers.get('content-length')||1,l=r.body.getReader(),b=[];if(!r.ok)throw 0;let k=0;for(;;){const{done,value}=await l.read();if(!vivo()){l.cancel();return}if(done)break;b.push(value);k+=value.length;$('#pp0').textContent=`Carregando ${Math.min(99,Math.round(k*100/n))}%`}if(k<n)throw 0;if(leves.size>7){const[a,u]=leves.entries().next().value;URL.revokeObjectURL(u);leves.delete(a)}leves.set(id,URL.createObjectURL(new Blob(b,{type:'video/mp4'})))}catch{if(vivo())$('#pp0').textContent='A internet caiu no meio. Toque em Qualidade para tentar de novo.';return}}
+    poe('leve','Bem leve, porque esta internet não liga direto ao PC',leves.get(id))};
+  const decide=async(q,erro)=>{const eu=vq={};if(q==='leve'||q==='auto'&&await caminho()==='ponte'){if(vq===eu)leve(eu);return}if(vq!==eu)return;if(q==='original'||q==='auto'&&!P.medida())return poe('original',q==='auto'?'Original, porque você está no Wi-Fi':'Como foi gravado');
     $('#qtx').textContent='Fazendo a versão menor…';for(;;){let r;try{r=await pede('GET','pc/prepara/'+id)}catch{r={sem:true}}if(vq!==eu||$('#vid')!==v)return;if(r.pronto)return poe('menor',erro?'Menor, porque o celular não abre a original':'Menor, para gastar menos dados');if(r.sem)return poe('original','Original. O PC não pôde fazer a menor agora');$('#pp0').textContent=`Preparando o vídeo… ${r.pct}%`;await dorme(700)}};
   v.addEventListener('error',()=>{if(ja==='original'&&v.error?.code>=3)decide('menor',1);else if(ja&&v.error&&v.isConnected)$('#pp0').textContent=fora?'O PC não respondeu.':'Não consegui abrir este vídeo.'});
   const bt=$('.pbt'),pt=()=>{if(!v.isConnected)return;bt.innerHTML=sv(v.paused?PLAY:PAUSA,24,1);bt.setAttribute('aria-label',v.paused?'Tocar':'Pausar');$('#pv').classList.toggle('to',!v.paused)};v.onplay=v.onpause=pt;
@@ -177,10 +186,11 @@ function monta(){
   t.oninput=()=>{if(v.duration){v.currentTime=t.value/1000*v.duration;t.style.setProperty('--p',t.value/10+'%')}};$('#qs').value=quer;$('#qs').onchange=e=>{est.qual=e.target.value;decide(est.qual)};$('#pv').onclick=e=>{if(!e.target.closest('button'))A.toca()};decide(quer);
 }
 /* traz o clipe para o celular, contando quanto falta */
-async function traz(id,b,menor){
+async function traz(id,b,q){
   const c=(D.clipes?.clipes||[]).find(x=>x.id===id)||morte(id),era=b.innerHTML;b.disabled=true;const diz=t=>{if(b.isConnected)b.lastChild.textContent=t};
-  try{if(menor){for(;;){const r=await pede('GET','pc/prepara/'+id);if(r.pronto)break;if(r.sem){menor=false;break}diz(`Diminuindo ${r.pct}%`);await dorme(700)}}
-    await pede('POST','l/baixar',{id,nome:`${nomeC(c)}${c.jt!=null?` ${relog(c.jt).replace(':','.')}`:''}`,menor});for(;;){await dorme(300);const r=await pede('GET','l/baixar');if(r?.erro)throw Object.assign(new Error(r.erro==='fora'?'O PC não respondeu. Tente de novo.':r.erro));if(r?.arquivo)return r.arquivo;diz(`${r?.pct||0}%`)}}
+  try{if(q&&await caminho()==='ponte'){q='leve';aviso('Esta internet não liga direto ao PC: o vídeo vai mais leve.')}
+    if(q){for(;;){const r=await pede('GET',`pc/prepara/${id}?q=${q}`);if(r.pronto)break;if(r.sem){q='';break}diz(`Diminuindo ${r.pct}%`);await dorme(700)}}
+    await pede('POST','l/baixar',{id,nome:`${nomeC(c)}${c.jt!=null?` ${relog(c.jt).replace(':','.')}`:''}`,q});for(;;){await dorme(300);const r=await pede('GET','l/baixar');if(r?.erro)throw Object.assign(new Error(r.erro==='fora'?'O PC não respondeu. Tente de novo.':r.erro));if(r?.arquivo)return r.arquivo;diz(`${r?.pct||0}%`)}}
   finally{if(b.isConnected){b.disabled=false;b.innerHTML=era}}
 }
 
@@ -195,7 +205,7 @@ function desenha(){
   const vv=$('#vid');if(vv){vq=null;vv.pause();vv.removeAttribute('src');vv.load()}
   const p=pilha.at(-1),y=scrollY,lados=$$('.lado,.pils').map(e=>e.scrollLeft);$('#tela').innerHTML=T[p.t](p.id);$('#tela').className='t-'+p.t;$$('.lado,.pils').forEach((e,n)=>{if(lados[n])e.scrollLeft=lados[n]});scrollTo(0,y);
   const n=$('#nav'),ab=NAV.some(x=>x[0]===p.t)||['obra','jogo','lol','partida','busca','adicionar','mais'].includes(p.t),at=NAV.some(x=>x[0]===p.t)?p.t:{obra:'estante',adicionar:'estante',jogo:'jogos',lol:'jogos',partida:'jogos'}[p.t]||'inicio';n.hidden=!ab;n.innerHTML=NAV.map(([k,t,d])=>`<button data-a="aba" data-v="${k}" ${k===at?'aria-current="page"':''}>${sv(d,23)}${t}</button>`).join('');
-  if(p.t==='clipe')monta();if(p.t==='mais')pede('GET','l/estado').then(r=>{const e=$('#cam');if(e)e.textContent={casa:'No Wi-Fi de casa',direto:'Direto, pela internet',ponte:'Por um servidor de passagem'}[r.caminho]||'Sem conexão'}).catch(()=>{});
+  if(p.t==='clipe')monta();if(p.t==='mais')pede('GET','l/estado').then(r=>{const e=$('#cam');if(e)e.textContent={casa:'No Wi-Fi de casa',direto:'Direto, pela internet',ponte:'Por um servidor de passagem, mais lento'}[r.caminho]||'Sem conexão'}).catch(()=>{});
 }
 const VIS=['cinema','vitrine','rpg','ceu','comando','manga','blocos','neon','estante','caderno'];
 function veste(){const v=VIS.includes(D.inicio?.visual)?D.inicio.visual:'';document.documentElement.dataset.tema=v;requestAnimationFrame(()=>{const c=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();P.cor(c,['manga','blocos','caderno'].includes(v))})}
@@ -207,10 +217,10 @@ const A={
   async nota(b){const id=+b.dataset.id,n=+b.dataset.n,i=D.inicio.itens.find(x=>x.id===id),tira=b.getAttribute('aria-pressed')==='true',ep=est.nota==='ep'&&i.kind!=='filme'&&i.progress>0,te=i.kind==='serie'?i.season||1:1;const r=await tenta(()=>manda('nota/'+id,ep?{temp:te,num:i.progress,nota:tira?null:n}:{nota:tira?null:n}));if(!r)return;if(ep){const o=D['obra/'+id]??={notas:[]};o.notas=o.notas.filter(x=>!(x.temp===te&&x.num===i.progress));if(!tira)o.notas.push({temp:te,num:i.progress,nota:n});o.notas.sort((a,b)=>a.temp-b.temp||a.num-b.num)}else i.score=tira?null:n;desenha()},
   toca(){const v=$('#vid');v.paused?v.play().catch(()=>{}):v.pause()},async cheia(){const e=$('#pv');if(document.fullscreenElement)return document.exitFullscreen();try{await e.requestFullscreen();P.gira(true)}catch{}},
   async estrela(b){const c=D.clipes.clipes.find(x=>x.id===b.dataset.id),f=!c.fav;if(await tenta(()=>manda('estrela/'+c.id,{fav:f}))){c.fav=f;b.classList.toggle('on',f);b.setAttribute('aria-pressed',f);b.innerHTML=sv(I.star,22,f?1:0)+'Estrela'}},
-  async enviar(b){const a=await tenta(()=>traz(b.dataset.id,b,true));if(a)P.enviar(a,'')},async salvar(b){const a=await tenta(()=>traz(b.dataset.id,b,false));if(a)aviso(P.salvar(a,'')||'Salvo na galeria, no álbum Tsuzuku.')},
+  async enviar(b){const a=await tenta(()=>traz(b.dataset.id,b,'menor'));if(a)P.enviar(a,'')},async salvar(b){const a=await tenta(()=>traz(b.dataset.id,b,''));if(a)aviso(P.salvar(a,'')||'Salvo na galeria, no álbum Tsuzuku.')},
   escanear(){P.escanear()},'ler-dnv'(){ent={passo:'ler'};desenha()},cancela(){ent={passo:'ler'};desenha()},
   async poe(b){const x=est.ares[+b.dataset.n];b.disabled=true;const r=await tenta(()=>manda('poe',x));b.disabled=false;if(r){b.outerHTML='<small>Na estante</small>';aviso('Entrou na sua estante.');busca('inicio',1)}},
-  atualiza(){P.atualizar()},async sair(b){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Toque de novo para sair';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Sair deste celular'}},4000);return}b.disabled=true;await pede('POST','l/sair',{}).catch(()=>{});for(const k in D)delete D[k];ent={passo:'ler'};vai('entrar',null,1)},
+  atualiza(){P.atualizar()},async sair(b){if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Toque de novo para sair';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='Sair deste celular'}},4000);return}b.disabled=true;await pede('POST','l/sair',{}).catch(()=>{});for(const k in D)delete D[k];soltaLeves();ent={passo:'ler'};vai('entrar',null,1)},
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled)A[b.dataset.a]?.(b)});
 document.addEventListener('input',e=>{if(e.target.id==='bq'){est.q=e.target.value;$('#br').innerHTML=achados()}else if(e.target.id==='aq')est.aq=e.target.value});

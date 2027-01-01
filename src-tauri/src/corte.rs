@@ -400,6 +400,8 @@ fn grava(mpv: &Path, tmp: &Path, partes: &[Parte], m: &Modo, para: &AtomicBool, 
     let mut tentativa = 0;
     while tentativa < 4 {
         let (ah, q, v) = match m.taxa {
+            // para a rede bem lenta, 24 quadros deixam mais dados para cada um
+            Some((a, v)) if v < 800 => (w.min(h).min(a), if fps < 10.0 { 24.0 } else { fps.min(24.0) }, v),
             Some((a, v)) => (w.min(h).min(a), if fps > 60.5 { 60.0 } else if fps < 10.0 { 60.0 } else { fps }, v),
             None => plano(total, alvo, som, w.min(h), fps)?,
         };
@@ -450,7 +452,8 @@ fn grava(mpv: &Path, tmp: &Path, partes: &[Parte], m: &Modo, para: &AtomicBool, 
             }
         }
         if som {
-            c.args(["--oac=aac", "--oacopts=b=128k"]);
+            let som_k = if m.taxa.is_some_and(|t| t.1 < 800) { 48 } else { 128 };
+            c.args(["--oac=aac".to_string(), format!("--oacopts=b={som_k}k")]);
         } else {
             c.arg("--no-audio");
         }
@@ -546,13 +549,13 @@ pub fn encolhe(a: &App, p: &str, para: &AtomicBool, diz: &dyn Fn()) -> R<Option<
     })
 }
 
-/// Uma copia menor para o celular ver na rua. O original nao muda.
-pub fn para_celular(a: &App, mpv: &Path, p: &Path, alvo: &Path, para: &AtomicBool, diz: &dyn Fn(i32)) -> R<()> {
+/// Uma copia menor para o celular ver na rua (`leve`: para quando so sobra o servidor de passagem). O original nao muda.
+pub fn para_celular(a: &App, mpv: &Path, p: &Path, alvo: &Path, leve: bool, para: &AtomicBool, diz: &dyn Fn(i32)) -> R<()> {
     let ruim = "Não valeu a pena.";
     let pai = alvo.parent().ok_or(ruim)?;
     std::fs::create_dir_all(pai).map_err(|e| e.to_string())?;
     let p = p.display().to_string();
-    um_menor(mpv, &pai.join("fazendo"), &p, (720, 2500), usa_placa(a), para, &|x, _| diz(x), &|_, novo| std::fs::copy(novo, alvo).map(|_| ()).map_err(|e| e.to_string()))?.map(|_| ()).ok_or(ruim.into())
+    um_menor(mpv, &pai.join("fazendo"), &p, if leve { (360, 330) } else { (720, 2500) }, usa_placa(a), para, &|x, _| diz(x), &|_, novo| std::fs::copy(novo, alvo).map(|_| ()).map_err(|e| e.to_string()))?.map(|_| ()).ok_or(ruim.into())
 }
 
 /// Um clipe. So troca se o novo estiver inteiro e valer a pena. Devolve quantos bytes liberou.
