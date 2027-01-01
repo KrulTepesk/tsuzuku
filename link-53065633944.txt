@@ -1,1 +1,1 @@
-tsuzuku://parear?k=129d7750b46caa3a8dac2394b7afb36c447b59c37c6cc8972ef88a08385dc841&c=a8ebd786863fdc5715adc220722e037a&n=runnervm8z2it&a=10.1.0.105%3A64053%2C172.20.48.1%3A64053%2C172.172.207.128%3A9219&r=https%3A%2F%2Fuse1-1.relay.n0.iroh.link.%2F
+tsuzuku://parear?k=129d7750b46caa3a8dac2394b7afb36c447b59c37c6cc8972ef88a08385dc841&c=1357ef67ce5e8f16ec0665c0e1ba95be&n=runnervm8z2it&a=10.1.0.105%3A64053%2C172.20.48.1%3A64053%2C172.172.207.128%3A9219&r=https%3A%2F%2Fuse1-1.relay.n0.iroh.link.%2F
