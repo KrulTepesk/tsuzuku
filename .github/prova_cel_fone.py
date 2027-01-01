@@ -21,7 +21,7 @@ import atexit
 LC=subprocess.Popen('adb logcat -v time > /tmp/lc.txt 2>&1',shell=True)
 def acaba():
     print(subprocess.run("free -m|head -2; sudo dmesg|tail -5; pgrep -af qemu|cut -c1-90; ls -la /tmp/android-runner; grep -nE 'FATAL|crash|SIGSEGV|SIGABRT|lowmemory|tombstone|F/' /tmp/lc.txt|tail -25; echo ---; grep -nE 'Killing|has died|Force stop|ActivityManager.*krul|webview.*(updat|chang)' /tmp/lc.txt|tail -25; echo ---; tail -3 /tmp/lc.txt",shell=True,capture_output=True,text=True).stdout[-6000:])
-atexit.register(acaba);sh('wm size 720x1560');sh('wm density 320');sh('settings put secure immersive_mode_confirmations confirmed')
+atexit.register(acaba);sh('wm size 720x1560');sh('wm density 320');sh('settings put global hide_error_dialogs 1');time.sleep(45);sh('settings put secure immersive_mode_confirmations confirmed')
 print(subprocess.run(['adb','install','-r','-g',os.environ['APK']],capture_output=True,text=True).stdout);sh('logcat -c');sh('settings put global device_name "Galaxy de Teste"')
 def link():
     a=gh('GET','/contents/link-'+os.environ['GITHUB_RUN_ID']+'.txt?ref=correio')
