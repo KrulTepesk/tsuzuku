@@ -1,5 +1,18 @@
 [
   {
+    "versao": "0.24.0",
+    "data": "2027-01-01",
+    "titulo": "Leitor de CBZ e CBR",
+    "itens": [
+      {"tipo": "novo", "texto": "CBR abre no leitor do Tsuzuku, igual ao CBZ, sem instalar nada. Arquivos .rar com imagens também."},
+      {"tipo": "novo", "texto": "Botão Abrir CBZ ou CBR na aba Mangás. Também dá para arrastar o arquivo para a janela. Se o mangá está na estante, o arquivo fica ligado à ficha."},
+      {"tipo": "novo", "texto": "O Tsuzuku aparece em Abrir com, no Windows, para CBZ e CBR. O programa que você já usa continua sendo o padrão."},
+      {"tipo": "novo", "texto": "Volumes aparecem como Volume 1, Volume 2, em ordem. Arquivo com vários capítulos, como c031-033, marca até o último quando você termina."},
+      {"tipo": "melhoria", "texto": "O app olha o conteúdo do arquivo, não só o nome: CBZ salvo como CBR, e o contrário, abrem normalmente."},
+      {"tipo": "melhoria", "texto": "Mais tipos de compactação de CBZ, e avisos claros quando o arquivo tem senha ou está com defeito."}
+    ]
+  },
+  {
     "versao": "0.23.0",
     "data": "2027-01-01",
     "titulo": "Tsuzuku no celular",
