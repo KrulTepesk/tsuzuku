@@ -1,0 +1,26 @@
+name: prova
+on: workflow_dispatch
+jobs:
+  pc:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults: {run: {shell: pwsh}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update && rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            src-tauri/target
+          key: windows-${{ hashFiles('src-tauri/Cargo.lock') }}
+          restore-keys: windows-
+      - working-directory: src-tauri
+        run: |
+          cargo build --locked --release
+          if ($LASTEXITCODE) { exit 1 }
+          Copy-Item target/release/tsuzuku.exe ../Tsuzuku.exe
+          (Get-Item ../Tsuzuku.exe).Length
+      - run: pip install playwright psutil pillow
+      - run: python -u .github/prova_cbr.py
+        env: {PYTHONUTF8: '1'}

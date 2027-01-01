@@ -118,6 +118,9 @@ fn casa(cands: &[String], temp: Option<i64>, ler: bool, itens: &[Value]) -> Casa
     melhor.filter(|_| !empate).map(|x| Casa::Talvez(x.1)).unwrap_or(Casa::Nada)
 }
 
+/// Arquivo que a pessoa abriu direto e era de uma obra da estante.
+pub const SOLTO: &str = "aberto";
+
 pub struct Grupo {
     pub chave: String,
     pub nome: String,
@@ -246,7 +249,7 @@ pub fn procura(a: &App, fora: &[PathBuf]) -> R<Vec<(i64, String, String, bool)>>
     }
     for x in db::rows(&t, "SELECT path, raiz FROM achados", &[]).map_err(|e| e.to_string())? {
         let (p, r) = (x["path"].as_str().unwrap_or(""), x["raiz"].as_str().unwrap_or(""));
-        let conhecida = raizes.iter().any(|y| y == r) || r.starts_with("ficha|") && itens.iter().any(|i| r == format!("ficha|{}|{}", i["id"], i["local"].as_str().unwrap_or("")));
+        let conhecida = r == SOLTO || raizes.iter().any(|y| y == r) || r.starts_with("ficha|") && itens.iter().any(|i| r == format!("ficha|{}|{}", i["id"], i["local"].as_str().unwrap_or("")));
         if !conhecida || ok.iter().any(|y| y == r) && !vivos.contains(p) {
             let _ = t.execute("DELETE FROM achados WHERE path=?1", [p]);
         }
@@ -285,7 +288,7 @@ pub fn procura(a: &App, fora: &[PathBuf]) -> R<Vec<(i64, String, String, bool)>>
 /// Ainda nao foi visto (ou lido)?
 fn falta(i: &Value, x: &Value) -> bool {
     let (s, p) = (i["season"].as_i64().unwrap_or(1), i["progress"].as_f64().unwrap_or(0.0));
-    match x["num"].as_f64() {
+    match x["ate"].as_f64().or(x["num"].as_f64()) {
         Some(n) if i["kind"] == "serie" => (x["temp"].as_i64().unwrap_or(s), n) > (s, p),
         Some(n) => n > p,
         None => x["visto"] == false,
@@ -335,6 +338,40 @@ pub fn muda_pasta(c: &Connection, poe: Option<&str>, tira: Option<&str>) -> R<()
         l.push(p.into());
     }
     db::set_setting(c, "baixados", &json!(l).to_string()).map_err(|e| e.to_string())
+}
+
+/// Um arquivo de manga aberto direto: de qual obra da estante ele e, o nome para mostrar e os vizinhos da mesma serie.
+pub fn avulso(c: &Connection, p: &Path) -> (Option<i64>, String, Vec<PathBuf>) {
+    let titulo = |p: &Path| if p.is_dir() { p.file_name() } else { p.file_stem() }.map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
+    let n = titulo(p);
+    // o jeito mais curto do nome, sem capitulo nem volume; sem nome nenhum ("012.cbz"), vale a pasta inteira
+    let serie = |n: &str| nomes(n, true).pop();
+    let (k, pasta) = (serie(&n), p.parent());
+    let mut l: Vec<PathBuf> = pasta.and_then(|d| std::fs::read_dir(d).ok()).into_iter().flatten().flatten().map(|e| e.path())
+        .filter(|x| x.is_file() && p.is_file() && local::abre_aqui(x) && serie(&titulo(x)) == k).take(3000).collect();
+    if !l.iter().any(|x| x == p) {
+        l = vec![p.to_path_buf()];
+    }
+    let pai = pasta.and_then(|d| d.file_name()).map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
+    let mut cands = nomes(&n, true);
+    cands.extend(nomes(&pai, true));
+    let id = c.query_row("SELECT item FROM achados WHERE path=?1", [p.display().to_string()], |r| r.get(0)).ok().or_else(|| {
+        let it = db::rows(c, "SELECT id, kind, title, alt, nome_pt, orig, local FROM items WHERE kind<>'jogo'", &[]).ok()?;
+        // dentro da pasta que a pessoa ligou na ficha
+        it.iter().find(|i| i["local"].as_str().is_some_and(|d| !d.is_empty() && p.starts_with(d))).and_then(|i| i["id"].as_i64()).or_else(|| match casa(&cands, None, true, &it) { Casa::Certo(i) => Some(i), _ => None })
+    });
+    let t = id.and_then(|i| c.query_row("SELECT title FROM items WHERE id=?1", [i], |r| r.get::<_, String>(0)).ok()).unwrap_or_else(|| match &k { Some(k) => bonito(&n, k), None if pai.is_empty() => n.clone(), None => pai.clone() });
+    (id, t, l)
+}
+
+/// Guarda na ficha o que foi aberto direto. Quem ja tem pasta propria fica como esta.
+pub fn junta_avulso(c: &Connection, id: i64, l: &[PathBuf]) {
+    if c.query_row("SELECT COALESCE(local,'')<>'' FROM items WHERE id=?1", [id], |r| r.get(0)).unwrap_or(true) {
+        return;
+    }
+    for p in l {
+        let _ = c.execute("INSERT OR IGNORE INTO achados(path,item,raiz,ts,novo) VALUES(?1,?2,?3,?4,0)", params![p.display().to_string(), id, SOLTO, db::now()]);
+    }
 }
 
 /// A pessoa disse de qual obra e o grupo. 0 = nao mostrar mais; sem numero = esquecer a escolha.

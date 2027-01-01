@@ -1,18 +1,18 @@
 //! Arquivos do PC: clipes, episodios, filmes e capitulos de manga baixados.
+#[cfg(test)]
+use crate::quadrinho;
+use crate::quadrinho::IMAGEM;
 use crate::{db, sys, App, R};
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
 use std::cmp::Ordering;
-use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::SeqCst};
-use std::sync::Mutex;
 
 pub const VIDEO: [&str; 15] = ["mp4", "mkv", "avi", "mov", "webm", "m4v", "wmv", "flv", "ts", "m2ts", "mpg", "mpeg", "ogv", "rmvb", "3gp"];
 pub const LEGENDA: [&str; 7] = ["srt", "ass", "ssa", "vtt", "sub", "sup", "idx"];
 pub const AUDIO: [&str; 10] = ["mka", "m4a", "mp3", "aac", "ac3", "eac3", "dts", "flac", "opus", "ogg"];
-const IMAGEM: [&str; 7] = ["jpg", "jpeg", "png", "webp", "gif", "avif", "bmp"];
 
 fn ext(p: &Path) -> String {
     p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default()
@@ -93,6 +93,18 @@ pub fn numero(arquivo: &str, pasta: &str, ler: bool) -> (Option<i64>, Option<f64
     (t, n)
 }
 
+/// Volume, quando o nome so diz isso: "One Piece Vol. 01".
+pub fn volume(arquivo: &str) -> Option<f64> {
+    let s = re(r"\[[^\]]*\]|\([^)]*\)|\{[^}]*\}").replace_all(arquivo, " ").replace('_', " ");
+    re(r"(?i)(?:^|[ ._-])(?:vol(?:ume)?s?|tomo|v)[ ._#-]*0*(\d{1,3}(?:[.,]\d)?)\b").captures(&s).and_then(|c| c[1].replace(',', ".").parse().ok())
+}
+
+/// Ultimo capitulo de um arquivo que junta varios: "c001-008" ou "001-008".
+fn ate(arquivo: &str, n: f64) -> Option<f64> {
+    let s = re(r"\[[^\]]*\]|\([^)]*\)|\{[^}]*\}").replace_all(arquivo, " ").to_string();
+    re(r"(?i)(?:^|[ ._-]|c(?:h|ap)?\.?)0*(\d{1,4})-c?0*(\d{1,4})\b").captures_iter(&s).filter_map(|c| Some((c[1].parse::<f64>().ok()?, c[2].parse::<f64>().ok()?))).find(|x| x.0 == n && x.1 > n && x.1 - n < 200.0).map(|x| x.1)
+}
+
 /// Arquivos da obra, em ordem, com o que ja foi visto.
 pub fn lista(c: &Connection, id: i64) -> R<Vec<Value>> {
     let (kind, local): (String, Option<String>) = c.query_row("SELECT kind, local FROM items WHERE id=?1", [id], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|_| "Essa obra saiu da estante.")?;
@@ -116,9 +128,9 @@ pub fn lista(c: &Connection, id: i64) -> R<Vec<Value>> {
                 if let Some(d) = p.parent() {
                     pastas.insert(d.to_path_buf());
                 }
-            } else if e == "cbz" || e == "zip" {
+            } else if abre_aqui(p) {
                 v.push((p.into(), "zip", m.len()));
-            } else if ["cbr", "rar", "cb7", "pdf", "epub"].contains(&e.as_str()) {
+            } else if ["cb7", "pdf", "epub"].contains(&e.as_str()) {
                 v.push((p.into(), "fora", m.len()));
             }
         };
@@ -144,11 +156,20 @@ fn monta(c: &Connection, kind: &str, ler: bool, v: Vec<(PathBuf, &str, u64)>) ->
         let (n, dir) = (if tipo == "pasta" { nome(&p) } else { p.file_stem().map(|x| x.to_string_lossy().to_string()).unwrap_or_default() }, p.parent().map(nome).unwrap_or_default());
         let (t, num) = if kind == "filme" { (None, um_so.then_some(1.0)) } else { numero(&n, &dir, ler) };
         let (pos, dur, visto) = c.query_row("SELECT pos, dur, visto FROM videos WHERE path=?1", [p.display().to_string()], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap_or((0.0f64, 0.0f64, 0i64));
-        json!({"path": p.display().to_string(), "nome": n, "tipo": tipo, "tam": tam, "temp": t, "num": num, "pos": pos, "dur": dur, "visto": visto == 1})
+        json!({"path": p.display().to_string(), "nome": n, "tipo": tipo, "tam": tam, "temp": t, "num": num, "vol": if ler && num.is_none() { volume(&n) } else { None }, "ate": num.filter(|_| ler && tipo != "pasta").and_then(|x| ate(&n, x)), "pos": pos, "dur": dur, "visto": visto == 1})
     }).collect();
-    let k = |x: &Value| (x["temp"].as_i64().unwrap_or(1), x["num"].as_f64().unwrap_or(f64::MAX));
+    // volumes, depois capitulos, e no fim o que nao tem numero
+    let k = |x: &Value| {
+        let (v, n) = (x["vol"].as_f64(), x["num"].as_f64());
+        (x["temp"].as_i64().unwrap_or(1), if n.is_some() { 1 } else if v.is_some() { 0 } else { 2 }, n.or(v).unwrap_or(0.0))
+    };
     l.sort_by(|a, b| k(a).partial_cmp(&k(b)).unwrap_or(Ordering::Equal).then_with(|| natural(a["nome"].as_str().unwrap_or(""), b["nome"].as_str().unwrap_or(""))));
     l
+}
+
+/// Capitulos escolhidos a dedo, com o que ja foi lido de cada um.
+pub fn capitulos(c: &Connection, l: Vec<PathBuf>) -> Vec<Value> {
+    monta(c, "manga", true, l.into_iter().map(|p| { let t = if p.is_dir() { "pasta" } else { "zip" }; (p, t, 0) }).collect())
 }
 
 /// Arquivos da obra que vieram da pasta unica (baixados.rs).
@@ -157,13 +178,17 @@ pub fn do_banco(c: &Connection, id: i64, kind: &str) -> Vec<Value> {
     let v = db::rows(c, "SELECT path FROM achados WHERE item=?1", &[&id]).unwrap_or_default().iter().filter_map(|x| x["path"].as_str()).map(|p| {
         let p = PathBuf::from(p);
         let e = ext(&p);
-        let t = if is_video(&p) { "video" } else if e == "cbz" || e == "zip" { "zip" } else if QUADRINHO.contains(&e.as_str()) { "fora" } else { "pasta" };
+        let t = if is_video(&p) { "video" } else if abre_aqui(&p) { "zip" } else if QUADRINHO.contains(&e.as_str()) { "fora" } else { "pasta" };
         (p, t, 0)
     }).collect();
     monta(c, kind, ler, v)
 }
 
 const QUADRINHO: [&str; 5] = ["cbz", "cbr", "cb7", "zip", "rar"];
+/// Abre no leitor do app. Das partes de um .rar dividido, so a primeira conta.
+pub fn abre_aqui(p: &Path) -> bool {
+    ["cbz", "cbr", "zip", "rar"].contains(&ext(p).as_str()) && !re(r"(?i)\.part0*([2-9]|[1-9]\d+)\.(rar|cbr)$").is_match(&nome(p))
+}
 
 /// Videos e capitulos de uma pasta: caminho, se e de ler, e ha quantos segundos mudou.
 pub fn midias(raiz: &Path) -> Vec<(PathBuf, bool, u64)> {
@@ -174,12 +199,12 @@ pub fn midias(raiz: &Path) -> Vec<(PathBuf, bool, u64)> {
         let idade = m.modified().ok().and_then(|t| agora.duration_since(t).ok()).map(|d| d.as_secs()).unwrap_or(0);
         let e = ext(p);
         // zip e pasta de imagem so entram se o nome disser qual e o capitulo: em Downloads tem de tudo
-        let cap = |n: &str| numero(n, "", true).1.is_some();
+        let cap = |n: &str| numero(n, "", true).1.is_some() || volume(n).is_some();
         if is_video(p) {
             v.push((p.to_path_buf(), false, idade));
         } else if QUADRINHO.contains(&e.as_str()) {
             let n = p.file_stem().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
-            if e.starts_with("cb") || cap(&n) {
+            if (e == "cb7" || abre_aqui(p)) && (e.starts_with("cb") || cap(&n)) {
                 v.push((p.to_path_buf(), true, idade));
             }
         } else if IMAGEM.contains(&e.as_str()) {
@@ -197,8 +222,12 @@ pub fn midias(raiz: &Path) -> Vec<(PathBuf, bool, u64)> {
 pub fn proximo(c: &Connection, id: i64, l: &[Value]) -> usize {
     let (kind, season, p): (String, i64, f64) = c.query_row("SELECT kind, season, progress FROM items WHERE id=?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap_or_default();
     let serie = kind == "serie";
+    // quem ja esta em certo capitulo nao volta para os volumes do comeco
+    if let Some(i) = l.iter().position(|x| p > 0.0 && !serie && x["ate"].as_f64().or(x["num"].as_f64()).is_some_and(|n| n > p)).filter(|_| l.iter().any(|x| x["vol"].is_number())) {
+        return i;
+    }
     l.iter().position(|x| {
-        let n = x["num"].as_f64();
+        let n = x["ate"].as_f64().or(x["num"].as_f64());
         let t = x["temp"].as_i64().unwrap_or(season);
         match n {
             Some(n) if serie => (t, n) > (season, p),
@@ -476,73 +505,6 @@ pub fn adianta(dir: &Path, l: &[Value], mpv: Option<PathBuf>, ruins: &mut std::c
     }
 }
 
-/* ---------- capitulos de manga ---------- */
-
-pub struct Cap {
-    pub path: PathBuf,
-    pub zip: bool,
-    pub pags: Vec<String>,
-}
-
-/// O capitulo aberto no leitor e o seguinte, ja adiantado, com a posicao de cada um na lista.
-/// A pagina pede as imagens pelo numero, nunca por um caminho.
-#[derive(Default)]
-pub struct Manga(pub Mutex<Vec<(usize, Cap)>>);
-
-impl Manga {
-    /// Garante o capitulo `idx` na memoria e solta os que ficaram longe. Devolve quantas paginas ele tem.
-    pub fn poe(&self, idx: usize, path: &str) -> R<usize> {
-        let mut g = self.0.lock().unwrap();
-        g.retain(|x| x.0.abs_diff(idx) <= 1);
-        if let Some(x) = g.iter().find(|x| x.0 == idx && x.1.path == Path::new(path)) {
-            return Ok(x.1.pags.len());
-        }
-        let c = abre_cap(Path::new(path))?;
-        let n = c.pags.len();
-        g.retain(|x| x.0 != idx);
-        g.push((idx, c));
-        Ok(n)
-    }
-}
-
-pub fn abre_cap(path: &Path) -> R<Cap> {
-    let img = |n: &str| IMAGEM.contains(&ext(Path::new(n)).as_str()) && !n.starts_with("__MACOSX") && !n.contains("/._");
-    let zip = path.is_file();
-    let mut pags: Vec<String> = if zip {
-        let z = zip::ZipArchive::new(std::io::BufReader::new(std::fs::File::open(path).map_err(|_| "Não consegui abrir esse arquivo.")?)).map_err(|_| "Esse arquivo não é um .cbz ou .zip válido.")?;
-        z.file_names().filter(|n| img(n)).map(String::from).collect()
-    } else {
-        std::fs::read_dir(path).map_err(|_| "Não achei a pasta desse capítulo.")?.flatten().map(|e| e.file_name().to_string_lossy().to_string()).filter(|n| img(n)).collect()
-    };
-    if pags.is_empty() {
-        return Err("Não tem nenhuma imagem nesse capítulo.".into());
-    }
-    pags.sort_by(|a, b| natural(a, b));
-    Ok(Cap { path: path.into(), zip, pags })
-}
-
-pub fn pagina(cap: &Cap, n: usize) -> Option<(Vec<u8>, &'static str)> {
-    let nome = cap.pags.get(n)?;
-    let b = if cap.zip {
-        let mut z = zip::ZipArchive::new(std::io::BufReader::new(std::fs::File::open(&cap.path).ok()?)).ok()?;
-        let f = z.by_name(nome).ok()?;
-        let mut b = vec![];
-        f.take(80 << 20).read_to_end(&mut b).ok()?;
-        b
-    } else {
-        std::fs::read(cap.path.join(nome)).ok()?
-    };
-    let t = match ext(Path::new(nome)).as_str() {
-        "png" => "image/png",
-        "webp" => "image/webp",
-        "gif" => "image/gif",
-        "avif" => "image/avif",
-        "bmp" => "image/bmp",
-        _ => "image/jpeg",
-    };
-    Some((b, t))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -611,7 +573,7 @@ mod tests {
         assert_eq!(proximo(&c, a, &l), 1);
         let l = lista(&c, m).unwrap();
         assert_eq!(l.iter().map(|x| x["num"].as_f64().unwrap()).collect::<Vec<_>>(), [1.0, 2.0, 10.0]);
-        assert_eq!(abre_cap(Path::new(l[0]["path"].as_str().unwrap())).unwrap().pags, ["1.jpg", "2.jpg"]);
+        assert_eq!(quadrinho::abre(Path::new(l[0]["path"].as_str().unwrap()), &std::env::temp_dir()).unwrap().pags.iter().map(|x| x.0.as_str()).collect::<Vec<_>>(), ["1.jpg", "2.jpg"]);
         let v = Some(d.join("Videos"));
         let f = fontes(&c, v.clone());
         let l = clipes(&f, v);

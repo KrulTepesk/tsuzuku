@@ -1,6 +1,6 @@
 [package]
 name = "tsuzuku"
-version = "0.23.0"
+version = "0.24.0"
 edition = "2021"
 description = "Tsuzuku - sua central de animes, mangas, series, jogos e musica"
 
@@ -32,7 +32,9 @@ tauri-plugin-global-shortcut = "2"
 tsuzuku-cel = { path = "../celular/nucleo", default-features = false }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "net"] }
 argon2 = "0.5"
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "2", default-features = false, features = ["deflate", "deflate64", "bzip2", "lzma", "zstd"] }
+# CBR: o codigo oficial do UnRAR, embutido
+unrar-ng = { version = "0.7.7", default-features = false }
 
 [target.'cfg(windows)'.dependencies]
 png = "0.17"

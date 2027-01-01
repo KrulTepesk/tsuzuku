@@ -81,7 +81,7 @@ function aba(a){
   const l=daAba(a),n=k=>l.filter(i=>i.status===k).length,ts=ABA.mangas.filter(k=>itens.some(i=>i.kind===k));
   if(l.length&&(f.st[a]==null||f.st[a]&&!n(f.st[a])))f.st[a]=n('andamento')?'andamento':'';
   const cs=Object.fromEntries([...Object.entries(ST).filter(([k])=>n(k)).map(([k,t])=>[k,`${STA[a][k]||t} <span class="num">${n1(n(k))}</span>`]),['',`Todos <span class="num">${n1(l.length)}</span>`].map((x,i)=>i&&a==='series'?x.replace('Todos','Todas'):x)]);
-  const bxb=a==='jogos'?'<button class="bt" data-a="area">Da Área de Trabalho</button>':'<button class="bt" data-a="baixados">Pasta dos baixados</button>',mal=a==='animes'||a==='mangas'?`<button class="bt" data-a="malu">${conf.mal_user?'Atualizar do MyAnimeList':'Trazer do MyAnimeList'}</button>`:'',vz=!itens.some(i=>ABA[a].includes(i.kind));
+  const bxb=a==='jogos'?'<button class="bt" data-a="area">Da Área de Trabalho</button>':`${a==='mangas'?'<button class="bt" data-a="cbz">Abrir CBZ ou CBR</button>':''}<button class="bt" data-a="baixados">Pasta dos baixados</button>`,mal=a==='animes'||a==='mangas'?`<button class="bt" data-a="malu">${conf.mal_user?'Atualizar do MyAnimeList':'Trazer do MyAnimeList'}</button>`:'',vz=!itens.some(i=>ABA[a].includes(i.kind));
   const q=f.q.trim(),kd=a==='mangas'&&(ts.length>1||q||f.kind)?`<div class="filtros sf">${chips({'':'Todos',...Object.fromEntries((q||f.kind?ABA.mangas:ts).map(k=>[k,KINDS[k]]))},f.kind,'f-kind')}</div>`:'';
   return`<div class="topo"><h1>${PAG[a]}</h1><div class="linha">${a==='animes'?'<button class="bt" data-a="pag" data-v="temporada">Da temporada</button>':''}${bxb}${mal}<button class="bt p" data-a="add" data-k="${ABA[a][0]}">Adicionar</button></div></div>
   <div class="bq"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2a5 5 0 1 0 0 10A5 5 0 0 0 7 2zM10.7 10.7 14.5 14.5"/></svg><input id="f-q" type="search" autocomplete="off" spellcheck="false" placeholder="${BQP[a]}" aria-label="${BQP[a]}" value="${esc(f.q)}"></div>
@@ -627,12 +627,12 @@ async function listasF(i){
 }
 /* ---------- arquivos da obra no PC ---------- */
 const nopc=i=>i.local?`<p class="cam" title="${esc(i.local)}">${esc(i.local)}</p><div class="linha"><button type="button" class="lk" data-a="lpasta" data-id="${i.id}">Mudar pasta</button><button type="button" class="lk" data-a="larq" data-id="${i.id}">Mudar arquivo</button><button type="button" class="lk" data-a="ltira" data-id="${i.id}">Desligar</button></div><div id="larqs"><p class="mute">Lendo a pasta…</p></div>`
-  :`<p class="mute">${read(i)?'Tem os capítulos baixados? Vale pasta com imagens, .cbz e .zip.':i.kind==='filme'?'Tem o filme baixado? Escolha o arquivo e assista por aqui.':'Tem os episódios baixados? Escolha a pasta e assista por aqui.'}</p><div class="linha" style="margin-top:8px">${i.kind==='filme'?'':`<button type="button" class="bt" data-a="lpasta" data-id="${i.id}">Escolher pasta</button>`}<button type="button" class="bt" data-a="larq" data-id="${i.id}">Escolher arquivo</button>${i.kind==='filme'?`<button type="button" class="lk" data-a="lpasta" data-id="${i.id}">Escolher uma pasta</button>`:''}</div>`;
+  :`<p class="mute">${read(i)?'Tem os capítulos baixados? Vale CBZ, CBR e pasta com imagens.':i.kind==='filme'?'Tem o filme baixado? Escolha o arquivo e assista por aqui.':'Tem os episódios baixados? Escolha a pasta e assista por aqui.'}</p><div class="linha" style="margin-top:8px">${i.kind==='filme'?'':`<button type="button" class="bt" data-a="lpasta" data-id="${i.id}">Escolher pasta</button>`}<button type="button" class="bt" data-a="larq" data-id="${i.id}">Escolher arquivo</button>${i.kind==='filme'?`<button type="button" class="lk" data-a="lpasta" data-id="${i.id}">Escolher uma pasta</button>`:''}</div>`;
 async function listaPc(i){
   const e=$('#larqs');if(!e)return;let r;try{r=await call('local_lista',{id:i.id})}catch(x){e.innerHTML=`<p class="erro">${esc(x)}</p>`;return}
   const l=r.lista,ler=read(i),t=new Set(l.map(x=>x.temp).filter(x=>x!=null)).size>1;if(!l.length){e.innerHTML='<p class="mute">Não tem mais nada nessa pasta.</p>';return}
-  if(!$('#larqs'))return;e.innerHTML=`<div class="arqs">${l.map((x,n)=>{const v=x.visto||x.num!=null&&i.kind!=='filme'&&(i.kind==='serie'?(x.temp??i.season)<i.season||(x.temp??i.season)===i.season&&x.num<=i.progress:x.num<=i.progress);
-    return`<button type="button" class="arq ${v?'visto':''}" data-a="tocar" data-id="${i.id}" data-v="${esc(x.path)}" ${n===r.prox?'data-prox':''} title="${esc(x.nome)}"><b class="num">${x.num!=null&&i.kind!=='filme'?(t&&x.temp?`T${x.temp} · `:'')+(ler?'Cap. ':'Ep. ')+n1(x.num):esc(x.nome)}</b><small>${v?(ler?'Lido':'Visto'):x.pos>(ler?0:15)&&x.dur?(ler?`Página ${x.pos+1} de ${x.dur}`:`Faltam ${dur(x.dur-x.pos)}`):x.tipo==='fora'?'Abre em outro programa':''}</small></button>`}).join('')}</div>`;
+  if(!$('#larqs'))return;e.innerHTML=`<div class="arqs">${l.map((x,n)=>{const v=x.visto||x.num!=null&&i.kind!=='filme'&&(i.kind==='serie'?(x.temp??i.season)<i.season||(x.temp??i.season)===i.season&&x.num<=i.progress:(x.ate??x.num)<=i.progress);
+    return`<button type="button" class="arq ${v?'visto':''}" data-a="tocar" data-id="${i.id}" data-v="${esc(x.path)}" ${n===r.prox?'data-prox':''} title="${esc(x.nome)}"><b class="num">${x.num!=null&&i.kind!=='filme'?(t&&x.temp?`T${x.temp} · `:'')+(ler?'Cap. ':'Ep. ')+n1(x.num)+(x.ate?` a ${n1(x.ate)}`:''):x.vol!=null?'Volume '+n1(x.vol):esc(x.nome)}</b><small>${v?(ler?'Lido':'Visto'):x.pos>(ler?0:15)&&x.dur?(ler?`Página ${x.pos+1} de ${x.dur}`:`Faltam ${dur(x.dur-x.pos)}`):x.tipo==='fora'?'Abre em outro programa':''}</small></button>`}).join('')}</div>`;
   const p=$('[data-prox]',e);if(p)p.parentNode.scrollTop=p.offsetTop-p.parentNode.offsetTop-60;
 }
 async function poeLocal(id,pasta,tirar=false){
@@ -1090,6 +1090,7 @@ const A={
   vevideo:b=>call('assistir',{path:b.dataset.v}),
   async sessao(){const c=JSON.parse((await call('settings')).sessao||'null');if(!c)return;Object.assign(c,{});cs=c;cj='';cf='';cq='';cn=60;await vai('clipes')},
   baixados:async()=>janBaix(await call('baixados_ver')),
+  async cbz(b){b.disabled=true;try{await call('abre_quadrinho',{path:null})}finally{b.disabled=false}},
   async bxpasta(b){b.disabled=true;const t=b.textContent;b.textContent='Olhando a pasta…';try{const r=await call('baixados_pasta',{tirar:b.dataset.v||null});if(r){await loadItens();janBaix(r);render()}}finally{b.disabled=false;b.textContent=t}},
   async bxliga(b){const k=b.dataset.v,n=$(`[data-bx="${CSS.escape(k)}"]`).value.trim(),i=bxAcha(n,b.dataset.l==='1');if(!i)return aviso('Escolha uma obra da lista, ou adicione ela à estante.');janBaix(await call('baixados_liga',{chave:k,id:i.id,voltar:false}));render();aviso(`Ligado a ${i.title}.`)},
   async bxnao(b){janBaix(await call('baixados_liga',{chave:b.dataset.v,id:0,voltar:false}))},
@@ -1281,3 +1282,8 @@ function agora(t){tocando=t;const k=t?[t.title,t.artist,t.playing,t.counts,!!t.c
   if(conf.vista!==conf.version){tenta(()=>call('set_setting',{k:'vista',v:conf.version}));if(conf.vista||itens.length)tenta(novidades)}
   call('pronto',{info:{app:conf.version,janela:navigator.userAgent,itens:itens.length,titulo:$('#main h1')?.textContent,tocando}});
 })();
+/* ---------- arquivos soltos em cima da janela ---------- */
+{const q=l=>(l||[]).filter(p=>/\.(cb[zr]|zip|rar)$/i.test(p)||pag==='mangas'&&!/\.[a-z0-9]{2,4}$/i.test(p)),some=()=>$('#solta')?.remove();
+const T=window.__TAURI__;T.event.listen('tauri://drag-enter',e=>{some();if(q(e.payload?.paths).length)document.body.insertAdjacentHTML('beforeend','<div id="solta"><b>Solte para ler</b></div>')});
+T.event.listen('tauri://drag-leave',some);
+T.event.listen('tauri://drag-drop',e=>{some();const l=q(e.payload?.paths);if(l.length)tenta(()=>call('abre_quadrinho',{path:l.sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))[0]}))})}

@@ -28,6 +28,7 @@ mod nvenc;
 mod nvenc_sys;
 mod partidas;
 mod player;
+mod quadrinho;
 mod celular;
 mod reader;
 mod watch;
@@ -945,7 +946,7 @@ async fn local_poe(app: AppHandle, s: State<'_, App>, id: i64, pasta: bool, tira
         let kind: String = a.db.lock().unwrap().query_row("SELECT kind FROM items WHERE id=?1", [id], |r| r.get(0)).map_err(e)?;
         let ler = matches!(kind.as_str(), "manga" | "manhua" | "manhwa");
         let p = if tirar { None } else {
-            let Some(p) = escolhe(&app, if pasta { "Onde está essa obra?" } else { "Qual é o arquivo?" }, pasta, if ler { &["cbz", "zip", "cbr", "rar", "pdf", "epub"] } else { &local::VIDEO }) else { return Ok(None) };
+            let Some(p) = escolhe(&app, if pasta { "Onde está essa obra?" } else { "Qual é o arquivo?" }, pasta, if ler { &["cbz", "cbr", "zip", "rar", "pdf", "epub"] } else { &local::VIDEO }) else { return Ok(None) };
             Some(p)
         };
         let c = a.db.lock().unwrap();
@@ -954,7 +955,7 @@ async fn local_poe(app: AppHandle, s: State<'_, App>, id: i64, pasta: bool, tira
         let l = local::lista(&c, id)?;
         if l.is_empty() && !tirar {
             c.execute("UPDATE items SET local=?2 WHERE id=?1", rusqlite::params![id, antes]).map_err(e)?;
-            return Err(if ler { "Não achei capítulos nessa pasta. Vale pasta com imagens, .cbz ou .zip." } else { "Não achei nenhum vídeo nessa pasta." }.into());
+            return Err(if ler { "Não achei capítulos nessa pasta. Vale pasta com imagens, CBZ ou CBR." } else { "Não achei nenhum vídeo nessa pasta." }.into());
         }
         drop(c);
         let _ = app.emit("changed", ());
@@ -1009,7 +1010,7 @@ fn abre_obra(app: &AppHandle, a: &App, id: i64, path: Option<String>) -> R<()> {
         match v["tipo"].as_str() {
             Some("video") => player::abre(app, player::Fila { item: Some(id), titulo: title, kind, videos: l, idx }),
             Some("fora") => { sys::open(v["path"].as_str().unwrap_or("")); Ok(()) }
-            _ => mangapc(app, id, title, kind, l, idx),
+            _ => mangapc(app, Some(id), title, kind, l, idx),
         }
 }
 
@@ -1105,15 +1106,60 @@ async fn pl_janela(window: tauri::WebviewWindow, cheia: Option<bool>, mini: Opti
 #[derive(Default)]
 struct MangaPc(Mutex<Value>);
 
-fn mangapc(app: &AppHandle, id: i64, title: String, kind: String, l: Vec<Value>, idx: usize) -> R<()> {
-    app.state::<local::Manga>().0.lock().unwrap().clear();
-    *app.state::<MangaPc>().0.lock().unwrap() = json!({"item": id, "titulo": title, "kind": kind, "caps": l, "idx": idx});
+/// Abre um CBZ ou CBR sem passar pela ficha. Sem `path`, a pessoa escolhe o arquivo.
+#[tauri::command]
+async fn abre_quadrinho(app: AppHandle, path: Option<String>) -> R<()> {
+    bg(move || {
+        let Some(p) = path.or_else(|| escolhe(&app, "Abrir CBZ ou CBR", false, &["cbz", "cbr", "zip", "rar"])) else { return Ok(()) };
+        quadrinho_solto(&app, std::path::Path::new(&p))
+    })
+    .await
+}
+
+fn quadrinho_solto(app: &AppHandle, p: &std::path::Path) -> R<()> {
+    if !p.exists() {
+        return Err("Não achei esse arquivo. Ele ainda está no mesmo lugar?".into());
+    }
+    if !p.is_dir() && !local::abre_aqui(p) {
+        return Err("O leitor abre CBZ, CBR, ZIP e RAR.".into());
+    }
+    // confere antes de abrir a janela: o erro aparece onde a pessoa clicou
+    let a = app.state::<App>().inner().clone();
+    quadrinho::confere(p)?;
+    let (id, title, kind, l) = {
+        let c = a.db.lock().unwrap();
+        let (id, t, v) = baixados::avulso(&c, p);
+        if let Some(i) = id {
+            baixados::junta_avulso(&c, i, &v);
+        }
+        let k: Option<String> = id.and_then(|i| c.query_row("SELECT kind FROM items WHERE id=?1", [i], |r| r.get(0)).ok());
+        (id, t, k.unwrap_or_else(|| "manga".into()), local::capitulos(&c, v))
+    };
+    let idx = l.iter().position(|x| x["path"] == json!(p.display().to_string())).unwrap_or(0);
+    if id.is_some() {
+        let _ = app.emit("changed", ());
+    }
+    mangapc(app, id, title, kind, l, idx)
+}
+
+fn mangapc(app: &AppHandle, id: Option<i64>, title: String, kind: String, l: Vec<Value>, idx: usize) -> R<()> {
+    static VEZ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let solta = std::mem::take(&mut *app.state::<quadrinho::Manga>().0.lock().unwrap());
+    drop(solta);
+    *app.state::<MangaPc>().0.lock().unwrap() = json!({"vez": VEZ.fetch_add(1, Ordering::SeqCst), "item": id, "titulo": title, "kind": kind, "caps": l, "idx": idx});
     if let Some(w) = app.get_webview_window("mangapc") {
         let _ = (w.set_title(&format!("{title} - Tsuzuku")), w.unminimize(), w.show(), w.set_focus());
         let _ = app.emit_to("mangapc", "abrir", ());
         return Ok(());
     }
-    WebviewWindowBuilder::new(app, "mangapc", WebviewUrl::App("mangapc.html".into())).title(format!("{title} - Tsuzuku")).inner_size(1000.0, 900.0).min_inner_size(420.0, 480.0).center().build().map(|_| ()).map_err(e)
+    WebviewWindowBuilder::new(app, "mangapc", WebviewUrl::App("mangapc.html".into())).title(format!("{title} - Tsuzuku")).inner_size(1000.0, 900.0).min_inner_size(420.0, 480.0).center().build().map(|w| {
+        let h = app.clone();
+        // fechou: solta a memoria e a pasta temporaria
+        w.on_window_event(move |ev| if let tauri::WindowEvent::Destroyed = ev {
+            let solta = std::mem::take(&mut *h.state::<quadrinho::Manga>().0.lock().unwrap());
+            drop(solta);
+        });
+    }).map_err(e)
 }
 
 #[tauri::command]
@@ -1133,7 +1179,7 @@ async fn cap_abre(app: AppHandle, s: State<'_, App>, idx: usize) -> R<Value> {
             sys::open(p);
             return Err("Esse formato abre no programa padrão do Windows.".into());
         }
-        let n = app.state::<local::Manga>().poe(idx, p)?;
+        let n = app.state::<quadrinho::Manga>().poe(idx, p, &a.dir.join("leitor"))?;
         st.0.lock().unwrap()["idx"] = json!(idx);
         let pos: f64 = a.db.lock().unwrap().query_row("SELECT pos FROM videos WHERE path=?1 AND pos<dur-1", [p], |r| r.get(0)).unwrap_or(0.0);
         Ok(json!({"n": n, "pos": pos, "cap": v}))
@@ -1143,11 +1189,12 @@ async fn cap_abre(app: AppHandle, s: State<'_, App>, idx: usize) -> R<Value> {
 
 /// Deixa o capitulo seguinte pronto enquanto a pessoa le este. Devolve quantas paginas ele tem.
 #[tauri::command]
-async fn cap_adianta(app: AppHandle, idx: usize) -> R<usize> {
+async fn cap_adianta(app: AppHandle, s: State<'_, App>, idx: usize) -> R<usize> {
+    let d = s.dir.join("leitor");
     bg(move || {
         let v = app.state::<MangaPc>().0.lock().unwrap()["caps"][idx].clone();
         match v["path"].as_str() {
-            Some(p) if v["tipo"] != "fora" => app.state::<local::Manga>().poe(idx, p),
+            Some(p) if v["tipo"] != "fora" => app.state::<quadrinho::Manga>().poe(idx, p, &d),
             _ => Ok(0),
         }
     })
@@ -1159,10 +1206,11 @@ async fn cap_adianta(app: AppHandle, idx: usize) -> R<usize> {
 fn cap_pagina(app: AppHandle, s: State<App>, idx: usize, pag: usize, total: usize) {
     let e = app.state::<MangaPc>().0.lock().unwrap().clone();
     let (id, v) = (e["item"].as_i64(), &e["caps"][idx]);
-    let (Some(id), Some(p)) = (id, v["path"].as_str()) else { return };
+    let Some(p) = v["path"].as_str() else { return };
     let fim = pag + 1 >= total;
-    local::guarda(&s.db.lock().unwrap(), p, Some(id), pag as f64, total as f64, fim);
-    if let Some(m) = v["num"].as_f64().filter(|_| fim).and_then(|n| local::terminou(&s, id, None, n)) {
+    local::guarda(&s.db.lock().unwrap(), p, id, pag as f64, total as f64, fim);
+    let Some(id) = id else { return };
+    if let Some(m) = v["ate"].as_f64().or(v["num"].as_f64()).filter(|_| fim).and_then(|n| local::terminou(&s, id, None, n)) {
         let _ = app.emit("marquei", m);
         let _ = app.emit("changed", ());
     }
@@ -2366,6 +2414,18 @@ fn watch(app: AppHandle, a: App) {
     }
 }
 
+/// O arquivo que o Windows mandou abrir com o app.
+fn quadrinho_arg(args: &[String]) -> Option<String> {
+    args.iter().skip(1).find(|x| !x.starts_with("the-gaming:") && !x.starts_with("--") && local::abre_aqui(std::path::Path::new(x))).cloned()
+}
+
+fn abre_de_fora(app: &AppHandle, p: String) {
+    let h = app.clone();
+    std::thread::spawn(move || if let Err(e) = quadrinho_solto(&h, std::path::Path::new(&p)) {
+        sys::toast("Não consegui abrir", &e);
+    });
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().is_some_and(|x| x == "--grava") {
@@ -2377,6 +2437,10 @@ fn main() {
     update::wait_arg();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if let Some(p) = quadrinho_arg(&args) {
+                abre_de_fora(app, p);
+                return;
+            }
             aviso_clicado(app, args.iter().find_map(|x| x.strip_prefix("the-gaming:")).unwrap_or("abrir"));
         }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().with_handler(|app, tecla, ev| {
@@ -2386,7 +2450,7 @@ fn main() {
         }).build())
         .invoke_handler(tauri::generate_handler![
             celular::cel_ver, celular::cel_liga, celular::cel_fecha, celular::cel_conta, celular::cel_tira, celular::cel_responde, celular::cel_app, em_partida, overlay::ov_pronto, overlay::ov_fecha, overlay::ov_abre, overlay::ov_painel, overlay::ov_junto, overlay::ov_junto_muda, overlay::ov_continua, overlay::ov_corta, overlay::ov_video, overlay::ov_tecla, grava_valve, manga_dados, obra_ordem, obra_parecidos, obra_arte, serie_imdb, acha_musicas, lol_ligado, items, save_item, del_item, bump, search, import_anilist, import_mal, import_mal_file, mal_agora, pc_games, agenda, sync_now, now_playing, media_cmd, top, history,
-            ext_ver, ext_liga, ext_aponta, desfaz, historico, nota_pend, nota_pede, nota_nao, nota_da, notas, listas, lista_salva, lista_poe, pl_abertura, pl_abertura_marca, pl_abertura_tira, cap_adianta,
+            ext_ver, ext_liga, ext_aponta, desfaz, historico, nota_pend, nota_pede, nota_nao, nota_da, notas, listas, lista_salva, lista_poe, pl_abertura, pl_abertura_marca, pl_abertura_tira, cap_adianta, abre_quadrinho,
             hide_track, hidden_tracks, players, stats, tasks, add_task, del_task, do_task, settings, set_setting, bgs, get_bg, add_bg, del_bg, autostart, sug, sug_resp, ler, metas, add_meta, del_meta, conquistas, ofertas, recs, rec_no, img_data, save_png, mal_ligar, mal_desligar, atalho, fecha_rapida, abre_rapida, abre_ficha,
             escolhe_musica, quadro, duracao, momentos, faixas_nome, diminui, programas, icone, junto, jogo_dados, continuacoes, continua_nao, continua_volta, animes_da_temporada, area_trabalho, jogo_atalho, jogar, clip_marca, clip_apaga, corta, corta_para, baixados_ver, baixados_pasta, baixados_liga, prontos, discord_liga, pl_cortar, pendente,
             grava_estado, grava_muda, grava_clipa, grava_fps, grava_testa, grava_relatorio, grava_mics, grava_mede, clip_fica, clipes, lol_videos, morte_guarda, morte_tira, clip_jogo, clip_pasta, miniatura, arquivo, local_poe, local_lista, assistir, pl_inicia, pl_estado, pl_cmd, pl_vai, pl_junta, pl_janela, cap_estado, cap_abre, cap_pagina,
@@ -2399,8 +2463,7 @@ fn main() {
             let mut p = req.uri().path().trim_start_matches('/').split('/').map(|x| x.parse::<usize>().ok());
             let n = p.next().flatten().zip(p.next().flatten());
             std::thread::spawn(move || {
-                let g = h.state::<local::Manga>();
-                let r = n.filter(|_| ok).and_then(|(c, n)| local::pagina(&g.0.lock().unwrap().iter().find(|x| x.0 == c)?.1, n));
+                let r = n.filter(|_| ok).and_then(|(c, n)| quadrinho::pagina(&*h.state::<quadrinho::Manga>().pega(c)?, n));
                 let b = tauri::http::Response::builder();
                 resp.respond(match r {
                     Some((d, t)) => b.header("Content-Type", t).header("Cache-Control", "no-store").body(d),
@@ -2461,7 +2524,8 @@ fn main() {
             app.manage(ext::Ext::default());
             app.manage(reader::Reader::default());
             app.manage(player::Player::default());
-            app.manage(local::Manga::default());
+            app.manage(quadrinho::Manga::default());
+            quadrinho::limpa(&a.dir.join("leitor"));
             app.manage(MangaPc::default());
             app.manage(Arc::new(corte::Corte::default()));
             let lol = Arc::new(lp::Lol::default());
@@ -2510,6 +2574,9 @@ fn main() {
             let args: Vec<String> = std::env::args().collect();
             if let Some(x) = args.iter().find_map(|x| x.strip_prefix("the-gaming:")).filter(|x| !x.starts_with("marcar/")) {
                 aviso_clicado(&h, x);
+            } else if let Some(p) = quadrinho_arg(&args) {
+                // dois cliques num CBZ com o app fechado: abre so o leitor
+                abre_de_fora(&h, p);
             } else if !args.iter().any(|x| x == "--bandeja") {
                 show(&h);
             }
