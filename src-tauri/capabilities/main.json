@@ -1,1 +1,1 @@
-{ "identifier": "main", "windows": ["main", "rapida", "player", "mangapc", "overlay"], "permissions": ["core:default"] }
+{ "identifier": "main", "windows": ["main", "rapida", "player", "mangapc", "novelpc", "overlay"], "permissions": ["core:default"] }

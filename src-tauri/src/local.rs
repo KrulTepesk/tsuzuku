@@ -93,6 +93,26 @@ pub fn numero(arquivo: &str, pasta: &str, ler: bool) -> (Option<i64>, Option<f64
     (t, n)
 }
 
+/// De que lado da estante: o que se assiste, o que se le em imagem e o que se le em texto.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Que {
+    Ver,
+    Ler,
+    Novel,
+}
+pub fn que(kind: &str) -> Que {
+    match kind { "manga" | "manhua" | "manhwa" => Que::Ler, "novel" => Que::Novel, _ => Que::Ver }
+}
+
+/// O nome diz "capitulo" com todas as letras (ou c12, ch.12)?
+fn tem_cap(n: &str) -> bool {
+    re(r"(?i)(?:^|[ ._\-\[(])c(?:ap(?:[ií]tulo)?s?|h(?:apter|ap)?)?[ ._#-]*\d").is_match(n)
+}
+/// Diz capitulo ou volume: um .txt qualquer com numero no nome nao vira novel.
+pub fn diz_parte(n: &str) -> bool {
+    tem_cap(n) || volume(n).is_some()
+}
+
 /// Volume, quando o nome so diz isso: "One Piece Vol. 01".
 pub fn volume(arquivo: &str) -> Option<f64> {
     let s = re(r"\[[^\]]*\]|\([^)]*\)|\{[^}]*\}").replace_all(arquivo, " ").replace('_', " ");
@@ -118,9 +138,21 @@ pub fn lista(c: &Connection, id: i64) -> R<Vec<Value>> {
     if !raiz.exists() {
         return Err(format!("Não achei {local}. O HD está ligado, ou a pasta mudou de lugar?"));
     }
-    let ler = matches!(kind.as_str(), "manga" | "manhua" | "manhwa");
+    let q = que(&kind);
     let mut v: Vec<(PathBuf, &str, u64)> = vec![];
-    if ler {
+    if q == Que::Novel {
+        let mut um = |p: &Path, m: &std::fs::Metadata| {
+            if crate::livro::aqui(p) && m.len() > 40 {
+                v.push((p.into(), "livro", m.len()));
+            } else if ["pdf", "mobi", "azw3"].contains(&ext(p).as_str()) {
+                v.push((p.into(), "fora", m.len()));
+            }
+        };
+        match std::fs::metadata(&raiz) {
+            Ok(m) if m.is_file() => um(&raiz, &m),
+            _ => walk(&raiz, 4, &mut 100_000, &mut um),
+        }
+    } else if q == Que::Ler {
         let mut pastas = std::collections::BTreeSet::new();
         let mut um = |p: &Path, m: &std::fs::Metadata| {
             let e = ext(p);
@@ -130,7 +162,9 @@ pub fn lista(c: &Connection, id: i64) -> R<Vec<Value>> {
                 }
             } else if abre_aqui(p) {
                 v.push((p.into(), "zip", m.len()));
-            } else if ["cb7", "pdf", "epub"].contains(&e.as_str()) {
+            } else if e == "epub" {
+                v.push((p.into(), "livro", m.len()));
+            } else if ["cb7", "pdf"].contains(&e.as_str()) {
                 v.push((p.into(), "fora", m.len()));
             }
         };
@@ -146,21 +180,40 @@ pub fn lista(c: &Connection, id: i64) -> R<Vec<Value>> {
     } else {
         walk(&raiz, 3, &mut 50_000, &mut |p, m| if is_video(p) { v.push((p.into(), "video", m.len())) });
     }
-    Ok(monta(c, &kind, ler, v))
+    Ok(monta(c, &kind, q, v))
 }
 
 /// Poe os arquivos em ordem, com temporada, numero e o que ja foi visto.
-fn monta(c: &Connection, kind: &str, ler: bool, v: Vec<(PathBuf, &str, u64)>) -> Vec<Value> {
-    let um_so = v.len() == 1;
+fn monta(c: &Connection, kind: &str, q: Que, v: Vec<(PathBuf, &str, u64)>) -> Vec<Value> {
+    let (um_so, ler) = (v.len() == 1, q != Que::Ver);
     let mut l: Vec<Value> = v.into_iter().map(|(p, tipo, tam)| {
         let (n, dir) = (if tipo == "pasta" { nome(&p) } else { p.file_stem().map(|x| x.to_string_lossy().to_string()).unwrap_or_default() }, p.parent().map(nome).unwrap_or_default());
-        let (t, num) = if kind == "filme" { (None, um_so.then_some(1.0)) } else { numero(&n, &dir, ler) };
+        let (mut t, mut num) = if kind == "filme" { (None, um_so.then_some(1.0)) } else { numero(&n, &dir, ler) };
+        let mut vol = if ler && (num.is_none() || q == Que::Novel) { volume(&n) } else { None };
+        let junto = num.filter(|_| ler && tipo != "pasta").and_then(|x| ate(&n, x));
+        if q == Que::Novel {
+            t = None;
+            // "Overlord 3.epub": numero sem dizer o que e, num livro inteiro, e o volume
+            if !tem_cap(&n) && junto.is_none() && ext(&p) != "txt" && num.is_some() {
+                // "abc123": numero grudado em letra e codigo do arquivo
+                let solto = re(r"(?:^|[ _\-#(\[])\d").is_match(&n);
+                if num < Some(100.0) && solto {
+                    vol = vol.or(num);
+                }
+                if num < Some(100.0) || !solto {
+                    num = None;
+                }
+            }
+        }
         let (pos, dur, visto) = c.query_row("SELECT pos, dur, visto FROM videos WHERE path=?1", [p.display().to_string()], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap_or((0.0f64, 0.0f64, 0i64));
-        json!({"path": p.display().to_string(), "nome": n, "tipo": tipo, "tam": tam, "temp": t, "num": num, "vol": if ler && num.is_none() { volume(&n) } else { None }, "ate": num.filter(|_| ler && tipo != "pasta").and_then(|x| ate(&n, x)), "pos": pos, "dur": dur, "visto": visto == 1})
+        json!({"path": p.display().to_string(), "nome": n, "tipo": tipo, "tam": tam, "temp": t, "num": num, "vol": vol, "ate": junto, "pos": pos, "dur": dur, "visto": visto == 1})
     }).collect();
     // volumes, depois capitulos, e no fim o que nao tem numero
     let k = |x: &Value| {
         let (v, n) = (x["vol"].as_f64(), x["num"].as_f64());
+        if let (Que::Novel, Some(v)) = (q, v) {
+            return (v as i64, 0, n.unwrap_or(0.0));
+        }
         (x["temp"].as_i64().unwrap_or(1), if n.is_some() { 1 } else if v.is_some() { 0 } else { 2 }, n.or(v).unwrap_or(0.0))
     };
     l.sort_by(|a, b| k(a).partial_cmp(&k(b)).unwrap_or(Ordering::Equal).then_with(|| natural(a["nome"].as_str().unwrap_or(""), b["nome"].as_str().unwrap_or(""))));
@@ -168,20 +221,20 @@ fn monta(c: &Connection, kind: &str, ler: bool, v: Vec<(PathBuf, &str, u64)>) ->
 }
 
 /// Capitulos escolhidos a dedo, com o que ja foi lido de cada um.
-pub fn capitulos(c: &Connection, l: Vec<PathBuf>) -> Vec<Value> {
-    monta(c, "manga", true, l.into_iter().map(|p| { let t = if p.is_dir() { "pasta" } else { "zip" }; (p, t, 0) }).collect())
+pub fn capitulos(c: &Connection, q: Que, l: Vec<PathBuf>) -> Vec<Value> {
+    monta(c, if q == Que::Novel { "novel" } else { "manga" }, q, l.into_iter().map(|p| { let t = if p.is_dir() { "pasta" } else if crate::livro::aqui(&p) { "livro" } else { "zip" }; (p, t, 0) }).collect())
 }
 
 /// Arquivos da obra que vieram da pasta unica (baixados.rs).
 pub fn do_banco(c: &Connection, id: i64, kind: &str) -> Vec<Value> {
-    let ler = matches!(kind, "manga" | "manhua" | "manhwa");
+    let q = que(kind);
     let v = db::rows(c, "SELECT path FROM achados WHERE item=?1", &[&id]).unwrap_or_default().iter().filter_map(|x| x["path"].as_str()).map(|p| {
         let p = PathBuf::from(p);
         let e = ext(&p);
-        let t = if is_video(&p) { "video" } else if abre_aqui(&p) { "zip" } else if QUADRINHO.contains(&e.as_str()) { "fora" } else { "pasta" };
+        let t = if is_video(&p) { "video" } else if crate::livro::aqui(&p) { "livro" } else if abre_aqui(&p) { "zip" } else if QUADRINHO.contains(&e.as_str()) { "fora" } else { "pasta" };
         (p, t, 0)
     }).collect();
-    monta(c, kind, ler, v)
+    monta(c, kind, q, v)
 }
 
 const QUADRINHO: [&str; 5] = ["cbz", "cbr", "cb7", "zip", "rar"];
@@ -190,8 +243,8 @@ pub fn abre_aqui(p: &Path) -> bool {
     ["cbz", "cbr", "zip", "rar"].contains(&ext(p).as_str()) && !re(r"(?i)\.part0*([2-9]|[1-9]\d+)\.(rar|cbr)$").is_match(&nome(p))
 }
 
-/// Videos e capitulos de uma pasta: caminho, se e de ler, e ha quantos segundos mudou.
-pub fn midias(raiz: &Path) -> Vec<(PathBuf, bool, u64)> {
+/// Videos, capitulos e novels de uma pasta: caminho, o que e, e ha quantos segundos mudou.
+pub fn midias(raiz: &Path) -> Vec<(PathBuf, Que, u64)> {
     let agora = std::time::SystemTime::now();
     let mut v = vec![];
     let mut pastas: std::collections::BTreeMap<PathBuf, u64> = Default::default();
@@ -201,11 +254,13 @@ pub fn midias(raiz: &Path) -> Vec<(PathBuf, bool, u64)> {
         // zip e pasta de imagem so entram se o nome disser qual e o capitulo: em Downloads tem de tudo
         let cap = |n: &str| numero(n, "", true).1.is_some() || volume(n).is_some();
         if is_video(p) {
-            v.push((p.to_path_buf(), false, idade));
+            v.push((p.to_path_buf(), Que::Ver, idade));
+        } else if crate::livro::aqui(p) && m.len() > 40 {
+            v.push((p.to_path_buf(), Que::Novel, idade));
         } else if QUADRINHO.contains(&e.as_str()) {
             let n = p.file_stem().map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
             if (e == "cb7" || abre_aqui(p)) && (e.starts_with("cb") || cap(&n)) {
-                v.push((p.to_path_buf(), true, idade));
+                v.push((p.to_path_buf(), Que::Ler, idade));
             }
         } else if IMAGEM.contains(&e.as_str()) {
             if let Some(d) = p.parent().filter(|d| *d != raiz && cap(&nome(d))) {
@@ -214,7 +269,7 @@ pub fn midias(raiz: &Path) -> Vec<(PathBuf, bool, u64)> {
             }
         }
     });
-    v.extend(pastas.into_iter().map(|(p, i)| (p, true, i)));
+    v.extend(pastas.into_iter().map(|(p, i)| (p, Que::Ler, i)));
     v
 }
 
@@ -222,6 +277,11 @@ pub fn midias(raiz: &Path) -> Vec<(PathBuf, bool, u64)> {
 pub fn proximo(c: &Connection, id: i64, l: &[Value]) -> usize {
     let (kind, season, p): (String, i64, f64) = c.query_row("SELECT kind, season, progress FROM items WHERE id=?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap_or_default();
     let serie = kind == "serie";
+    if kind == "novel" {
+        // o que esta no meio, depois o primeiro daqui para a frente, no volume e no capitulo
+        let falta = |x: &Value| x["visto"] == false && match (x["vol"].as_f64(), x["ate"].as_f64().or(x["num"].as_f64())) { (Some(v), _) if v < season as f64 => false, (_, Some(n)) => n > p, _ => true };
+        return l.iter().position(|x| falta(x) && x["pos"].as_f64().unwrap_or(0.0) > 0.0).or_else(|| l.iter().position(falta)).unwrap_or(0);
+    }
     // quem ja esta em certo capitulo nao volta para os volumes do comeco
     if let Some(i) = l.iter().position(|x| p > 0.0 && !serie && x["ate"].as_f64().or(x["num"].as_f64()).is_some_and(|n| n > p)).filter(|_| l.iter().any(|x| x["vol"].is_number())) {
         return i;
@@ -243,6 +303,12 @@ pub fn guarda(c: &Connection, path: &str, item: Option<i64>, pos: f64, dur: f64,
         "INSERT INTO videos(path,item,pos,dur,visto,ts) VALUES(?1,?2,?3,?4,?5,?6) ON CONFLICT(path) DO UPDATE SET item=?2, pos=?3, dur=?4, visto=MAX(visto,?5), ts=?6",
         params![path, item, pos, dur, visto as i64, db::now()],
     );
+}
+
+/// Comecou a ler um volume mais para a frente: a ficha passa para ele. O capitulo continua o mesmo.
+pub fn volume_atual(a: &App, id: i64, vol: f64) -> bool {
+    let c = a.db.lock().unwrap();
+    c.execute("UPDATE items SET season=?2, status=CASE WHEN status IN ('quero','pausado') THEN 'andamento' ELSE status END, updated=?3 WHERE id=?1 AND kind='novel' AND season<?2", params![id, vol as i64, db::now()]).is_ok_and(|n| n > 0)
 }
 
 /// Viu ou leu ate o fim: marca na estante, se for adiante do que ja estava.

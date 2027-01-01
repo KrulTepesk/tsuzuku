@@ -29,6 +29,8 @@ mod nvenc_sys;
 mod partidas;
 mod player;
 mod quadrinho;
+mod livro;
+mod leitura;
 mod celular;
 mod reader;
 mod watch;
@@ -944,9 +946,9 @@ async fn local_poe(app: AppHandle, s: State<'_, App>, id: i64, pasta: bool, tira
     let a = s.inner().clone();
     bg(move || {
         let kind: String = a.db.lock().unwrap().query_row("SELECT kind FROM items WHERE id=?1", [id], |r| r.get(0)).map_err(e)?;
-        let ler = matches!(kind.as_str(), "manga" | "manhua" | "manhwa");
+        let ler = matches!(kind.as_str(), "manga" | "manhua" | "manhwa" | "novel");
         let p = if tirar { None } else {
-            let Some(p) = escolhe(&app, if pasta { "Onde está essa obra?" } else { "Qual é o arquivo?" }, pasta, if ler { &["cbz", "cbr", "zip", "rar", "pdf", "epub"] } else { &local::VIDEO }) else { return Ok(None) };
+            let Some(p) = escolhe(&app, if pasta { "Onde está essa obra?" } else { "Qual é o arquivo?" }, pasta, if kind == "novel" { &["epub", "txt", "pdf"] } else if ler { &["cbz", "cbr", "zip", "rar", "pdf", "epub"] } else { &local::VIDEO }) else { return Ok(None) };
             Some(p)
         };
         let c = a.db.lock().unwrap();
@@ -955,7 +957,7 @@ async fn local_poe(app: AppHandle, s: State<'_, App>, id: i64, pasta: bool, tira
         let l = local::lista(&c, id)?;
         if l.is_empty() && !tirar {
             c.execute("UPDATE items SET local=?2 WHERE id=?1", rusqlite::params![id, antes]).map_err(e)?;
-            return Err(if ler { "Não achei capítulos nessa pasta. Vale pasta com imagens, CBZ ou CBR." } else { "Não achei nenhum vídeo nessa pasta." }.into());
+            return Err(if kind == "novel" { "Não achei novel nessa pasta. Vale EPUB e TXT." } else if ler { "Não achei capítulos nessa pasta. Vale pasta com imagens, CBZ ou CBR." } else { "Não achei nenhum vídeo nessa pasta." }.into());
         }
         drop(c);
         let _ = app.emit("changed", ());
@@ -1010,6 +1012,7 @@ fn abre_obra(app: &AppHandle, a: &App, id: i64, path: Option<String>) -> R<()> {
         match v["tipo"].as_str() {
             Some("video") => player::abre(app, player::Fila { item: Some(id), titulo: title, kind, videos: l, idx }),
             Some("fora") => { sys::open(v["path"].as_str().unwrap_or("")); Ok(()) }
+            Some("livro") => novelpc(app, Some(id), title, kind, l, idx),
             _ => mangapc(app, Some(id), title, kind, l, idx),
         }
 }
@@ -1106,11 +1109,11 @@ async fn pl_janela(window: tauri::WebviewWindow, cheia: Option<bool>, mini: Opti
 #[derive(Default)]
 struct MangaPc(Mutex<Value>);
 
-/// Abre um CBZ ou CBR sem passar pela ficha. Sem `path`, a pessoa escolhe o arquivo.
+/// Abre um CBZ, CBR, EPUB ou TXT sem passar pela ficha. Sem `path`, a pessoa escolhe o arquivo.
 #[tauri::command]
 async fn abre_quadrinho(app: AppHandle, path: Option<String>) -> R<()> {
     bg(move || {
-        let Some(p) = path.or_else(|| escolhe(&app, "Abrir CBZ ou CBR", false, &["cbz", "cbr", "zip", "rar"])) else { return Ok(()) };
+        let Some(p) = path.or_else(|| escolhe(&app, "Abrir mangá ou novel", false, &["cbz", "cbr", "epub", "txt", "zip", "rar"])) else { return Ok(()) };
         quadrinho_solto(&app, std::path::Path::new(&p))
     })
     .await
@@ -1120,12 +1123,13 @@ fn quadrinho_solto(app: &AppHandle, p: &std::path::Path) -> R<()> {
     if !p.exists() {
         return Err("Não achei esse arquivo. Ele ainda está no mesmo lugar?".into());
     }
-    if !p.is_dir() && !local::abre_aqui(p) {
-        return Err("O leitor abre CBZ, CBR, ZIP e RAR.".into());
+    let novel = p.is_file() && livro::aqui(p);
+    if !p.is_dir() && !local::abre_aqui(p) && !novel {
+        return Err("O leitor abre CBZ, CBR, EPUB e TXT.".into());
     }
     // confere antes de abrir a janela: o erro aparece onde a pessoa clicou
     let a = app.state::<App>().inner().clone();
-    quadrinho::confere(p)?;
+    if novel { livro::abre(p).map(|_| ())? } else { quadrinho::confere(p)? }
     let (id, title, kind, l) = {
         let c = a.db.lock().unwrap();
         let (id, t, v) = baixados::avulso(&c, p);
@@ -1133,14 +1137,155 @@ fn quadrinho_solto(app: &AppHandle, p: &std::path::Path) -> R<()> {
             baixados::junta_avulso(&c, i, &v);
         }
         let k: Option<String> = id.and_then(|i| c.query_row("SELECT kind FROM items WHERE id=?1", [i], |r| r.get(0)).ok());
-        (id, t, k.unwrap_or_else(|| "manga".into()), local::capitulos(&c, v))
+        (id, t, k.unwrap_or_else(|| if novel { "novel" } else { "manga" }.into()), local::capitulos(&c, if novel { local::Que::Novel } else { local::Que::Ler }, v))
     };
     let idx = l.iter().position(|x| x["path"] == json!(p.display().to_string())).unwrap_or(0);
     if id.is_some() {
         let _ = app.emit("changed", ());
     }
-    mangapc(app, id, title, kind, l, idx)
+    if novel { novelpc(app, id, title, kind, l, idx) } else { mangapc(app, id, title, kind, l, idx) }
 }
+
+/* ---------- leitor de novels do PC ---------- */
+
+#[derive(Default)]
+pub struct NovelPc(Mutex<Value>);
+
+fn novelpc(app: &AppHandle, id: Option<i64>, title: String, kind: String, l: Vec<Value>, idx: usize) -> R<()> {
+    static VEZ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    *app.state::<livro::Aberto>().0.lock().unwrap() = None;
+    *app.state::<NovelPc>().0.lock().unwrap() = json!({"vez": VEZ.fetch_add(1, Ordering::SeqCst), "item": id, "titulo": title, "kind": kind, "caps": l, "idx": idx});
+    if let Some(w) = app.get_webview_window("novelpc") {
+        let _ = (w.set_title(&format!("{title} - Tsuzuku")), w.unminimize(), w.show(), w.set_focus());
+        let _ = app.emit_to("novelpc", "abrir", ());
+        return Ok(());
+    }
+    WebviewWindowBuilder::new(app, "novelpc", WebviewUrl::App("novelpc.html".into())).title(format!("{title} - Tsuzuku")).inner_size(980.0, 900.0).min_inner_size(420.0, 480.0).center()
+        // o texto do livro nunca leva a janela para outro lugar
+        .on_navigation(|u| u.path().ends_with("novelpc.html"))
+        .build().map(|w| {
+            let h = app.clone();
+            w.on_window_event(move |ev| if let tauri::WindowEvent::Destroyed = ev { *h.state::<livro::Aberto>().0.lock().unwrap() = None });
+        }).map_err(e)
+}
+
+#[tauri::command]
+fn liv_estado(s: State<NovelPc>) -> Value {
+    s.0.lock().unwrap().clone()
+}
+
+/// O que a tela precisa para mostrar um livro: indice, tamanho de cada parte e onde a pessoa parou.
+pub fn livro_json(a: &App, l: &livro::Livro, p: &str) -> Value {
+    let pos: f64 = a.db.lock().unwrap().query_row("SELECT pos FROM videos WHERE path=?1 AND (visto=0 OR pos<dur-0.02)", [p], |r| r.get(0)).unwrap_or(0.0);
+    json!({"pos": pos, "titulo": l.meta.titulo, "autor": l.meta.autor, "tams": l.secs.iter().map(|x| x.tam).collect::<Vec<_>>(),
+        "indice": l.indice.iter().map(|e| json!({"t": e.titulo, "s": e.sec, "a": e.ancora, "n": e.nivel, "num": livro::numero(&e.titulo)})).collect::<Vec<_>>()})
+}
+
+#[tauri::command]
+async fn liv_abre(app: AppHandle, s: State<'_, App>, idx: usize) -> R<Value> {
+    let a = s.inner().clone();
+    bg(move || {
+        let st = app.state::<NovelPc>();
+        let v = st.0.lock().unwrap()["caps"][idx].clone();
+        let p = v["path"].as_str().ok_or("Acabou a lista.")?;
+        if v["tipo"] != "livro" {
+            sys::open(p);
+            return Err("Esse formato abre em outro programa.".into());
+        }
+        let l = app.state::<livro::Aberto>().poe(idx, p)?;
+        st.0.lock().unwrap()["idx"] = json!(idx);
+        Ok(livro_json(&a, &l, p))
+    })
+    .await
+}
+
+/// O texto de uma parte. O `html` diz se e de EPUB ou texto puro.
+#[tauri::command]
+async fn liv_sec(app: AppHandle, i: usize) -> R<Value> {
+    bg(move || {
+        let l = app.state::<livro::Aberto>().pega().ok_or("O livro foi fechado.")?;
+        let (t, base) = l.secao(i).ok_or("Essa parte não abriu. O arquivo está com defeito?")?;
+        Ok(json!({"t": t, "html": !base.is_empty()}))
+    })
+    .await
+}
+
+/// Para onde um link do livro leva.
+#[tauri::command]
+fn liv_link(app: AppHandle, i: usize, h: String) -> Option<Value> {
+    app.state::<livro::Aberto>().pega()?.destino(i, &h).map(|(s, a)| json!({"s": s, "a": a}))
+}
+
+/// Guarda onde parou. `feita` e a parte que a pessoa acabou de ler ate o fim.
+pub fn livro_anda(a: &App, l: &livro::Livro, caps: &Value, idx: usize, id: Option<i64>, pos: f64, feita: Option<usize>) -> Option<Value> {
+    let v = &caps[idx];
+    let (p, n) = (v["path"].as_str()?, l.secs.len());
+    let feita = feita.filter(|f| *f < n);
+    let fim = feita.is_some_and(|f| l.acabou(f));
+    local::guarda(&a.db.lock().unwrap(), p, id, pos.clamp(0.0, n as f64), n as f64, fim);
+    let id = id?;
+    let vol = v["vol"].as_f64();
+    let mudou = vol.is_some_and(|x| (fim || feita.is_some() || pos > 0.5) && local::volume_atual(a, id, x));
+    let num = if fim && v["num"].is_number() { v["ate"].as_f64().or(v["num"].as_f64()) } else {
+        feita.and_then(|f| {
+            // no volume 1, olha se o 2 continua a conta dos capitulos
+            let seguido = || caps.as_array()?.iter().find(|x| x["vol"].as_f64() == Some(2.0) && x["tipo"] == "livro")?["path"].as_str().and_then(|p| livro::abre(std::path::Path::new(p)).ok());
+            let seguido = vol == Some(1.0) && seguido().is_some_and(|x| !x.capitulos(Some(2.0), false).is_empty());
+            l.capitulos(vol, seguido).iter().filter(|x| x.1 == f).map(|x| x.0).fold(None, |m: Option<f64>, x| Some(m.map_or(x, |y| y.max(x))))
+        })
+    };
+    num.and_then(|n| local::terminou(a, id, None, n)).or_else(|| mudou.then(|| json!({"volume": vol})))
+}
+
+#[tauri::command]
+fn liv_pos(app: AppHandle, s: State<App>, idx: usize, pos: f64, feita: Option<usize>) {
+    let e = {
+        let st = app.state::<NovelPc>();
+        let mut g = st.0.lock().unwrap();
+        g["lendo"] = json!(app.state::<livro::Aberto>().pega().and_then(|l| l.indice.iter().rev().find(|x| x.sec <= pos as usize && livro::numero(&x.titulo).is_some()).and_then(|x| livro::numero(&x.titulo))));
+        g.clone()
+    };
+    let Some(l) = app.state::<livro::Aberto>().pega() else { return };
+    let v = &e["caps"][idx];
+    if v["path"].as_str().is_none_or(|p| std::path::Path::new(p) != l.path) {
+        return; // a janela ja trocou de livro
+    }
+    if let Some(m) = livro_anda(&s, &l, &e["caps"], idx, e["item"].as_i64(), pos, feita) {
+        if m["id"].is_number() || m["title"].is_string() {
+            let _ = app.emit("marquei", m);
+        }
+        let _ = app.emit("changed", ());
+    }
+}
+
+/// Poe na estante a novel que chegou na pasta: os dados do AniList se o nome bate, senao os do proprio EPUB.
+#[tauri::command]
+async fn novel_poe(s: State<'_, App>, chave: String) -> R<i64> {
+    let a = s.inner().clone();
+    bg(move || {
+        let e = baixados::estado(&a.db.lock().unwrap());
+        let x = e["sobra"].as_array().and_then(|l| l.iter().find(|x| x["chave"] == json!(chave))).cloned().ok_or("Essa novel já saiu da lista.")?;
+        let nome = x["nome"].as_str().unwrap_or("").to_string();
+        let k = api::norm(&nome);
+        let igual = |i: &&Value| [&i["title"], &i["alt"]].iter().any(|t| api::norm(t.as_str().unwrap_or("")) == k);
+        let mut it = match api::search("novel", &nome).unwrap_or_default().iter().find(igual) {
+            Some(i) => i.clone(),
+            None => {
+                let p = x["epub"].as_str().map(std::path::Path::new);
+                let c = p.and_then(livro::capa).filter(|(b, t)| b.len() < 6 << 20 && *t != "image/svg+xml").map(|(b, t)| format!("data:{t};base64,{}", sys::b64(&b)));
+                json!({"kind": "novel", "title": nome, "autor": p.and_then(livro::meta).map(|m| m.autor).filter(|t| !t.is_empty()), "cover": c})
+            }
+        };
+        it["status"] = json!("quero");
+        let c = a.db.lock().unwrap();
+        let ja = it["source_id"].as_str().and_then(|i| c.query_row("SELECT id FROM items WHERE source='anilist' AND source_id=?1", [i], |r| r.get(0)).ok());
+        ja.map_or_else(|| db::save_item(&c, &it), Ok)
+    })
+    .await
+}
+
+/* ---------- */
+
 
 fn mangapc(app: &AppHandle, id: Option<i64>, title: String, kind: String, l: Vec<Value>, idx: usize) -> R<()> {
     static VEZ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
@@ -1253,6 +1398,7 @@ fn spawn_sync(app: AppHandle, a: App) {
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| temporada::continuacoes(&a.db)));
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| temporada::series(&a.db)));
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| obras::nomes(&a.db)));
+        let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| obras::novels(&a.db)));
         let (av, on) = {
             let c = a.db.lock().unwrap();
             (temporada::avisos(&c), db::setting(&c, "av_continua").as_deref() != Some("0"))
@@ -1597,7 +1743,7 @@ fn conquistas(s: State<App>) -> R<Value> {
     let n = |sql: &str| c.query_row(sql, [], |r| r.get::<_, Option<f64>>(0)).ok().flatten().unwrap_or(0.0).max(0.0);
     Ok(json!({
         "ep": n("SELECT SUM(e.amount) FROM events e JOIN items i ON i.id=e.item WHERE i.kind IN ('anime','serie','filme')"),
-        "cap": n("SELECT SUM(e.amount) FROM events e JOIN items i ON i.id=e.item WHERE i.kind IN ('manga','manhua','manhwa')"),
+        "cap": n("SELECT SUM(e.amount) FROM events e JOIN items i ON i.id=e.item WHERE i.kind IN ('manga','manhua','manhwa','novel')"),
         "jogo": n("SELECT SUM(seconds)/3600.0 FROM sessions"),
         "musicas": n("SELECT COUNT(*) FROM ouvidas l JOIN tracks t ON t.id=l.track WHERE t.hidden=0"),
         "fim": n("SELECT COUNT(*) FROM items WHERE status='completo' AND kind<>'jogo'"),
@@ -2188,7 +2334,7 @@ fn propoe(app: &AppHandle, a: &App, v: Value) {
     let modo = db::setting(&a.db.lock().unwrap(), "auto").unwrap_or("perguntar".into());
     let (k, n) = (v["k"].as_str().unwrap_or("").to_string(), v["num"].as_f64().unwrap_or(0.0));
     let t = v["title"].as_str().unwrap_or("").to_string();
-    let o = match v["kind"].as_str() { Some("filme") => "como visto".into(), Some("manga" | "manhua" | "manhwa") => format!("o capítulo {n}"), _ => format!("o episódio {n}") };
+    let o = match v["kind"].as_str() { Some("filme") => "como visto".into(), Some("manga" | "manhua" | "manhwa" | "novel") => format!("o capítulo {n}"), _ => format!("o episódio {n}") };
     *a.sug.lock().unwrap() = Some(v.clone());
     if modo == "sozinho" {
         let _ = answer_sug(app, a, &k, true, None);
@@ -2416,7 +2562,7 @@ fn watch(app: AppHandle, a: App) {
 
 /// O arquivo que o Windows mandou abrir com o app.
 fn quadrinho_arg(args: &[String]) -> Option<String> {
-    args.iter().skip(1).find(|x| !x.starts_with("the-gaming:") && !x.starts_with("--") && local::abre_aqui(std::path::Path::new(x))).cloned()
+    args.iter().skip(1).find(|x| !x.starts_with("the-gaming:") && !x.starts_with("--") && { let p = std::path::Path::new(x); local::abre_aqui(p) || livro::aqui(p) }).cloned()
 }
 
 fn abre_de_fora(app: &AppHandle, p: String) {
@@ -2450,7 +2596,7 @@ fn main() {
         }).build())
         .invoke_handler(tauri::generate_handler![
             celular::cel_ver, celular::cel_liga, celular::cel_fecha, celular::cel_conta, celular::cel_tira, celular::cel_responde, celular::cel_app, em_partida, overlay::ov_pronto, overlay::ov_fecha, overlay::ov_abre, overlay::ov_painel, overlay::ov_junto, overlay::ov_junto_muda, overlay::ov_continua, overlay::ov_corta, overlay::ov_video, overlay::ov_tecla, grava_valve, manga_dados, obra_ordem, obra_parecidos, obra_arte, serie_imdb, acha_musicas, lol_ligado, items, save_item, del_item, bump, search, import_anilist, import_mal, import_mal_file, mal_agora, pc_games, agenda, sync_now, now_playing, media_cmd, top, history,
-            ext_ver, ext_liga, ext_aponta, desfaz, historico, nota_pend, nota_pede, nota_nao, nota_da, notas, listas, lista_salva, lista_poe, pl_abertura, pl_abertura_marca, pl_abertura_tira, cap_adianta, abre_quadrinho,
+            ext_ver, ext_liga, ext_aponta, desfaz, historico, nota_pend, nota_pede, nota_nao, nota_da, notas, listas, lista_salva, lista_poe, pl_abertura, pl_abertura_marca, pl_abertura_tira, cap_adianta, abre_quadrinho, liv_estado, liv_abre, liv_sec, liv_link, liv_pos, novel_poe,
             hide_track, hidden_tracks, players, stats, tasks, add_task, del_task, do_task, settings, set_setting, bgs, get_bg, add_bg, del_bg, autostart, sug, sug_resp, ler, metas, add_meta, del_meta, conquistas, ofertas, recs, rec_no, img_data, save_png, mal_ligar, mal_desligar, atalho, fecha_rapida, abre_rapida, abre_ficha,
             escolhe_musica, quadro, duracao, momentos, faixas_nome, diminui, programas, icone, junto, jogo_dados, continuacoes, continua_nao, continua_volta, animes_da_temporada, area_trabalho, jogo_atalho, jogar, clip_marca, clip_apaga, corta, corta_para, baixados_ver, baixados_pasta, baixados_liga, prontos, discord_liga, pl_cortar, pendente,
             grava_estado, grava_muda, grava_clipa, grava_fps, grava_testa, grava_relatorio, grava_mics, grava_mede, clip_fica, clipes, lol_videos, morte_guarda, morte_tira, clip_jogo, clip_pasta, miniatura, arquivo, local_poe, local_lista, assistir, pl_inicia, pl_estado, pl_cmd, pl_vai, pl_junta, pl_janela, cap_estado, cap_abre, cap_pagina,
@@ -2464,6 +2610,25 @@ fn main() {
             let n = p.next().flatten().zip(p.next().flatten());
             std::thread::spawn(move || {
                 let r = n.filter(|_| ok).and_then(|(c, n)| quadrinho::pagina(&*h.state::<quadrinho::Manga>().pega(c)?, n));
+                let b = tauri::http::Response::builder();
+                resp.respond(match r {
+                    Some((d, t)) => b.header("Content-Type", t).header("Cache-Control", "no-store").body(d),
+                    None => b.status(404).body(vec![]),
+                }.unwrap());
+            });
+        })
+        // imagens do livro aberto: http://livro.localhost/VEZ/PARTE/ENDERECO
+        .register_asynchronous_uri_scheme_protocol("livro", |ctx, req, resp| {
+            let h = ctx.app_handle().clone();
+            let ok = ctx.webview_label() == "novelpc";
+            let p = req.uri().path().trim_start_matches('/').to_string();
+            tauri::async_runtime::spawn_blocking(move || {
+                let r = Some(p).filter(|_| ok).and_then(|p| {
+                    let mut x = p.splitn(3, '/').skip(1);
+                    let i = x.next()?.parse().ok()?;
+                    // vem codificado: a barra do endereco dele nao se mistura com a daqui
+                    h.state::<livro::Aberto>().pega()?.imagem(i, &livro::pct(x.next()?))
+                });
                 let b = tauri::http::Response::builder();
                 resp.respond(match r {
                     Some((d, t)) => b.header("Content-Type", t).header("Cache-Control", "no-store").body(d),
@@ -2525,6 +2690,8 @@ fn main() {
             app.manage(reader::Reader::default());
             app.manage(player::Player::default());
             app.manage(quadrinho::Manga::default());
+            app.manage(livro::Aberto::default());
+            app.manage(NovelPc::default());
             quadrinho::limpa(&a.dir.join("leitor"));
             app.manage(MangaPc::default());
             app.manage(Arc::new(corte::Corte::default()));

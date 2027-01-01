@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>Leitor</title><link rel="stylesheet" href="novelpc.css"></head>
+<body>
+<header><button class="b" id="ind" aria-expanded="false">Índice</button><select id="arq" aria-label="Arquivo" hidden></select><b id="tit"></b><span class="esp"></span>
+<button class="b" id="vol" hidden>Voltar para onde eu estava</button><button class="b" id="apa" aria-expanded="false">Aparência</button><button class="b" id="cheia">Tela cheia</button></header>
+<aside id="lista" hidden aria-label="Índice"></aside>
+<form id="ap" hidden aria-label="Aparência">
+<div><span>Fundo</span><div class="ch" data-k="cor"><button type="button" data-v="escuro">Escuro</button><button type="button" data-v="sepia">Sépia</button><button type="button" data-v="claro">Claro</button></div></div>
+<div><span>Letra</span><div class="ch" data-k="letra"><button type="button" data-v="livro">De livro</button><button type="button" data-v="simples">Simples</button></div></div>
+<label><span>Tamanho</span><input type="range" data-k="tam" min="14" max="34" step="1"><output></output></label>
+<label><span>Entre linhas</span><input type="range" data-k="linha" min="1.3" max="2.4" step="0.1"><output></output></label>
+<label><span>Largura do texto</span><input type="range" data-k="larg" min="440" max="1100" step="20"><output></output></label>
+</form>
+<main id="m" tabindex="-1"><article id="t"></article></main>
+<footer><button class="b" id="ant">Anterior</button><div id="ond"><span id="cap"></span><i><u></u></i><span id="pct"></span></div><button class="b" id="prox">Próximo</button></footer>
+<script src="novellimpa.js"></script><script src="novelpc.js"></script>
+</body></html>

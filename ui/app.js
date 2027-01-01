@@ -21,7 +21,7 @@ function livro(i){
 /* o que esta baixado: o botao abre direto no player ou no leitor */
 function livroPc(p){
   const i=item(p.id);if(!i)return'';const t=read(i)?'Cap.':'Ep.',nv=p.chegou>seg()-172800;
-  return`<article class="livro k-${i.kind}"><div class="capabox"><button class="capa" data-a="ficha" data-id="${i.id}" aria-label="${esc(i.title)}">${capa(i)}</button><div class="obi"><div><b class="num">${i.kind==='filme'?'Filme':p.num!=null?`${i.kind==='serie'&&p.temp?`T${p.temp} · `:''}${t} ${n1(p.num)}`:'No PC'}</b><small>${nv?'Chegou agora':p.n>1?`${n1(p.n)} no PC`:'No PC'}</small></div><button data-a="tocar" data-id="${i.id}" data-v="${esc(p.path)}" aria-label="${read(i)?'Ler':'Assistir'} ${esc(i.title)}" title="${read(i)?'Ler':'Assistir'}"><svg viewBox="0 0 16 16"><path d="M3 1l11 7-11 7z"/></svg></button></div></div><button class="tit" data-a="ficha" data-id="${i.id}" tabindex="-1">${esc(i.title)}</button></article>`;
+  return`<article class="livro k-${i.kind}"><div class="capabox"><button class="capa" data-a="ficha" data-id="${i.id}" aria-label="${esc(i.title)}">${capa(i)}</button><div class="obi"><div><b class="num">${i.kind==='filme'?'Filme':p.num==null&&p.vol!=null?`Volume ${n1(p.vol)}`:p.num!=null?`${i.kind==='serie'&&p.temp?`T${p.temp} · `:''}${t} ${n1(p.num)}`:'No PC'}</b><small>${nv?'Chegou agora':p.n>1?`${n1(p.n)} no PC`:'No PC'}</small></div><button data-a="tocar" data-id="${i.id}" data-v="${esc(p.path)}" aria-label="${read(i)?'Ler':'Assistir'} ${esc(i.title)}" title="${read(i)?'Ler':'Assistir'}"><svg viewBox="0 0 16 16"><path d="M3 1l11 7-11 7z"/></svg></button></div></div><button class="tit" data-a="ficha" data-id="${i.id}" tabindex="-1">${esc(i.title)}</button></article>`;
 }
 const chips=(o,v,a)=>`<div class="chips">${Object.entries(o).map(([k,t])=>`<button data-a="${a}" data-v="${k}" aria-pressed="${String(k)===String(v)}">${t}</button>`).join('')}</div>`;
 
@@ -31,7 +31,7 @@ const STA={filmes:{andamento:'Vendo',quero:'Para ver',completo:'Vistos'},jogos:{
 const daAba=a=>itens.filter(i=>ABA[a].includes(i.kind)&&(a!=='mangas'||!f.kind||i.kind===f.kind));
 const abaDe=k=>Object.keys(ABA).find(a=>ABA[a].includes(k));
 /* ---------- a busca de cada aba: o que ja esta na estante e o que da para adicionar, so do tipo da aba ---------- */
-const BQP={animes:'Procurar anime',series:'Procurar série',filmes:'Procurar filme',mangas:'Procurar mangá, manhua ou manhwa',jogos:'Procurar jogo'};
+const BQP={animes:'Procurar anime',series:'Procurar série',filmes:'Procurar filme',mangas:'Procurar mangá, manhua, manhwa ou novel',jogos:'Procurar jogo'};
 const palavras=t=>semAc(t||'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 /* quantas letras de diferença entre a palavra e o começo de outra; trocar duas vizinhas conta uma */
 function difere(a,b,max){
@@ -81,7 +81,7 @@ function aba(a){
   const l=daAba(a),n=k=>l.filter(i=>i.status===k).length,ts=ABA.mangas.filter(k=>itens.some(i=>i.kind===k));
   if(l.length&&(f.st[a]==null||f.st[a]&&!n(f.st[a])))f.st[a]=n('andamento')?'andamento':'';
   const cs=Object.fromEntries([...Object.entries(ST).filter(([k])=>n(k)).map(([k,t])=>[k,`${STA[a][k]||t} <span class="num">${n1(n(k))}</span>`]),['',`Todos <span class="num">${n1(l.length)}</span>`].map((x,i)=>i&&a==='series'?x.replace('Todos','Todas'):x)]);
-  const bxb=a==='jogos'?'<button class="bt" data-a="area">Da Área de Trabalho</button>':`${a==='mangas'?'<button class="bt" data-a="cbz">Abrir CBZ ou CBR</button>':''}<button class="bt" data-a="baixados">Pasta dos baixados</button>`,mal=a==='animes'||a==='mangas'?`<button class="bt" data-a="malu">${conf.mal_user?'Atualizar do MyAnimeList':'Trazer do MyAnimeList'}</button>`:'',vz=!itens.some(i=>ABA[a].includes(i.kind));
+  const bxb=a==='jogos'?'<button class="bt" data-a="area">Da Área de Trabalho</button>':`${a==='mangas'?'<button class="bt" data-a="cbz">Abrir do PC</button>':''}<button class="bt" data-a="baixados">Pasta dos baixados</button>`,mal=a==='animes'||a==='mangas'?`<button class="bt" data-a="malu">${conf.mal_user?'Atualizar do MyAnimeList':'Trazer do MyAnimeList'}</button>`:'',vz=!itens.some(i=>ABA[a].includes(i.kind));
   const q=f.q.trim(),kd=a==='mangas'&&(ts.length>1||q||f.kind)?`<div class="filtros sf">${chips({'':'Todos',...Object.fromEntries((q||f.kind?ABA.mangas:ts).map(k=>[k,KINDS[k]]))},f.kind,'f-kind')}</div>`:'';
   return`<div class="topo"><h1>${PAG[a]}</h1><div class="linha">${a==='animes'?'<button class="bt" data-a="pag" data-v="temporada">Da temporada</button>':''}${bxb}${mal}<button class="bt p" data-a="add" data-k="${ABA[a][0]}">Adicionar</button></div></div>
   <div class="bq"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2a5 5 0 1 0 0 10A5 5 0 0 0 7 2zM10.7 10.7 14.5 14.5"/></svg><input id="f-q" type="search" autocomplete="off" spellcheck="false" placeholder="${BQP[a]}" aria-label="${BQP[a]}" value="${esc(f.q)}"></div>
@@ -409,7 +409,7 @@ async ajustes(){
 const dias=s=>{const h=parseInt(s.replace('.',''));return s.includes(' h')&&h>=48?pl(Math.round(h/24),'dia','dias'):s};
 const ONDE=[['crunchyroll.com','Assistir na Crunchyroll'],['com.epicgames.launcher:','Jogar pela Epic Games'],['battlenet:','Jogar pela Battle.net'],['steam:','Jogar pela Steam'],['netflix.com','Assistir na Netflix'],['primevideo.com','Assistir no Prime Video']];
 /* o nome em portugues, quando o titulo mostrado e outro */
-const outro=x=>x.nome_pt&&x.nome_pt!==x.title?`<small class="mute">${esc(x.nome_pt)}</small>`:'';
+const outro=x=>x.kind==='novel'?`<small class="mute">${['Novel',x.autor,genres({genres:JSON.stringify(x.genres||[])}).slice(0,2).map(gen).join(', '),x.media?`Nota ${n1(x.media/10)}`:''].filter(Boolean).map(esc).join(' · ')}</small>`:x.nome_pt&&x.nome_pt!==x.title?`<small class="mute">${esc(x.nome_pt)}</small>`:'';
 const irPara=i=>i.abre?'Jogar':ONDE.find(([k])=>(i.link||'').toLowerCase().includes(k))?.[1]||(i.kind==='jogo'?'Jogar':'Continuar');
 const appNome=a=>{const l=a.toLowerCase();for(const[k,n]of[['spotify','Spotify'],['chrome','Chrome'],['msedge','Edge'],['firefox','Firefox'],['308046b0af4a39cb','Firefox'],['opera','Opera'],['brave','Brave'],['zunemusic','Media Player'],['deezer','Deezer'],['vlc','VLC']])if(l.includes(k))return n;return a.replace(/\.exe$/i,'').split('!')[0]};
 const edT=x=>`data-t="musica" data-id="${x.id??x.track}" data-q="${esc(x.title)}" data-ar="${esc(x.artist)}"`;
@@ -565,7 +565,7 @@ async function buscar(){
   }catch(e){if(!velho())$('#res').innerHTML=`<p class="erro">${esc(e)}</p>`}
 }
 /* ---------- MangaDex: autor, situacao e ate onde vai em cada idioma ---------- */
-const MDL=/^https:\/\/(www\.)?mangadex\.org\/title\//,mdTem=i=>i.id&&read(i)&&(['anilist','mangadex'].includes(i.source)||MDL.test(i.link||'')),MDS={ongoing:'Em publicação',completed:'Completo',hiatus:'Em pausa',cancelled:'Cancelado'};
+const MDL=/^https:\/\/(www\.)?mangadex\.org\/title\//,mdTem=i=>i.id&&read(i)&&i.kind!=='novel'&&(['anilist','mangadex'].includes(i.source)||MDL.test(i.link||'')),MDS={ongoing:'Em publicação',completed:'Completo',hiatus:'Em pausa',cancelled:'Cancelado'};
 async function mdF(i){
   let d,erro='';try{d=await call('manga_dados',{id:i.id})}catch(e){erro=String(e)}
   const e=$('#mdf');if(!e||$('#fic')?._i!==i)return;
@@ -587,11 +587,11 @@ function ficha(i){
   <button type="button" class="bt" data-a="fimg" style="width:100%;margin-top:12px">Trocar imagem</button>
   ${i.id&&!j?i.local?`<button type="button" class="bt p" data-a="tocar" data-id="${i.id}" style="width:100%;margin-top:8px">${read(i)?'Ler do PC':'Assistir do PC'}</button>`:'':j&&i.id?`<button type="button" class="bt" data-a="verclipes" data-v="${esc(i.title)}" style="width:100%;margin-top:8px">Ver os clipes</button>`:''}
   ${i.id&&read(i)&&/^https?:/i.test(i.link||'')?`<button type="button" class="bt ${i.local?'':'p'}" data-a="ler" data-id="${i.id}" style="width:100%;margin-top:8px">Ler no app</button><button type="button" class="bt" data-a="ir" data-id="${i.id}" style="width:100%;margin-top:8px">Abrir no navegador</button>`:abrivel(i)?`<button type="button" class="bt ${i.local?'':'p'}" data-a="ir" data-id="${i.id}" style="width:100%;margin-top:8px">${irPara(i)}</button>`:''}</div>
-  <div><p class="mute" style="margin-bottom:14px">${[KIND[i.kind],i.orig&&i.orig!==i.title&&`Original: ${i.orig}`,i.kind!=='serie'&&i.source!=='imdb'&&i.alt,genres(i).slice(0,4).map(gen).join(', '),j&&i.played>=60&&dur(i.played)+' jogadas',faltaT(i)||(fa?pl(fa,'novo para ver','novos para ver'):''),i.next_at?'Próximo: '+quando(i.next_at):''].filter(Boolean).map(esc).join(' · ')}${i.id&&i.mal_id?` · <button type="button" class="lk" data-a="vermal" data-id="${i.id}">Ver no MyAnimeList</button>`:''}</p>
+  <div><p class="mute" style="margin-bottom:14px">${[KIND[i.kind],i.autor&&`De ${i.autor}`,i.orig&&i.orig!==i.title&&`Original: ${i.orig}`,i.kind!=='serie'&&i.source!=='imdb'&&i.alt,genres(i).slice(0,4).map(gen).join(', '),j&&i.played>=60&&dur(i.played)+' jogadas',faltaT(i)||(fa?pl(fa,'novo para ver','novos para ver'):''),i.next_at?'Próximo: '+quando(i.next_at):''].filter(Boolean).map(esc).join(' · ')}${i.id&&i.mal_id?` · <button type="button" class="lk" data-a="vermal" data-id="${i.id}">Ver no MyAnimeList</button>`:''}</p>
   <div class="campos">${inp('title','Título','w6','required')}
   ${novo?`<label>Tipo<select name="kind">${Object.entries(KIND).map(([k,t])=>`<option value="${k}" ${k===i.kind?'selected':''}>${t}</option>`).join('')}</select></label>`:''}
   <label>Situação<select name="status">${Object.entries(ST).map(([k,t])=>`<option value="${k}" ${k===i.status?'selected':''}>${t}</option>`).join('')}</select></label>
-  ${se||novo?inp('season','Temporada','','type="number" min="1"'):''}${j||fi?'':inp('progress',read(i)?'Capítulo em que parei':'Episódio em que parei','','type="number" min="0" step="any"')}${j||fi||se?'':inp('total','Total','','type="number" min="0" step="any"')}
+  ${se||novo||i.kind==='novel'?inp('season',novo?'Temporada ou volume':se?'Temporada':'Volume em que estou','','type="number" min="1"'):''}${j||fi?'':inp('progress',read(i)?'Capítulo em que parei':'Episódio em que parei','','type="number" min="0" step="any"')}${j||fi||se?'':inp('total','Total','','type="number" min="0" step="any"')}
   ${inp('score','Nota (0 a 10)','','type="number" min="0" max="10" step="0.5"')}
   ${inp('link',j?'Link para abrir o jogo':'Link de onde você '+(read(i)?'lê':'assiste'),'w6','placeholder="https://"')}
   ${j&&i.id?`<div class="w6 opj"><span>Abrir por</span><div class="linha"><b>${i.abre?/[\\/]atalhos[\\/]/.test(i.abre)?'Atalho da Área de Trabalho':esc(i.abre.split(/[\\/]/).pop()):i.link?'Link acima':'Nada escolhido'}</b><button type="button" class="bt" data-a="area" data-id="${i.id}">Escolher atalho</button>${i.abre?`<button type="button" class="lk" data-a="atira" data-id="${i.id}">Tirar</button>`:''}</div></div>`:''}
@@ -627,12 +627,12 @@ async function listasF(i){
 }
 /* ---------- arquivos da obra no PC ---------- */
 const nopc=i=>i.local?`<p class="cam" title="${esc(i.local)}">${esc(i.local)}</p><div class="linha"><button type="button" class="lk" data-a="lpasta" data-id="${i.id}">Mudar pasta</button><button type="button" class="lk" data-a="larq" data-id="${i.id}">Mudar arquivo</button><button type="button" class="lk" data-a="ltira" data-id="${i.id}">Desligar</button></div><div id="larqs"><p class="mute">Lendo a pasta…</p></div>`
-  :`<p class="mute">${read(i)?'Tem os capítulos baixados? Vale CBZ, CBR e pasta com imagens.':i.kind==='filme'?'Tem o filme baixado? Escolha o arquivo e assista por aqui.':'Tem os episódios baixados? Escolha a pasta e assista por aqui.'}</p><div class="linha" style="margin-top:8px">${i.kind==='filme'?'':`<button type="button" class="bt" data-a="lpasta" data-id="${i.id}">Escolher pasta</button>`}<button type="button" class="bt" data-a="larq" data-id="${i.id}">Escolher arquivo</button>${i.kind==='filme'?`<button type="button" class="lk" data-a="lpasta" data-id="${i.id}">Escolher uma pasta</button>`:''}</div>`;
+  :`<p class="mute">${i.kind==='novel'?'Tem a novel baixada? Vale EPUB e TXT, um arquivo ou uma pasta.':read(i)?'Tem os capítulos baixados? Vale CBZ, CBR e pasta com imagens.':i.kind==='filme'?'Tem o filme baixado? Escolha o arquivo e assista por aqui.':'Tem os episódios baixados? Escolha a pasta e assista por aqui.'}</p><div class="linha" style="margin-top:8px">${i.kind==='filme'?'':`<button type="button" class="bt" data-a="lpasta" data-id="${i.id}">Escolher pasta</button>`}<button type="button" class="bt" data-a="larq" data-id="${i.id}">Escolher arquivo</button>${i.kind==='filme'?`<button type="button" class="lk" data-a="lpasta" data-id="${i.id}">Escolher uma pasta</button>`:''}</div>`;
 async function listaPc(i){
   const e=$('#larqs');if(!e)return;let r;try{r=await call('local_lista',{id:i.id})}catch(x){e.innerHTML=`<p class="erro">${esc(x)}</p>`;return}
   const l=r.lista,ler=read(i),t=new Set(l.map(x=>x.temp).filter(x=>x!=null)).size>1;if(!l.length){e.innerHTML='<p class="mute">Não tem mais nada nessa pasta.</p>';return}
-  if(!$('#larqs'))return;e.innerHTML=`<div class="arqs">${l.map((x,n)=>{const v=x.visto||x.num!=null&&i.kind!=='filme'&&(i.kind==='serie'?(x.temp??i.season)<i.season||(x.temp??i.season)===i.season&&x.num<=i.progress:(x.ate??x.num)<=i.progress);
-    return`<button type="button" class="arq ${v?'visto':''}" data-a="tocar" data-id="${i.id}" data-v="${esc(x.path)}" ${n===r.prox?'data-prox':''} title="${esc(x.nome)}"><b class="num">${x.num!=null&&i.kind!=='filme'?(t&&x.temp?`T${x.temp} · `:'')+(ler?'Cap. ':'Ep. ')+n1(x.num)+(x.ate?` a ${n1(x.ate)}`:''):x.vol!=null?'Volume '+n1(x.vol):esc(x.nome)}</b><small>${v?(ler?'Lido':'Visto'):x.pos>(ler?0:15)&&x.dur?(ler?`Página ${x.pos+1} de ${x.dur}`:`Faltam ${dur(x.dur-x.pos)}`):x.tipo==='fora'?'Abre em outro programa':''}</small></button>`}).join('')}</div>`;
+  if(!$('#larqs'))return;e.innerHTML=`<div class="arqs">${l.map((x,n)=>{const v=x.visto||i.kind==='novel'&&x.vol!=null&&x.vol<i.season||x.num!=null&&i.kind!=='filme'&&(i.kind==='serie'?(x.temp??i.season)<i.season||(x.temp??i.season)===i.season&&x.num<=i.progress:(x.ate??x.num)<=i.progress);
+    return`<button type="button" class="arq ${v?'visto':''}" data-a="tocar" data-id="${i.id}" data-v="${esc(x.path)}" ${n===r.prox?'data-prox':''} title="${esc(x.nome)}"><b class="num">${i.kind==='novel'&&x.vol!=null&&x.num!=null?`Vol. ${n1(x.vol)} · Cap. ${n1(x.num)}`:x.num!=null&&i.kind!=='filme'?(t&&x.temp?`T${x.temp} · `:'')+(ler?'Cap. ':'Ep. ')+n1(x.num)+(x.ate?` a ${n1(x.ate)}`:''):x.vol!=null?'Volume '+n1(x.vol):esc(x.nome)}</b><small>${v?(ler?'Lido':'Visto'):x.pos>(ler?0:15)&&x.dur?(x.tipo==='livro'?`${Math.round(x.pos/x.dur*100)}% lido`:ler?`Página ${x.pos+1} de ${x.dur}`:`Faltam ${dur(x.dur-x.pos)}`):x.tipo==='fora'?'Abre em outro programa':''}</small></button>`}).join('')}</div>`;
   const p=$('[data-prox]',e);if(p)p.parentNode.scrollTop=p.offsetTop-p.parentNode.offsetTop-60;
 }
 async function poeLocal(id,pasta,tirar=false){
@@ -641,15 +641,15 @@ async function poeLocal(id,pasta,tirar=false){
 }
 /* ---------- uma pasta para tudo ---------- */
 let bx={pastas:[],sobra:[],ligadas:[]},bxv=false;
-const bxAcha=(n,ler)=>itens.find(i=>i.kind!=='jogo'&&read(i)===ler&&(i.title===n||i.alt===n));
+const bxQ=i=>i.kind==='novel'?'n':read(i)?'l':'v',bxAcha=(n,q)=>itens.find(i=>i.kind!=='jogo'&&bxQ(i)===q&&(i.title===n||i.alt===n));
 function janBaix(r){
   bx=r;const tem=r.pastas.length,som=r.ligadas.reduce((a,x)=>a+x.n,0);
-  abre(`${cab('Pasta dos baixados')}<p>${tem?'O app olha estas pastas, liga cada arquivo à ficha certa e avisa quando chega um novo.':'Escolha a pasta onde você baixa animes, séries, filmes e mangás. O app liga cada arquivo à ficha certa e avisa quando chega um novo. Ele não move nem apaga nada.'}</p>
+  abre(`${cab('Pasta dos baixados')}<p>${tem?'O app olha estas pastas, liga cada arquivo à ficha certa e avisa quando chega um novo.':'Escolha a pasta onde você baixa animes, séries, filmes, mangás e novels. O app liga cada arquivo à ficha certa e avisa quando chega um novo. Ele não move nem apaga nada.'}</p>
   ${tem?'<div style="height:14px"></div>':''}${r.pastas.map(x=>`<div class="op"><div class="cam" style="color:var(--ink)">${esc(x.pasta)}${x.existe?'':'<p>Não achei essa pasta agora. O HD está ligado?</p>'}</div><button class="lk" data-a="bxpasta" data-v="${esc(x.pasta)}">Tirar</button></div>`).join('')}
   <p style="margin-top:14px"><button class="bt ${tem?'':'p'}" data-a="bxpasta">${tem?'Juntar outra pasta':'Escolher a pasta'}</button></p>
   ${r.ligadas.length?`<h2 style="margin-top:26px">Ligadas</h2><p class="mute" style="margin-bottom:10px">${pl(r.ligadas.length,'obra','obras')}, ${pl(som,'arquivo','arquivos')}.</p><div class="bxl">${r.ligadas.map(x=>{const i=item(x.id);return i?`<button class="k-${i.kind}" data-a="ficha" data-id="${i.id}"><b>${esc(i.title)}</b><small>${pl(x.n,'arquivo','arquivos')}</small></button>`:''}).join('')}</div>`:''}
-  ${r.sobra.length?`<div class="topo" style="align-items:center;margin-top:28px"><h2 style="margin:0">De qual obra é?</h2>${r.sobra.length>1?'<button class="lk" data-a="bxnaot">Ignorar todos</button>':''}</div><p class="mute" style="margin:6px 0 4px">Não tive certeza destes. Escolha a obra da sua estante uma vez, e os próximos entram sozinhos.</p>${r.sobra.slice(0,30).map(x=>{const t=item(x.talvez);return`<div class="bxs"><div><b>${esc(x.nome)}</b><small class="mute">${pl(x.n,'arquivo','arquivos')}${x.temp>1?`, temporada ${x.temp}`:''}</small></div><input list="bxd${x.ler?'l':'v'}" data-bx="${esc(x.chave)}" value="${esc(t?.title||'')}" placeholder="Obra da estante" aria-label="Obra de ${esc(x.nome)}"><button class="bt ${t?'p':''}" data-a="bxliga" data-v="${esc(x.chave)}" data-l="${x.ler?1:0}">${t?'É essa':'Ligar'}</button><button class="lk" data-a="bxadd" data-v="${esc(x.nome)}" data-l="${x.ler?1:0}">Adicionar à estante</button><button class="lk" data-a="bxnao" data-v="${esc(x.chave)}">Ignorar</button></div>`}).join('')}
-  <datalist id="bxdv">${itens.filter(i=>i.kind!=='jogo'&&!read(i)).map(i=>`<option value="${esc(i.title)}">`).join('')}</datalist><datalist id="bxdl">${itens.filter(read).map(i=>`<option value="${esc(i.title)}">`).join('')}</datalist>`:''}
+  ${r.sobra.length?`<div class="topo" style="align-items:center;margin-top:28px"><h2 style="margin:0">De qual obra é?</h2>${r.sobra.length>1?'<button class="lk" data-a="bxnaot">Ignorar todos</button>':''}</div><p class="mute" style="margin:6px 0 4px">Não tive certeza destes. Escolha a obra da sua estante uma vez, e os próximos entram sozinhos.</p>${r.sobra.slice(0,30).map(x=>{const t=item(x.talvez);return`<div class="bxs"><div><b>${esc(x.nome)}</b><small class="mute">${pl(x.n,'arquivo','arquivos')}${x.temp>1?`, temporada ${x.temp}`:''}</small></div><input list="bxd${x.novel?'n':x.ler?'l':'v'}" data-bx="${esc(x.chave)}" value="${esc(t?.title||'')}" placeholder="Obra da estante" aria-label="Obra de ${esc(x.nome)}"><button class="bt ${t?'p':''}" data-a="bxliga" data-v="${esc(x.chave)}" data-l="${x.novel?'n':x.ler?'l':'v'}">${t?'É essa':'Ligar'}</button>${x.novel?`<button class="bt ${t?'':'p'}" data-a="bxnovel" data-v="${esc(x.chave)}">Colocar na estante</button>`:`<button class="lk" data-a="bxadd" data-v="${esc(x.nome)}" data-l="${x.ler?1:0}">Adicionar à estante</button>`}<button class="lk" data-a="bxnao" data-v="${esc(x.chave)}">Ignorar</button></div>`}).join('')}
+  <datalist id="bxdv">${itens.filter(i=>i.kind!=='jogo'&&!read(i)).map(i=>`<option value="${esc(i.title)}">`).join('')}</datalist><datalist id="bxdn">${itens.filter(i=>i.kind==='novel').map(i=>`<option value="${esc(i.title)}">`).join('')}</datalist><datalist id="bxdl">${itens.filter(i=>read(i)&&i.kind!=='novel').map(i=>`<option value="${esc(i.title)}">`).join('')}</datalist>`:''}
   ${r.ignoradas?`<p style="margin-top:18px"><button class="lk" data-a="bxvolta">Mostrar de novo o que eu ignorei</button></p>`:''}`);
 }
 /* ---------- status no Discord ---------- */
@@ -1092,10 +1092,11 @@ const A={
   baixados:async()=>janBaix(await call('baixados_ver')),
   async cbz(b){b.disabled=true;try{await call('abre_quadrinho',{path:null})}finally{b.disabled=false}},
   async bxpasta(b){b.disabled=true;const t=b.textContent;b.textContent='Olhando a pasta…';try{const r=await call('baixados_pasta',{tirar:b.dataset.v||null});if(r){await loadItens();janBaix(r);render()}}finally{b.disabled=false;b.textContent=t}},
-  async bxliga(b){const k=b.dataset.v,n=$(`[data-bx="${CSS.escape(k)}"]`).value.trim(),i=bxAcha(n,b.dataset.l==='1');if(!i)return aviso('Escolha uma obra da lista, ou adicione ela à estante.');janBaix(await call('baixados_liga',{chave:k,id:i.id,voltar:false}));render();aviso(`Ligado a ${i.title}.`)},
+  async bxliga(b){const k=b.dataset.v,n=$(`[data-bx="${CSS.escape(k)}"]`).value.trim(),i=bxAcha(n,b.dataset.l);if(!i)return aviso('Escolha uma obra da lista, ou adicione ela à estante.');janBaix(await call('baixados_liga',{chave:k,id:i.id,voltar:false}));render();aviso(`Ligado a ${i.title}.`)},
   async bxnao(b){janBaix(await call('baixados_liga',{chave:b.dataset.v,id:0,voltar:false}))},
   async bxnaot(){for(const x of bx.sobra)await call('baixados_liga',{chave:x.chave,id:0,voltar:false});janBaix(await call('baixados_ver'))},
   async bxvolta(){janBaix(await call('baixados_liga',{chave:null,id:null,voltar:true}))},
+  async bxnovel(b){b.disabled=true;b.textContent='Procurando a capa…';try{const id=await call('novel_poe',{chave:b.dataset.v}),r=await call('baixados_liga',{chave:b.dataset.v,id,voltar:false});await loadItens();janBaix(r);render();aviso(`${item(id)?.title||'A novel'} está na sua estante.`)}finally{b.disabled=false}},
   bxadd(b){ad.kind=b.dataset.l==='1'?'manga':'anime';ad.q=b.dataset.v;bxv=true;add();return buscar()},
   discoff:async()=>{await call('set_setting',{k:'discord',v:'0'});conf.discord='0';render();aviso('O Discord não mostra mais o que você vê aqui.')},discon,
   async carq(b){await call('arquivo',{path:b.dataset.v,copiar:!!b.dataset.c});if(b.dataset.c)aviso('Copiado. É só dar Ctrl+V na conversa.')},
@@ -1283,7 +1284,7 @@ function agora(t){tocando=t;const k=t?[t.title,t.artist,t.playing,t.counts,!!t.c
   call('pronto',{info:{app:conf.version,janela:navigator.userAgent,itens:itens.length,titulo:$('#main h1')?.textContent,tocando}});
 })();
 /* ---------- arquivos soltos em cima da janela ---------- */
-{const q=l=>(l||[]).filter(p=>/\.(cb[zr]|zip|rar)$/i.test(p)||pag==='mangas'&&!/\.[a-z0-9]{2,4}$/i.test(p)),some=()=>$('#solta')?.remove();
+{const q=l=>(l||[]).filter(p=>/\.(cb[zr]|zip|rar|epub|txt)$/i.test(p)||pag==='mangas'&&!/\.[a-z0-9]{2,4}$/i.test(p)),some=()=>$('#solta')?.remove();
 const T=window.__TAURI__;T.event.listen('tauri://drag-enter',e=>{some();if(q(e.payload?.paths).length)document.body.insertAdjacentHTML('beforeend','<div id="solta"><b>Solte para ler</b></div>')});
 T.event.listen('tauri://drag-leave',some);
 T.event.listen('tauri://drag-drop',e=>{some();const l=q(e.payload?.paths);if(l.length)tenta(()=>call('abre_quadrinho',{path:l.sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}))[0]}))})}

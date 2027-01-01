@@ -831,11 +831,12 @@ mod imp {
             // entra na lista "Abrir com" dos quadrinhos, sem trocar o programa que a pessoa ja usa
             let cmd = format!("\"{}\" \"%1\"", exe.display());
             if reg_get(HKEY_CURRENT_USER, "Software\\Classes\\Tsuzuku.Quadrinho\\shell\\open\\command", "").as_deref() != Some(&cmd) {
-                reg_set(w!("Software\\Classes\\Tsuzuku.Quadrinho"), w!(""), "Quadrinho");
+                reg_set(w!("Software\\Classes\\Tsuzuku.Quadrinho"), w!(""), "Leitor do Tsuzuku");
                 reg_set(w!("Software\\Classes\\Tsuzuku.Quadrinho\\DefaultIcon"), w!(""), &format!("\"{}\",0", exe.display()));
                 reg_set(w!("Software\\Classes\\Tsuzuku.Quadrinho\\shell\\open\\command"), w!(""), &cmd);
                 reg_set(w!("Software\\Classes\\.cbz\\OpenWithProgids"), w!("Tsuzuku.Quadrinho"), "");
                 reg_set(w!("Software\\Classes\\.cbr\\OpenWithProgids"), w!("Tsuzuku.Quadrinho"), "");
+                reg_set(w!("Software\\Classes\\.epub\\OpenWithProgids"), w!("Tsuzuku.Quadrinho"), "");
                 unsafe { windows::Win32::UI::Shell::SHChangeNotify(windows::Win32::UI::Shell::SHCNE_ASSOCCHANGED, windows::Win32::UI::Shell::SHCNF_IDLIST, None, None) };
             }
         }

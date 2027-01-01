@@ -145,7 +145,7 @@ pub fn push(a: &App) {
                 }
             }
         }
-        let ler = matches!(i["kind"].as_str(), Some("manga" | "manhua" | "manhwa"));
+        let ler = matches!(i["kind"].as_str(), Some("manga" | "manhua" | "manhwa" | "novel"));
         let st = match (i["status"].as_str().unwrap_or(""), ler) {
             ("andamento", false) => "watching",
             ("andamento", true) => "reading",

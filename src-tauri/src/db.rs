@@ -100,7 +100,7 @@ pub fn init(c: &Connection) -> Result<()> {
         CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);",
     )?;
     // colunas que chegaram depois da 0.1.0
-    for (col, ty) in [("icon", "TEXT"), ("img_try", "INTEGER NOT NULL DEFAULT 0"), ("mal_id", "TEXT"), ("base", "REAL NOT NULL DEFAULT 0"), ("last_url", "TEXT"), ("local", "TEXT"), ("abre", "TEXT"), ("junto", "TEXT"), ("nome_pt", "TEXT"), ("orig", "TEXT")] {
+    for (col, ty) in [("icon", "TEXT"), ("img_try", "INTEGER NOT NULL DEFAULT 0"), ("mal_id", "TEXT"), ("base", "REAL NOT NULL DEFAULT 0"), ("last_url", "TEXT"), ("local", "TEXT"), ("abre", "TEXT"), ("junto", "TEXT"), ("nome_pt", "TEXT"), ("orig", "TEXT"), ("autor", "TEXT")] {
         let has: bool = c.query_row("SELECT COUNT(*) FROM pragma_table_info('items') WHERE name=?1", [col], |r| r.get(0))?;
         if !has {
             c.execute(&format!("ALTER TABLE items ADD COLUMN {col} {ty}"), [])?;
@@ -178,9 +178,9 @@ fn to_sql(v: &Value) -> rusqlite::types::Value {
     }
 }
 
-const EDITABLE: [&str; 24] = [
+const EDITABLE: [&str; 25] = [
     "kind", "title", "alt", "cover", "status", "season", "progress", "total", "score", "link",
-    "notes", "genres", "minutes", "fav", "source", "source_id", "seasons", "latest", "latest_s", "exe", "icon", "mal_id", "local", "nome_pt",
+    "notes", "genres", "minutes", "fav", "source", "source_id", "seasons", "latest", "latest_s", "exe", "icon", "mal_id", "local", "nome_pt", "autor",
 ];
 
 /// Cria (sem id) ou altera (com id) um item. So mexe nos campos enviados.
@@ -261,7 +261,9 @@ pub fn import_list(c: &mut Connection, list: &[Value]) -> std::result::Result<us
 pub fn bump(c: &Connection, id: i64, season: i64, progress: f64, amount: f64, status: &str) -> std::result::Result<(), String> {
     let antes = estado(c, id);
     save_item(c, &json!({"id": id, "season": season, "progress": progress, "status": status}))?;
-    if amount != 0.0 {
+    // passar de volume numa novel nao soma capitulo, mas da para desfazer
+    let volume = antes.as_deref().and_then(|x| serde_json::from_str::<Value>(x).ok()).is_some_and(|x| x["season"].as_i64() != Some(season));
+    if amount != 0.0 || volume {
         c.execute("INSERT INTO events(item,ts,amount,antes,depois) VALUES(?1,?2,?3,?4,?5)", params![id, now(), amount, antes, estado(c, id)])
             .map_err(|e| e.to_string())?;
     }
@@ -343,6 +345,9 @@ pub fn next(i: &Value, d: f64) -> Option<(i64, f64, f64, String)> {
     if i["kind"] == "filme" {
         return (p < 1.0).then(|| (s, 1.0, 1.0, "completo".into()));
     }
+    if i["kind"] == "novel" && p == 0.0 && s > 1 {
+        return Some((s + 1, 0.0, 0.0, st));
+    }
     let mut n = p.floor() + 1.0;
     if i["kind"] == "serie" {
         let t: Value = serde_json::from_str(i["seasons"].as_str().unwrap_or("{}")).unwrap_or_default();
@@ -392,7 +397,7 @@ pub fn metas(c: &Connection) -> Result<Vec<Value>> {
         let de = period_start(c, m["periodo"].as_str().unwrap_or("semana"));
         let sql = match m["tipo"].as_str().unwrap_or("") {
             "ep" => "SELECT SUM(e.amount) FROM events e JOIN items i ON i.id=e.item WHERE e.ts>=?1 AND i.kind IN ('anime','serie','filme')",
-            "cap" => "SELECT SUM(e.amount) FROM events e JOIN items i ON i.id=e.item WHERE e.ts>=?1 AND i.kind IN ('manga','manhua','manhwa')",
+            "cap" => "SELECT SUM(e.amount) FROM events e JOIN items i ON i.id=e.item WHERE e.ts>=?1 AND i.kind IN ('manga','manhua','manhwa','novel')",
             // a sessao que comecou antes da virada conta so a parte de depois
             _ => "SELECT SUM(MIN(seconds, ts+seconds-?1))/3600.0 FROM sessions WHERE ts+seconds>?1 AND (?2 IS NULL OR item=?2)",
         };
@@ -471,7 +476,7 @@ pub fn stats(c: &Connection, from: i64, to: i64) -> Result<Value> {
         "months": rows(c, "SELECT m, SUM(ep) AS ep, SUM(cap) AS cap, SUM(jogo) AS jogo, SUM(musica) AS musica FROM (
             SELECT strftime('%Y-%m', e.ts,'unixepoch','localtime') AS m,
                    CASE WHEN i.kind IN ('anime','serie','filme') THEN e.amount ELSE 0 END AS ep,
-                   CASE WHEN i.kind IN ('manga','manhua','manhwa') THEN e.amount ELSE 0 END AS cap, 0 AS jogo, 0 AS musica
+                   CASE WHEN i.kind IN ('manga','manhua','manhwa','novel') THEN e.amount ELSE 0 END AS cap, 0 AS jogo, 0 AS musica
               FROM events e JOIN items i ON i.id=e.item WHERE e.ts>=?1 AND e.ts<?2
             UNION ALL SELECT strftime('%Y-%m', ts,'unixepoch','localtime'),0,0,seconds,0 FROM sessions WHERE ts>=?1 AND ts<?2
             UNION ALL SELECT strftime('%Y-%m', l.ts,'unixepoch','localtime'),0,0,0,l.seconds FROM ouvidas l JOIN tracks t ON t.id=l.track WHERE t.hidden=0 AND l.ts>=?1 AND l.ts<?2

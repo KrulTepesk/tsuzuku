@@ -199,7 +199,7 @@ pub fn toast_text(v: &[Value]) -> Option<(String, String)> {
         let n = x["num"].as_f64().unwrap_or(0.0);
         match x["kind"].as_str().unwrap_or("") {
             "serie" => format!("T{} episódio {n}", x["season"]),
-            "manga" | "manhua" | "manhwa" => format!("Capítulo {n}"),
+            "manga" | "manhua" | "manhwa" | "novel" => format!("Capítulo {n}"),
             _ => format!("Episódio {n}"),
         }
     };
@@ -249,7 +249,7 @@ fn mal_andou(c: &Connection, rows: &[api::MalRow], foto: &Value) -> usize {
         if r.progress <= p && r.status == st {
             continue;
         }
-        let k = if r.manga { "kind IN ('manga','manhua','manhwa')" } else { "kind IN ('anime','filme')" };
+        let k = if r.manga { "kind IN ('manga','manhua','manhwa','novel')" } else { "kind IN ('anime','filme')" };
         let Some(i) = db::rows(c, &format!("SELECT id, season, progress, status FROM items WHERE mal_id=?1 AND {k}"), &[&r.id.to_string()]).ok().and_then(|v| v.into_iter().next()) else { continue };
         let (tem, era) = (i["progress"].as_f64().unwrap_or(0.0), i["status"].as_str().unwrap_or(""));
         let vai = tem.max(r.progress);

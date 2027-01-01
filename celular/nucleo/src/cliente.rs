@@ -206,7 +206,8 @@ impl Cel {
     }
 
     pub async fn caminho(&self) -> Value {
-        let g = self.con.lock().await;
+        // a trava fica presa enquanto procura o PC: a tela nao espera por isso
+        let Ok(g) = self.con.try_lock() else { return Value::Null };
         let Some(c) = g.as_ref().filter(|c| c.close_reason().is_none()) else { return Value::Null };
         let l = c.paths();
         let p = l.iter().find(|p| p.is_selected()).or_else(|| l.iter().next());

@@ -108,6 +108,12 @@ fn vendo(app: &AppHandle) -> Option<Vendo> {
             return Some((id, e["caps"][e["idx"].as_u64().unwrap_or(0) as usize]["num"].as_f64(), 0.0, 0.0, false));
         }
     }
+    if app.get_webview_window("novelpc").is_some() {
+        let e = app.state::<crate::NovelPc>().0.lock().unwrap().clone();
+        if let Some(id) = e["item"].as_i64() {
+            return Some((id, e["lendo"].as_f64().or(e["caps"][e["idx"].as_u64().unwrap_or(0) as usize]["num"].as_f64()), 0.0, 0.0, false));
+        }
+    }
     if app.get_webview_window("leitor").is_some() {
         if let Some((id, n)) = reader::lendo(app) {
             return Some((id, n, 0.0, 0.0, false));
@@ -122,7 +128,7 @@ fn atividade(i: &Value, v: &Vendo, desde: i64, agora: f64) -> Value {
     let corta = |s: &str| { let s: String = s.chars().take(120).collect(); if s.chars().count() < 2 { format!("{s} ") } else { s } };
     let t = corta(i["title"].as_str().unwrap_or(""));
     let kind = i["kind"].as_str().unwrap_or("");
-    let ler = matches!(kind, "manga" | "manhua" | "manhwa");
+    let ler = matches!(kind, "manga" | "manhua" | "manhwa" | "novel");
     let num = v.1.map(|n| n.to_string().replace('.', ","));
     let mut e = match (ler, num) {
         (true, Some(n)) => format!("Lendo o capítulo {n}"),

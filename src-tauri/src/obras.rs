@@ -211,7 +211,7 @@ pub fn ordem(m: &Mutex<Connection>, id: i64) -> Result<Value, String> {
     let (i, pt) = obra(m, id)?;
     let sid = i["source_id"].as_str().unwrap_or("").to_string();
     match i["source"].as_str() {
-        Some("anilist") => guardado(m, &format!("ordem|{sid}"), || anilist(sid.parse().map_err(|_| "Código da obra inválido.")?, ["manga", "manhua", "manhwa"].iter().any(|k| i["kind"] == *k))),
+        Some("anilist") => guardado(m, &format!("ordem|{sid}"), || anilist(sid.parse().map_err(|_| "Código da obra inválido.")?, ["manga", "manhua", "manhwa", "novel"].iter().any(|k| i["kind"] == *k))),
         Some("imdb") => guardado(m, &format!("ordem|{sid}|{pt}"), || saga(&sid, pt)),
         Some("tvmaze") => guardado(m, &format!("ordem|tv{sid}"), || {
             let agora = db::now();
@@ -309,6 +309,29 @@ pub fn nomes(m: &Mutex<Connection>) -> usize {
         }
     }
     aplica(&m.lock().unwrap());
+    n
+}
+
+/// Novels que entraram como manga, antes de o app ter esse tipo. Cada obra e conferida uma vez.
+pub fn novels(m: &Mutex<Connection>) -> usize {
+    let (ja, l) = {
+        let c = m.lock().unwrap();
+        let ja: std::collections::HashSet<i64> = db::setting(&c, "novel_vistos").and_then(|x| serde_json::from_str(&x).ok()).unwrap_or_default();
+        let l: Vec<i64> = db::rows(&c, "SELECT source_id FROM items WHERE source='anilist' AND kind IN ('manga','manhua','manhwa')", &[]).unwrap_or_default().iter().filter_map(|x| x["source_id"].as_str()?.parse().ok()).filter(|i| !ja.contains(i)).collect();
+        (ja, l)
+    };
+    let (mut ja, mut n) = (ja, 0);
+    for g in l.chunks(50) {
+        let Ok(v) = api::sao_novels(g) else { break };
+        let c = m.lock().unwrap();
+        for i in &v {
+            n += c.execute("UPDATE items SET kind='novel', latest=NULL, md_id=NULL WHERE source='anilist' AND source_id=?1", [i.to_string()]).unwrap_or(0);
+        }
+        ja.extend(g);
+        let _ = db::set_setting(&c, "novel_vistos", &serde_json::json!(ja).to_string());
+        drop(c);
+        std::thread::sleep(Duration::from_millis(if cfg!(debug_assertions) { 5 } else { 1500 }));
+    }
     n
 }
 

@@ -36,6 +36,11 @@ class Ponte(private val a: MainActivity) {
     @JavascriptInterface fun nome(): String = Settings.Global.getString(a.contentResolver, "device_name")?.takeIf { it.isNotBlank() } ?: "${Build.MANUFACTURER} ${Build.MODEL}"
     @JavascriptInterface fun cor(c: String, claro: Boolean) = a.runOnUiThread { a.cor(c, claro) }
     @JavascriptInterface fun gira(x: Boolean) = a.runOnUiThread { a.gira(x) }
+    /** Lendo, a tela nao apaga sozinha. */
+    @JavascriptInterface fun acesa(x: Boolean) = a.runOnUiThread {
+        val f = android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        if (x) a.window.addFlags(f) else a.window.clearFlags(f)
+    }
     @JavascriptInterface fun sair() = a.runOnUiThread { a.moveTaskToBack(true) }
     @JavascriptInterface fun atualizar() = a.runOnUiThread { Atualiza.procura(a, true) }
 

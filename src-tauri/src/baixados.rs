@@ -1,8 +1,9 @@
 //! Uma pasta para tudo: olha o que foi baixado, liga cada arquivo a obra certa e avisa do que chegou.
-use crate::{db, local, App, R};
+use crate::{db, livro, local, App, R};
 use rusqlite::{params, Connection};
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
+use local::Que;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock};
 
@@ -67,9 +68,9 @@ pub enum Casa {
 }
 
 /// Qual obra da estante tem esse nome? So liga sozinho quando o nome e o mesmo.
-fn casa(cands: &[String], temp: Option<i64>, ler: bool, itens: &[Value]) -> Casa {
-    let e_ler = |i: &Value| matches!(i["kind"].as_str(), Some("manga" | "manhua" | "manhwa"));
-    let l: Vec<(&Value, Vec<String>)> = itens.iter().filter(|i| i["kind"] != "jogo" && e_ler(i) == ler)
+fn casa(cands: &[String], temp: Option<i64>, q: Que, itens: &[Value]) -> Casa {
+    let ler = q != Que::Ver;
+    let l: Vec<(&Value, Vec<String>)> = itens.iter().filter(|i| i["kind"] != "jogo" && local::que(i["kind"].as_str().unwrap_or("")) == q)
         .map(|i| (i, [&i["title"], &i["alt"], &i["nome_pt"], &i["orig"]].iter().filter_map(|x| x.as_str()).map(chave).filter(|k| !k.is_empty()).collect())).collect();
     for c in cands {
         let (cb, ct) = separa(c);
@@ -124,16 +125,31 @@ pub const SOLTO: &str = "aberto";
 pub struct Grupo {
     pub chave: String,
     pub nome: String,
-    pub ler: bool,
+    pub que: Que,
     temp: Option<i64>,
     cands: Vec<String>,
     arqs: Vec<(PathBuf, u64)>, // caminho e segundos desde a ultima mudanca
 }
 
+/// Titulo e autor de um EPUB. Cada arquivo e olhado uma vez so.
+fn meta_de(p: &Path) -> Option<livro::Meta> {
+    type M = HashMap<(PathBuf, u64), Option<livro::Meta>>;
+    static JA: OnceLock<Mutex<M>> = OnceLock::new();
+    let k = (p.to_path_buf(), std::fs::metadata(p).ok()?.len());
+    let m = JA.get_or_init(Default::default);
+    if let Some(x) = m.lock().unwrap().get(&k) {
+        return x.clone();
+    }
+    let x = livro::meta(p);
+    m.lock().unwrap().insert(k, x.clone());
+    x
+}
+
 /// Separa por obra tudo o que esta na pasta.
 pub fn varre(raiz: &Path, fora: &[PathBuf]) -> Vec<Grupo> {
     let mut g: BTreeMap<String, Grupo> = BTreeMap::new();
-    for (p, ler, idade) in local::midias(raiz) {
+    for (p, que, idade) in local::midias(raiz) {
+        let ler = que != Que::Ver;
         if fora.iter().any(|d| p.starts_with(d)) {
             continue; // os clipes tem a aba deles
         }
@@ -163,9 +179,9 @@ pub fn varre(raiz: &Path, fora: &[PathBuf]) -> Vec<Grupo> {
         let temp = local::numero(&nome, pais.first().map(|x| x.as_str()).unwrap_or(""), ler).0.or_else(|| cands.iter().find_map(|c| separa(c).1));
         // o jeito mais curto do primeiro nome serve para todos os episodios
         let curto = nomes(&nome, ler).pop().filter(|k| cands.contains(k)).unwrap_or_else(|| cands[0].clone());
-        let ch = format!("{}|{curto}|{}", if ler { "ler" } else { "ver" }, temp.unwrap_or(1));
+        let ch = format!("{}|{curto}|{}", match que { Que::Ver => "ver", Que::Ler => "ler", Que::Novel => "novel" }, temp.unwrap_or(1));
         let mostra = pais.last().cloned().unwrap_or_else(|| curto.clone());
-        let e = g.entry(ch.clone()).or_insert(Grupo { chave: ch, nome: if pais.is_empty() { bonito(&nome, &curto) } else { mostra }, ler, temp, cands: vec![], arqs: vec![] });
+        let e = g.entry(ch.clone()).or_insert(Grupo { chave: ch, nome: if pais.is_empty() { bonito(&nome, &curto) } else { mostra }, que, temp, cands: vec![], arqs: vec![] });
         for c in cands {
             if !e.cands.contains(&c) && e.cands.len() < 12 {
                 e.cands.push(c);
@@ -206,16 +222,25 @@ pub fn procura(a: &App, fora: &[PathBuf]) -> R<Vec<(i64, String, String, bool)>>
             continue; // HD desligado: guarda o que ja sabia
         }
         ok.push(r.clone());
-        for g in varre(d, fora) {
+        for mut g in varre(d, fora) {
+            let epub = g.arqs.iter().map(|x| &x.0).find(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("epub"))).filter(|_| g.que == Que::Novel).cloned();
+            // o EPUB sabe o proprio titulo, e o nome do arquivo as vezes nao diz nada
+            let meta = epub.as_deref().and_then(meta_de);
+            if let Some(k) = meta.as_ref().map(|m| chave(&livro::nome_da_obra(&m.titulo))).filter(|k| !k.is_empty() && !g.cands.contains(k)) {
+                g.cands.insert(0, k);
+            }
             let manual = alias.get(&g.chave).and_then(|v| v.as_i64());
             let c = match manual {
                 Some(0) => continue,
                 Some(id) if existe(id) => Casa::Certo(id),
-                _ => casa(&g.cands, g.temp, g.ler, &itens),
+                _ => casa(&g.cands, g.temp, g.que, &itens),
             };
             match c {
                 Casa::Certo(id) => achei.extend(g.arqs.iter().map(|(p, i)| (p.display().to_string(), id, r.clone(), *i < 20))),
-                Casa::Talvez(_) | Casa::Nada => sobra.push(json!({"chave": g.chave, "nome": g.nome, "ler": g.ler, "n": g.arqs.len(), "temp": g.temp, "talvez": if let Casa::Talvez(i) = c { json!(i) } else { Value::Null }})),
+                // um .txt qualquer na pasta de Downloads nao e uma novel
+                Casa::Nada if g.que == Que::Novel && epub.is_none() && !g.arqs.iter().any(|(p, _)| p.file_stem().is_some_and(|x| local::diz_parte(&x.to_string_lossy()))) => {}
+                Casa::Talvez(_) if g.que == Que::Novel && epub.is_none() && !g.arqs.iter().any(|(p, _)| p.file_stem().is_some_and(|x| local::diz_parte(&x.to_string_lossy()))) => {}
+                Casa::Talvez(_) | Casa::Nada => sobra.push(json!({"chave": g.chave, "epub": epub, "nome": meta.map(|m| livro::nome_da_obra(&m.titulo)).filter(|t| !t.is_empty()).unwrap_or(g.nome), "ler": g.que != Que::Ver, "novel": g.que == Que::Novel, "n": g.arqs.len(), "temp": g.temp, "talvez": if let Casa::Talvez(i) = c { json!(i) } else { Value::Null }})),
             }
         }
     }
@@ -225,10 +250,10 @@ pub fn procura(a: &App, fora: &[PathBuf]) -> R<Vec<(i64, String, String, bool)>>
         if !Path::new(l).is_dir() {
             continue;
         }
-        let (r, ler) = (format!("ficha|{id}|{l}"), matches!(i["kind"].as_str(), Some("manga" | "manhua" | "manhwa")));
+        let (r, q) = (format!("ficha|{id}|{l}"), local::que(i["kind"].as_str().unwrap_or("")));
         ok.push(r.clone());
         achei.retain(|x| x.1 != id);
-        achei.extend(local::midias(Path::new(l)).into_iter().filter(|x| x.1 == ler).map(|(p, _, i)| (p.display().to_string(), id, r.clone(), i < 20)));
+        achei.extend(local::midias(Path::new(l)).into_iter().filter(|x| x.1 == q).map(|(p, _, i)| (p.display().to_string(), id, r.clone(), i < 20)));
     }
     let mut c = a.db.lock().unwrap();
     let t = c.transaction().map_err(|e| e.to_string())?;
@@ -270,14 +295,16 @@ pub fn procura(a: &App, fora: &[PathBuf]) -> R<Vec<(i64, String, String, bool)>>
         if matches!(i["status"].as_str(), Some("completo" | "largado")) {
             continue;
         }
-        let ler = matches!(i["kind"].as_str(), Some("manga" | "manhua" | "manhwa"));
+        let q = local::que(i["kind"].as_str().unwrap_or(""));
+        let ler = q != Que::Ver;
         let mut l: Vec<Value> = local::do_banco(&c, id, i["kind"].as_str().unwrap_or("")).into_iter().filter(|x| ps.iter().any(|p| x["path"] == json!(p)) && falta(i, x)).collect();
-        l.dedup_by(|a, b| a["num"] == b["num"] && a["temp"] == b["temp"]);
+        l.dedup_by(|a, b| !a["num"].is_null() && a["num"] == b["num"] && a["temp"] == b["temp"] && a["vol"] == b["vol"]);
         let un = if ler { ("Capítulo", "capítulos novos") } else { ("Episódio", "episódios novos") };
         let txt = match (l.len(), i["kind"].as_str()) {
             (0, _) => continue,
             (_, Some("filme")) => "O filme já está no PC.".to_string(),
-            (1, _) => match l[0]["num"].as_f64() { Some(n) => format!("{} {} já está no PC.", un.0, n.to_string().replace('.', ",")), None => "Chegou um arquivo novo.".into() },
+            (1, _) => match l[0]["num"].as_f64() { Some(n) => format!("{} {} já está no PC.", un.0, n.to_string().replace('.', ",")), None => match l[0]["vol"].as_f64() { Some(n) => format!("Volume {} já está no PC.", n.to_string().replace('.', ",")), None => "Chegou um arquivo novo.".into() } },
+            (n, Some("novel")) if l[0]["num"].is_null() => format!("{n} volumes novos já estão no PC."),
             (n, _) => format!("{n} {} já estão no PC.", un.1),
         };
         av.push((id, i["title"].as_str().unwrap_or("").to_string(), txt, ler));
@@ -289,6 +316,7 @@ pub fn procura(a: &App, fora: &[PathBuf]) -> R<Vec<(i64, String, String, bool)>>
 fn falta(i: &Value, x: &Value) -> bool {
     let (s, p) = (i["season"].as_i64().unwrap_or(1), i["progress"].as_f64().unwrap_or(0.0));
     match x["ate"].as_f64().or(x["num"].as_f64()) {
+        _ if i["kind"] == "novel" && x["vol"].as_f64().is_some_and(|v| v < s as f64) => false,
         Some(n) if i["kind"] == "serie" => (x["temp"].as_i64().unwrap_or(s), n) > (s, p),
         Some(n) => n > p,
         None => x["visto"] == false,
@@ -304,7 +332,7 @@ pub fn prontos(c: &Connection) -> Vec<Value> {
         let v: Vec<Value> = local::do_banco(c, id, i["kind"].as_str().unwrap_or("")).into_iter().filter(|x| falta(&i, x)).collect();
         // so conta o que vem logo depois de onde a pessoa parou
         let Some(x) = v.iter().find(|x| Path::new(x["path"].as_str().unwrap_or("")).exists()) else { continue };
-        out.push(json!({"id": id, "path": x["path"], "num": x["num"], "temp": x["temp"], "n": v.len(), "chegou": i["chegou"]}));
+        out.push(json!({"id": id, "path": x["path"], "num": x["num"], "vol": x["vol"], "temp": x["temp"], "n": v.len(), "chegou": i["chegou"]}));
         if out.len() >= 20 {
             break;
         }
@@ -342,25 +370,29 @@ pub fn muda_pasta(c: &Connection, poe: Option<&str>, tira: Option<&str>) -> R<()
 
 /// Um arquivo de manga aberto direto: de qual obra da estante ele e, o nome para mostrar e os vizinhos da mesma serie.
 pub fn avulso(c: &Connection, p: &Path) -> (Option<i64>, String, Vec<PathBuf>) {
+    let q = if livro::aqui(p) { Que::Novel } else { Que::Ler };
+    let serve = |x: &Path| if q == Que::Novel { livro::aqui(x) && x.extension() == p.extension() } else { local::abre_aqui(x) };
     let titulo = |p: &Path| if p.is_dir() { p.file_name() } else { p.file_stem() }.map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
     let n = titulo(p);
     // o jeito mais curto do nome, sem capitulo nem volume; sem nome nenhum ("012.cbz"), vale a pasta inteira
     let serie = |n: &str| nomes(n, true).pop();
     let (k, pasta) = (serie(&n), p.parent());
     let mut l: Vec<PathBuf> = pasta.and_then(|d| std::fs::read_dir(d).ok()).into_iter().flatten().flatten().map(|e| e.path())
-        .filter(|x| x.is_file() && p.is_file() && local::abre_aqui(x) && serie(&titulo(x)) == k).take(3000).collect();
+        .filter(|x| x.is_file() && p.is_file() && serve(x) && serie(&titulo(x)) == k).take(3000).collect();
     if !l.iter().any(|x| x == p) {
         l = vec![p.to_path_buf()];
     }
     let pai = pasta.and_then(|d| d.file_name()).map(|x| x.to_string_lossy().to_string()).unwrap_or_default();
     let mut cands = nomes(&n, true);
+    let titulo_epub = meta_de(p).filter(|_| q == Que::Novel).map(|m| livro::nome_da_obra(&m.titulo)).filter(|t| !t.is_empty());
+    cands.extend(titulo_epub.as_deref().map(chave));
     cands.extend(nomes(&pai, true));
     let id = c.query_row("SELECT item FROM achados WHERE path=?1", [p.display().to_string()], |r| r.get(0)).ok().or_else(|| {
         let it = db::rows(c, "SELECT id, kind, title, alt, nome_pt, orig, local FROM items WHERE kind<>'jogo'", &[]).ok()?;
         // dentro da pasta que a pessoa ligou na ficha
-        it.iter().find(|i| i["local"].as_str().is_some_and(|d| !d.is_empty() && p.starts_with(d))).and_then(|i| i["id"].as_i64()).or_else(|| match casa(&cands, None, true, &it) { Casa::Certo(i) => Some(i), _ => None })
+        it.iter().filter(|i| local::que(i["kind"].as_str().unwrap_or("")) == q).find(|i| i["local"].as_str().is_some_and(|d| !d.is_empty() && p.starts_with(d))).and_then(|i| i["id"].as_i64()).or_else(|| match casa(&cands, None, q, &it) { Casa::Certo(i) => Some(i), _ => None })
     });
-    let t = id.and_then(|i| c.query_row("SELECT title FROM items WHERE id=?1", [i], |r| r.get::<_, String>(0)).ok()).unwrap_or_else(|| match &k { Some(k) => bonito(&n, k), None if pai.is_empty() => n.clone(), None => pai.clone() });
+    let t = id.and_then(|i| c.query_row("SELECT title FROM items WHERE id=?1", [i], |r| r.get::<_, String>(0)).ok()).or(titulo_epub).unwrap_or_else(|| match &k { Some(k) => bonito(&n, k), None if pai.is_empty() => n.clone(), None => pai.clone() });
     (id, t, l)
 }
 
@@ -406,7 +438,7 @@ mod tests {
     fn v(arq: &str, pasta: &str) -> Casa {
         let mut n = nomes(arq, false);
         n.extend(nomes(pasta, false));
-        casa(&n, local::numero(arq, pasta, false).0, false, &it())
+        casa(&n, local::numero(arq, pasta, false).0, Que::Ver, &it())
     }
     #[test]
     fn reconhece() {

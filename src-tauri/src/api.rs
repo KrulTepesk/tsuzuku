@@ -48,7 +48,9 @@ pub const MEDIA: &str = "id idMal type format countryOfOrigin episodes chapters 
 
 pub fn from_media(m: &Value) -> Value {
     let manga = m["type"] == "MANGA";
+    let novel = manga && m["format"] == "NOVEL";
     let kind = match (manga, m["countryOfOrigin"].as_str().unwrap_or("")) {
+        _ if novel => "novel",
         (true, "CN") | (true, "TW") | (true, "HK") => "manhua",
         (true, "KR") => "manhwa",
         (true, _) => "manga",
@@ -61,7 +63,7 @@ pub fn from_media(m: &Value) -> Value {
     let crunchy = m["externalLinks"].as_array().filter(|_| !manga)
         .and_then(|l| l.iter().find(|x| x["site"] == "Crunchyroll")).and_then(|x| x["url"].as_str())
         .map(|u| u.replacen("http://", "https://", 1)).filter(|u| u.starts_with("https://"));
-    json!({
+    let mut v = json!({
         "kind": kind, "title": title, "alt": alt, "link": crunchy,
         "cover": m["coverImage"]["extraLarge"].as_str().or(m["coverImage"]["large"].as_str()),
         "total": if manga { m["chapters"].clone() } else { m["episodes"].clone() },
@@ -70,7 +72,15 @@ pub fn from_media(m: &Value) -> Value {
         "latest": m["nextAiringEpisode"]["episode"].as_f64().map(|e| e - 1.0)
             .or(if m["status"] == "FINISHED" && !manga { m["episodes"].as_f64() } else { None }),
         "info": m["siteUrl"], "mal_id": m["idMal"].as_i64().map(|x| x.to_string()),
-    })
+    });
+    if novel {
+        // quem escreveu vem antes de quem desenhou
+        let l = m["staff"]["edges"].as_array().cloned().unwrap_or_default();
+        let a = l.iter().find(|x| x["role"].as_str().is_some_and(|r| r.contains("Story") || r.contains("Creator") || r.contains("Writer"))).or(l.first());
+        v["autor"] = a.map(|x| x["node"]["name"]["full"].clone()).unwrap_or_default();
+        v["media"] = m["averageScore"].clone();
+    }
+    v
 }
 
 /// Mangas pelo numero do AniList.
@@ -79,9 +89,31 @@ pub fn anilist_por_id(ids: &[i64]) -> Result<Vec<Value>, String> {
         .map(|d| d["Page"]["media"].as_array().cloned().unwrap_or_default().iter().map(from_media).collect())
 }
 
-fn busca_anilist(decl: &str, arg: &str, vars: Value) -> Result<Vec<Value>, String> {
-    anilist(&format!("query($q:String,$t:MediaType{decl}){{Page(perPage:18){{media(search:$q,type:$t,isAdult:false,sort:SEARCH_MATCH{arg}){{{MEDIA}}}}}}}"), vars)
+fn busca_anilist(decl: &str, arg: &str, vars: Value, mais: &str) -> Result<Vec<Value>, String> {
+    anilist(&format!("query($q:String,$t:MediaType{decl}){{Page(perPage:18){{media(search:$q,type:$t,isAdult:false,sort:SEARCH_MATCH{arg}){{{MEDIA} {mais}}}}}}}"), vars)
         .map(|d| d["Page"]["media"].as_array().cloned().unwrap_or_default().iter().map(from_media).collect())
+}
+
+const STAFF: &str = "averageScore staff(sort:RELEVANCE,perPage:4){edges{role node{name{full}}}}";
+
+/// Mangas e novels de uma vez: cada um com a sua lista, para um nao empurrar o outro para fora.
+fn busca_ler(q: &str) -> Result<Vec<Value>, String> {
+    let p = |a: &str, n: i32, f: &str, x: &str| format!("{a}:Page(perPage:{n}){{media(search:$q,type:MANGA,isAdult:false,sort:SEARCH_MATCH,{f}:NOVEL){{{MEDIA} {x}}}}}");
+    anilist(&format!("query($q:String){{{} {}}}", p("m", 18, "format_not", ""), p("n", 10, "format", STAFF)), json!({"q": q})).map(|d| {
+        let l = |k: &str| d[k]["media"].as_array().cloned().unwrap_or_default().iter().map(from_media).collect::<Vec<_>>();
+        let (mut m, n) = (l("m"), l("n"));
+        // as tres novels mais parecidas ficam entre as primeiras
+        let i = m.len().min(3);
+        let (a, b) = n.split_at(n.len().min(3));
+        m.splice(i..i, a.iter().cloned());
+        m.extend(b.iter().cloned());
+        m
+    })
+}
+
+/// Obras que entraram como manga antes de o app conhecer novels.
+pub fn sao_novels(ids: &[i64]) -> Result<Vec<i64>, String> {
+    anilist("query($i:[Int]){Page(perPage:50){media(id_in:$i,type:MANGA,format:NOVEL){id}}}", json!({"i": ids})).map(|d| d["Page"]["media"].as_array().cloned().unwrap_or_default().iter().filter_map(|m| m["id"].as_i64()).collect())
 }
 
 fn from_show(s: &Value) -> Value {
@@ -173,12 +205,17 @@ pub fn search(kind: &str, q: &str) -> Result<Vec<Value>, String> {
             if kind == "filme" {
                 arg.push_str(",format:MOVIE");
             }
-            // a aba Mangas junta os tres paises, sem os romances
-            if kind == "ler" {
+            if kind == "novel" {
+                arg.push_str(",format:NOVEL");
+            } else if ty == "MANGA" {
                 arg.push_str(",format_not:NOVEL");
             }
+            let busca = |decl: &str, arg: &str, v: Value| match kind {
+                "ler" => busca_ler(v["q"].as_str().unwrap_or("")),
+                _ => busca_anilist(decl, arg, v, if kind == "novel" { STAFF } else { "" }),
+            };
             let mut vars2 = vars.clone();
-            let r = busca_anilist(&decl, &arg, vars);
+            let r = busca(&decl, &arg, vars);
             if ["ler", "manga", "manhua", "manhwa"].contains(&kind) {
                 // nenhum nome bate com o procurado: o MangaDex conhece mais obras, e os nomes em portugues
                 let k = norm(q);
@@ -201,7 +238,7 @@ pub fn search(kind: &str, q: &str) -> Result<Vec<Value>, String> {
                 if r.as_ref().is_ok_and(|l| l.is_empty()) {
                     if let Some(n) = crate::extras::por_nome(true, q).ok().and_then(|l| l.first()?["name"].as_str().map(String::from)).filter(|n| norm(n) != norm(q) && norm(n).len() > 3) {
                         vars2["q"] = json!(n);
-                        let l = busca_anilist(&decl, &arg, vars2)?;
+                        let l = busca(&decl, &arg, vars2)?;
                         let k = norm(&n);
                         return Ok(l.into_iter().filter(|x| [&x["title"], &x["alt"]].iter().any(|t| norm(t.as_str().unwrap_or("")).starts_with(&k))).collect());
                     }
@@ -503,7 +540,7 @@ pub fn mal_items(rows: &[MalRow]) -> Result<Vec<Value>, String> {
                 let mut m = match media.iter().find(|m| m["idMal"] == json!(r.id)) {
                     Some(m) => from_media(m),
                     None => json!({
-                        "kind": match (manga, r.tipo.as_str()) { (true, "Manhua") => "manhua", (true, "Manhwa") => "manhwa", (true, _) => "manga", (_, "Movie") => "filme", _ => "anime" },
+                        "kind": match (manga, r.tipo.as_str()) { (true, "Manhua") => "manhua", (true, "Manhwa") => "manhwa", (true, "Novel" | "Light Novel") => "novel", (true, _) => "manga", (_, "Movie") => "filme", _ => "anime" },
                         "title": if r.alt.is_empty() { &r.title } else { &r.alt },
                         "alt": Some(&r.title).filter(|_| !r.alt.is_empty() && r.alt != r.title),
                         "cover": Some(&r.cover).filter(|c| c.starts_with("https://")),

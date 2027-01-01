@@ -2,14 +2,16 @@
   {
     "versao": "0.24.0",
     "data": "2027-01-01",
-    "titulo": "Leitor de CBZ e CBR",
+    "titulo": "Mangás e novels do PC, também no celular",
     "itens": [
       {"tipo": "novo", "texto": "CBR abre no leitor do Tsuzuku, igual ao CBZ, sem instalar nada. Arquivos .rar com imagens também."},
-      {"tipo": "novo", "texto": "Botão Abrir CBZ ou CBR na aba Mangás. Também dá para arrastar o arquivo para a janela. Se o mangá está na estante, o arquivo fica ligado à ficha."},
-      {"tipo": "novo", "texto": "O Tsuzuku aparece em Abrir com, no Windows, para CBZ e CBR. O programa que você já usa continua sendo o padrão."},
+      {"tipo": "novo", "texto": "Leitor de novels: abre EPUB e TXT com índice e imagens. Você escolhe a letra, o tamanho, a largura do texto e o fundo, e volta no ponto em que parou."},
+      {"tipo": "novo", "texto": "Novels na busca e na estante, com autor, gêneros e nota. Dá para marcar capítulo e volume. As que tinham entrado como mangá viram Novel sozinhas."},
+      {"tipo": "novo", "texto": "Novels na Pasta dos baixados: o app acha os EPUB e TXT, liga à ficha certa e avisa quando chega um novo. As que você ainda não tem entram na estante com um clique."},
+      {"tipo": "novo", "texto": "No celular, leia os mangás e novels que estão no seu PC. O que você já abriu continua disponível com o PC desligado."},
+      {"tipo": "novo", "texto": "Botão Abrir do PC na aba Mangás, para CBZ, CBR, EPUB e TXT. Também dá para arrastar o arquivo para a janela, ou usar Abrir com, no Windows."},
       {"tipo": "novo", "texto": "Volumes aparecem como Volume 1, Volume 2, em ordem. Arquivo com vários capítulos, como c031-033, marca até o último quando você termina."},
-      {"tipo": "melhoria", "texto": "O app olha o conteúdo do arquivo, não só o nome: CBZ salvo como CBR, e o contrário, abrem normalmente."},
-      {"tipo": "melhoria", "texto": "Mais tipos de compactação de CBZ, e avisos claros quando o arquivo tem senha ou está com defeito."}
+      {"tipo": "melhoria", "texto": "O app olha o conteúdo do arquivo, não só o nome: CBZ salvo como CBR, e o contrário, abrem normalmente. Mais tipos de compactação de CBZ, e avisos claros para arquivo com senha ou com defeito."}
     ]
   },
   {

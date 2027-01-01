@@ -2,10 +2,10 @@
 const $=(s,e=document)=>e.querySelector(s), $$=(s,e=document)=>[...e.querySelectorAll(s)];
 const call=(c,a)=>window.__TAURI__.core.invoke(c,a);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KIND={anime:'Anime',manga:'Mangá',manhua:'Manhua',manhwa:'Manhwa',serie:'Série',filme:'Filme',jogo:'Jogo'};
-const KINDS={anime:'Animes',manga:'Mangás',manhua:'Manhuas',manhwa:'Manhwas',serie:'Séries',filme:'Filmes',jogo:'Jogos'};
+const KIND={anime:'Anime',manga:'Mangá',manhua:'Manhua',manhwa:'Manhwa',novel:'Novel',serie:'Série',filme:'Filme',jogo:'Jogo'};
+const KINDS={anime:'Animes',manga:'Mangás',manhua:'Manhuas',manhwa:'Manhwas',novel:'Novels',serie:'Séries',filme:'Filmes',jogo:'Jogos'};
 const ST={andamento:'Em andamento',quero:'Na fila',pausado:'Pausado',completo:'Completo',largado:'Larguei'};
-const LER=['manga','manhua','manhwa'];
+const LER=['manga','manhua','manhwa','novel'];
 const GEN={Action:'Ação',Adventure:'Aventura',Comedy:'Comédia',Drama:'Drama',Ecchi:'Ecchi',Fantasy:'Fantasia',Horror:'Terror','Mahou Shoujo':'Garotas mágicas',Mecha:'Mecha',Music:'Música',Mystery:'Mistério',Psychological:'Psicológico',Romance:'Romance','Sci-Fi':'Ficção científica','Science-Fiction':'Ficção científica','Slice of Life':'Cotidiano',Sports:'Esportes',Supernatural:'Sobrenatural',Thriller:'Suspense',Crime:'Crime',Family:'Família',War:'Guerra',Medical:'Médico'};
 const gen=g=>GEN[g]||g;
 const n1=x=>Number(x||0).toLocaleString('pt-BR',{maximumFractionDigits:1});
@@ -34,13 +34,15 @@ function resta(i){
   let n=null;
   if(i.kind==='serie'){const s=seasons(i),k=Object.keys(s);if(k.length)n=k.reduce((a,t)=>+t<i.season?a:a+s[t],0)-i.progress}
   else if(i.total)n=i.total-i.progress;else n=faltam(i);
-  return n==null?null:{n:Math.max(0,Math.ceil(n)),s:Math.max(0,n)*60*(read(i)?5:i.minutes||(i.kind==='serie'?45:24))};
+  return n==null?null:{n:Math.max(0,Math.ceil(n)),s:Math.max(0,n)*60*(i.kind==='novel'?12:read(i)?5:i.minutes||(i.kind==='serie'?45:24))};
 }
 /* proximo passo: {season,progress,amount,status} ou null se ja esta no fim */
 function proximo(i){
   let {season,progress,status}=i;
   if(i.kind==='filme')return progress>=1?null:{season,progress:1,amount:1,status:'completo'};
   if(status==='quero'||status==='pausado')status='andamento';
+  /* quem le a novel por volume, sem contar capitulo, anda um volume */
+  if(i.kind==='novel'&&!progress&&season>1)return{season:season+1,progress:0,amount:0,status};
   let p=Math.floor(progress)+1;
   if(i.kind==='serie'){
     const s=seasons(i);
@@ -55,6 +57,7 @@ function onde(i){
   if(i.kind==='jogo')return i.played>=60?dur(i.played):'Sem horas';
   if(i.kind==='filme')return i.progress>=1?'Visto':'Não visto';
   if(i.kind==='serie')return`T${i.season} · Ep. ${n1(i.progress)}`;
+  if(i.kind==='novel'&&i.season>1)return`Vol. ${i.season}${i.progress?` · Cap. ${n1(i.progress)}`:''}`;
   return`${read(i)?'Cap.':'Ep.'} ${n1(i.progress)}${i.total?` de ${n1(i.total)}`:''}`;
 }
 function extra(i){
@@ -80,7 +83,7 @@ function periodo(p,hora,diaSem,ref=new Date()){
   return d;
 }
 const GLIFO={anime:'M3 4h18v13H3zM8 19h8v2H8zM10 7.5v6l5-3z',filme:'M3 4h18v16H3zM5 6v2h2V6zM5 11v2h2v-2zM5 16v2h2v-2zM17 6v2h2V6zM17 11v2h2v-2zM17 16v2h2v-2z',manga:'M2 5c4-1 7-1 9 1v14c-2-2-5-2-9-1zM22 5c-4-1-7-1-9 1v14c2-2 5-2 9-1z',jogo:'M7 7h10a5 5 0 0 1 5 5v2a4 4 0 0 1-7.5 2h-5A4 4 0 0 1 2 14v-2a5 5 0 0 1 5-5zM7 10v1.5H5.5v2H7V15h2v-1.5h1.5v-2H9V10zM15 11v2h2v-2zM17.5 13v2h2v-2z',musica:'M9 4l11-2v13.5a3.5 3 0 1 1-2-2.700V7l-7 1.300v9.200a3.5 3 0 1 1-2-2.700z'};
-GLIFO.serie=GLIFO.anime;GLIFO.manhua=GLIFO.manhwa=GLIFO.manga;
+GLIFO.serie=GLIFO.anime;GLIFO.manhua=GLIFO.manhwa=GLIFO.manga;GLIFO.novel='M5 2.500h14v19H5zM8 6.500v1.700h8V6.500zM8 10.500v1.700h8v-1.700zM8 14.500v1.700h5v-1.700z';
 const glifo=(k,c='')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${GLIFO[k]||GLIFO.musica}"/></svg>`;
 function capa(i){return`<span class="nome">${esc(i.title)}</span>${i.icon?`<img class="icone" src="${esc(i.icon)}" alt="">`:glifo(i.kind,'glifo')}${i.cover?`<img src="${esc(i.cover)}" alt="" loading="lazy" data-img>`:''}`}
 /* quadradinho das listas; com `ed`, clicar troca a imagem */

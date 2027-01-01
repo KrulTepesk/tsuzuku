@@ -11,11 +11,15 @@ static TELA: Dir = include_dir!("$CARGO_MANIFEST_DIR/../ui");
 // as letras e as imagens dos visuais sao as mesmas do PC
 static LETRAS: Dir = include_dir!("$CARGO_MANIFEST_DIR/../../ui/f");
 static VISUAIS: Dir = include_dir!("$CARGO_MANIFEST_DIR/../../ui/v");
+// o mesmo filtro do leitor de novels do PC
+static LIMPA: &[u8] = include_bytes!("../../../ui/novellimpa.js");
 static ICONE: &[u8] = include_bytes!("../../../ui/icone.png");
 
 fn arquivo(p: &str) -> Option<&'static [u8]> {
-    if p == "icone.png" {
-        return Some(ICONE);
+    match p {
+        "icone.png" => return Some(ICONE),
+        "novellimpa.js" => return Some(LIMPA),
+        _ => {}
     }
     match p.split_once('/') {
         Some(("f", x)) => LETRAS.get_file(x),
@@ -151,12 +155,12 @@ async fn local(cel: Arc<Cel>, s: &mut TcpStream, q: &Pedido, p: &str) -> std::io
 
 /// Leva o pedido ate o PC. Imagens ficam guardadas; as listas tambem, para quando o PC estiver desligado.
 async fn pc(cel: Arc<Cel>, s: &mut TcpStream, q: &Pedido, p: &str) -> std::io::Result<()> {
-    let imagem = p.starts_with("img/") || p.starts_with("mini/") || p.starts_with("lolimg/");
+    let imagem = p.starts_with("img/") || p.starts_with("mini/") || p.starts_with("lolimg/") || p.starts_with("pag/") || p.starts_with("fig/");
     let guarda = cel.cfg.cache.join("guarda").join(sha(p.as_bytes()));
     let get = q.m == "GET";
     if imagem {
         if let Ok(b) = std::fs::read(&guarda) {
-            let t = if b.starts_with(&[0x89]) { "image/png" } else if b.starts_with(b"RIFF") { "image/webp" } else { "image/jpeg" };
+            let t = if b.starts_with(&[0x89]) { "image/png" } else if b.starts_with(b"RIFF") { "image/webp" } else if b.starts_with(b"GIF8") { "image/gif" } else if b.get(4..12) == Some(b"ftypavif") { "image/avif" } else if b.starts_with(b"<") { "image/svg+xml" } else { "image/jpeg" };
             cab(s, 200, t, b.len() as u64, "Cache-Control: private, max-age=604800, immutable\r\n").await?;
             return s.write_all(&b).await;
         }

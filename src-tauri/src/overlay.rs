@@ -275,10 +275,10 @@ pub async fn ov_continua(app: AppHandle, s: State<'_, App>, id: i64) -> R<bool> 
     crate::bg(move || {
         let (kind, titulo, link, loc): (String, String, String, bool) = a.db.lock().unwrap()
             .query_row("SELECT kind, title, COALESCE(link,''), COALESCE(local,'')<>'' FROM items WHERE id=?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))).map_err(|_| "Essa obra saiu da estante.")?;
-        let ler = matches!(kind.as_str(), "manga" | "manhua" | "manhwa");
+        let ler = matches!(kind.as_str(), "manga" | "manhua" | "manhwa" | "novel");
         if loc {
             crate::abre_obra(&app, &a, id, None)?;
-            let j = if app.get_webview_window("mangapc").is_some() && ler { "mangapc" } else { "player" };
+            let j = if !ler { "player" } else if kind == "novel" { "novelpc" } else { "mangapc" };
             return junta(&app, j, titulo).map(|_| true);
         }
         if ler {

@@ -43,7 +43,7 @@ pub struct Hit {
 
 /// Qual obra da estante este titulo de janela mostra?
 pub fn detect(win: &str, items: &[Value]) -> Option<Hit> {
-    let ler = |k: &str| matches!(k, "manga" | "manhua" | "manhwa");
+    let ler = |k: &str| matches!(k, "manga" | "manhua" | "manhwa" | "novel");
     let cap = re(2).captures(win).and_then(|c| num(&c[1]));
     let se = re(0).captures(win).map(|c| (c[1].parse().ok(), num(&c[2])));
     let ep = se.and_then(|x| x.1).or_else(|| re(1).captures(win).and_then(|c| num(&c[1])));
@@ -138,13 +138,13 @@ impl Watcher {
             let ja = (s, p) >= (as_, an);
             let mins = i["minutes"].as_f64().filter(|m| *m > 0.0);
             let falta = match i["kind"].as_str() {
-                Some("manga" | "manhua" | "manhwa") => 40.0,
+                Some("manga" | "manhua" | "manhwa" | "novel") => 40.0,
                 // sem saber a posicao do video, 9 de cada 10 minutos: a pergunta vem no encerramento
                 Some("filme") => mins.unwrap_or(100.0) * 54.0,
                 _ => (mins.unwrap_or(24.0) * 54.0).max(120.0),
             };
             e.falta = std::env::var("TG_TESTE_SEG").ok().and_then(|x| x.parse().ok()).unwrap_or(falta);
-            let ler = matches!(i["kind"].as_str(), Some("manga" | "manhua" | "manhwa"));
+            let ler = matches!(i["kind"].as_str(), Some("manga" | "manhua" | "manhwa" | "novel"));
             // com a posicao, vale ela. Abaixo de 5 minutos e anuncio ou trailer
             // e precisa ter mais ou menos o tamanho da obra: pode ser um video de outra aba
             let bate = |d: f64| mins.is_none_or(|m| d > m * 33.0 && d < m * 120.0);

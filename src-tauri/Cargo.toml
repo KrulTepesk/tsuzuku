@@ -18,7 +18,7 @@ native-tls = "0.2"
 # a aba LoL, que veio do Last Pick
 ureq3 = { package = "ureq", version = "3", default-features = false, features = ["native-tls-no-default", "gzip"] }
 flate2 = "1"
-image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 base64 = "0.22"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 fastrand = "2"

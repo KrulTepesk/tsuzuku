@@ -7,7 +7,7 @@
 [data-tema=neon]{--bg:#0b0d1f;--side:#080a18;--sup:#141832;--sup2:#1e2448;--line:#2f3870;--ink:#eaf0ff;--mute:#98a3d1;--acc:#29e0ff;--acc-ink:#06101f}
 [data-tema=lua]{--bg:#1c0f13;--side:#150a0d;--sup:#2a161c;--sup2:#3a1f27;--line:#54303a;--ink:#fbe9e4;--mute:#c49a9c;--acc:#ff4d5e;--acc-ink:#1c0f13}
 [data-tema=mata]{--bg:#0f1b18;--side:#0b1512;--sup:#172823;--sup2:#20372f;--line:#325045;--ink:#eaf4ea;--mute:#9cb8aa;--acc:#ffc24b;--acc-ink:#15201b}
-.k-anime{--k:#ff6f5e}.k-filme{--k:#ff9d5c}.k-serie{--k:#7ea6ff}.k-manga{--k:#f3efe4}.k-manhua{--k:#f2bf42}.k-manhwa{--k:#5cc9b5}.k-jogo{--k:#b9a2ff}
+.k-anime{--k:#ff6f5e}.k-filme{--k:#ff9d5c}.k-serie{--k:#7ea6ff}.k-manga{--k:#f3efe4}.k-manhua{--k:#f2bf42}.k-manhwa{--k:#5cc9b5}.k-novel{--k:#f0a6cf}.k-jogo{--k:#b9a2ff}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{display:grid;grid-template-columns:208px minmax(0,1fr);grid-template-rows:minmax(0,1fr);background:var(--bg);color:var(--ink);font:400 15px/1.45 Zen,"Yu Gothic UI","Segoe UI",sans-serif;overflow:hidden}

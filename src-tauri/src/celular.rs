@@ -159,6 +159,7 @@ pub fn desliga(app: &AppHandle) {
     g.codigo = None;
     g.pedido = None;
     drop(g);
+    crate::leitura::limpa(true);
     if let (Some(rt), Some(p)) = (rt, p) {
         let _ = rt.block_on(tokio::time::timeout(Duration::from_secs(2), p.close()));
         rt.shutdown_background();
@@ -391,7 +392,7 @@ fn img(v: &mut Value) {
     troca(v);
 }
 
-fn codigo(p: &str) -> String {
+pub fn codigo(p: &str) -> String {
     update::sha(p.as_bytes())[..20].to_string()
 }
 
@@ -500,13 +501,17 @@ fn video(p: &Path, faixa: Option<&str>) -> Sai {
 }
 
 fn estante(a: &App) -> R<Vec<Value>> {
-    db::rows(&a.db.lock().unwrap(), "SELECT i.id, i.kind, i.title, i.nome_pt, i.status, i.season, i.progress, i.total, i.seasons, i.latest, i.latest_s, i.link, i.score, COALESCE(i.cover, i.icon) AS cover, i.updated, i.source, i.source_id,
+    db::rows(&a.db.lock().unwrap(), "SELECT i.id, i.kind, i.title, i.nome_pt, i.status, i.autor, i.season, i.progress, i.total, i.seasons, i.latest, i.latest_s, i.link, i.score, COALESCE(i.cover, i.icon) AS cover, i.updated, i.source, i.source_id,
         (SELECT COALESCE(SUM(seconds),0) FROM sessions x WHERE x.item=i.id)+i.base AS played,
         (SELECT MIN(at) FROM schedule h WHERE h.item=i.id AND h.at>unixepoch()) AS next_at FROM items i ORDER BY i.updated DESC", &[]).map_err(|e| e.to_string())
 }
 
 fn inteiro(p: &str) -> i64 {
     p.parse().unwrap_or(0)
+}
+
+fn figura(r: Option<(Vec<u8>, &'static str)>) -> Sai {
+    r.map(|(b, t)| Sai::Bytes(t, b)).unwrap_or_else(|| erro(404, "Essa página não abriu."))
 }
 
 fn rota(app: &AppHandle, a: &App, id: &str, m: &str, alvo: &str, b: &Value, faixa: Option<&str>) -> Sai {
@@ -550,6 +555,18 @@ fn rota(app: &AppHandle, a: &App, id: &str, m: &str, alvo: &str, b: &Value, faix
             let n = db::rows(&a.db.lock().unwrap(), "SELECT temp, num, nota FROM notas WHERE item=?1 ORDER BY temp, num", &[&i]).map_err(|e| e.to_string())?;
             Ok(json!({"notas": n}))
         })()),
+        // ler o que esta no PC
+        ("GET", ["caps", i]) => da(crate::leitura::lista(a, inteiro(i))),
+        ("GET", ["cap", k]) => da(crate::leitura::abre(a, k)),
+        ("GET", ["pag", k, n]) => figura(n.parse().ok().and_then(|n| crate::leitura::pagina(a, k, n, arg("q")))),
+        ("GET", ["parte", k, n]) => da(crate::leitura::parte(a, k, n.parse().unwrap_or(0))),
+        ("GET", ["fig", k, n]) => figura(n.parse().ok().and_then(|n| crate::leitura::figura(a, k, n, &crate::livro::pct(arg("h")), arg("q")))),
+        ("POST", ["link", k, n]) => da(Ok(crate::leitura::destino(a, k, n.parse().unwrap_or(0), b["h"].as_str().unwrap_or("")))),
+        ("POST", ["leu", k]) => {
+            let r = crate::leitura::leu(a, k, b);
+            if r.as_ref().is_ok_and(|v| !v["marca"].is_null()) { let _ = app.emit("changed", ()); }
+            da(r)
+        }
         ("GET", ["arte", i]) => da(obras::arte(&a.db, inteiro(i)).map(|u| json!({"u": u}))),
         ("POST", ["passo", i]) => {
             let i = inteiro(i);
@@ -579,13 +596,13 @@ fn rota(app: &AppHandle, a: &App, id: &str, m: &str, alvo: &str, b: &Value, faix
         }
         ("POST", ["busca"]) => {
             let (k, t) = (b["kind"].as_str().unwrap_or(""), b["q"].as_str().unwrap_or("").trim());
-            if !["anime", "serie", "filme", "manga", "jogo"].contains(&k) || t.is_empty() || t.len() > 100 { return erro(400, "Escreva o nome.") }
+            if !["anime", "serie", "filme", "manga", "novel", "ler", "jogo"].contains(&k) || t.is_empty() || t.len() > 100 { return erro(400, "Escreva o nome.") }
             da(crate::api::search(k, t).map(|l| json!(l)))
         }
         ("POST", ["poe"]) => {
             // so os campos que a busca devolve, e sempre como obra nova
             let mut n = serde_json::Map::new();
-            for k in ["kind", "title", "source", "source_id", "cover", "total", "genres", "minutes", "link", "seasons", "latest", "latest_s", "nome_pt", "year"] {
+            for k in ["kind", "title", "source", "source_id", "cover", "total", "genres", "minutes", "link", "seasons", "latest", "latest_s", "nome_pt", "year", "autor", "alt", "mal_id"] {
                 if let Some(x) = b.get(k).filter(|x| !x.is_null()) { n.insert(k.into(), x.clone()); }
             }
             if !n.get("cover").is_none_or(|c| c.as_str().is_some_and(|c| c.starts_with("https://"))) { n.remove("cover"); }

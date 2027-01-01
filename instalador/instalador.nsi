@@ -137,6 +137,7 @@ Section "Uninstall"
   DeleteRegKey HKCU "Software\Classes\the-gaming"
   DeleteRegKey HKCU "Software\Classes\Tsuzuku.Quadrinho"
   DeleteRegValue HKCU "Software\Classes\.cbz\OpenWithProgids" "Tsuzuku.Quadrinho"
+  DeleteRegValue HKCU "Software\Classes\.epub\OpenWithProgids" "Tsuzuku.Quadrinho"
   DeleteRegValue HKCU "Software\Classes\.cbr\OpenWithProgids" "Tsuzuku.Quadrinho"
   DeleteRegValue HKCU "${RUN}" "Tsuzuku"
   ; a estante (dados) fica guardada de proposito

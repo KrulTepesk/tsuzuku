@@ -1,0 +1,26 @@
+@font-face{font-family:Zen;font-weight:500;src:url(f/zen500.woff2)}@font-face{font-family:Zen;font-weight:700;src:url(f/zen700.woff2)}
+:root{--bg:#101217;--ink:#dcd8ce;--mu:#a19e97;--li:#2c2e35;--b:#24262c;--acc:#ff8a70;--tam:20px;--linha:1.7;--larg:720px;color-scheme:dark}
+[data-cor=sepia]{--bg:#f1e6cf;--ink:#3d3225;--mu:#6f5f49;--li:#dccdb0;--b:#e5d7bb;--acc:#a03d1c;color-scheme:light}
+[data-cor=claro]{--bg:#fdfdfb;--ink:#232326;--mu:#62626a;--li:#dedee2;--b:#ececef;--acc:#b23418;color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100vh;display:grid;grid-template-rows:auto 1fr auto;background:var(--bg);color:var(--ink);font:500 15px/1.4 Zen,"Segoe UI",sans-serif;overflow:hidden}
+header,footer{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--li);min-width:0}footer{border:0;border-top:1px solid var(--li)}
+.b,select{font:inherit;color:inherit;background:var(--b);border:1px solid var(--li);border-radius:8px;padding:7px 12px;white-space:nowrap;max-width:260px}.b{cursor:pointer}.b:disabled{opacity:.45;cursor:default}.b:hover:not(:disabled){border-color:var(--mu)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}#m:focus{outline:none}
+.esp{flex:1}#tit{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;padding-left:4px}
+#m{overflow:auto;padding:36px 28px 90px;overflow-anchor:none}
+#t{max-width:var(--larg);margin:auto;font-size:var(--tam);line-height:var(--linha);font-family:Georgia,"Times New Roman",serif;overflow-wrap:anywhere}
+[data-letra=simples] #t{font-family:"Segoe UI",system-ui,sans-serif}
+#t p{margin:0 0 .85em}#t h2{font-size:1.5em;line-height:1.25;margin:.4em 0 1em;text-wrap:balance}#t h3{font-size:1.2em;line-height:1.3;margin:1.4em 0 .7em}
+#t img{display:block;max-width:100%;max-height:86vh;margin:1em auto;height:auto}#t.so{max-width:none}#t.so img{margin:0 auto;max-height:calc(100vh - 190px)}
+#t a{color:var(--acc)}#t .meio{text-align:center}#t hr{border:0;text-align:center;margin:1.6em 0}#t hr:after{content:"* * *";color:var(--mu);letter-spacing:.3em}
+#t blockquote,#t aside{margin:1em 0;padding-left:1.1em;border-left:3px solid var(--li)}#t table{border-collapse:collapse;max-width:100%}#t td,#t th{border:1px solid var(--li);padding:.3em .6em;vertical-align:top}#t pre{white-space:pre-wrap}#t rt{font-size:.55em}
+.erro{color:var(--acc)}.mu{color:var(--mu)}
+#ond{flex:1;display:flex;align-items:center;gap:12px;min-width:0;color:var(--mu)}#cap{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}#ond i{flex:1;height:4px;border-radius:2px;background:var(--li);overflow:hidden;min-width:40px}#ond u{display:block;height:100%;background:var(--acc);width:0}#pct{min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
+#lista,#ap{position:fixed;top:56px;z-index:5;background:var(--bg);border:1px solid var(--li);border-radius:12px;box-shadow:0 14px 40px #0006}
+#lista{left:12px;bottom:64px;width:min(380px,calc(100vw - 24px));overflow:auto;padding:8px}#lista p{margin:6px 14px 12px;color:var(--mu)}#lista p b{color:var(--ink)}#lista button{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-radius:8px;padding:9px 14px;cursor:pointer}#lista button:hover{background:var(--b)}#lista [aria-current]{background:var(--b);font-weight:600;color:var(--acc)}
+#ap{right:12px;width:min(390px,calc(100vw - 24px));padding:16px;display:grid;gap:14px}#ap>*{display:grid;grid-template-columns:118px 1fr auto;gap:10px;align-items:center}#ap output{min-width:4ch;text-align:right;color:var(--mu);font-variant-numeric:tabular-nums}#ap input{width:100%;accent-color:var(--acc)}
+.ch{display:flex;gap:6px;grid-column:2/4}.ch button{font:inherit;color:inherit;flex:1;background:var(--b);border:1px solid var(--li);border-radius:8px;padding:7px 6px;cursor:pointer}.ch [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cheia header,.cheia footer{opacity:0;transition:opacity .2s}.cheia header:hover,.cheia footer:hover,.cheia header:focus-within,.cheia footer:focus-within{opacity:1}
+@media(max-width:640px){#tit{display:none}#m{padding:24px 18px 70px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
