@@ -1,5 +1,18 @@
 [
   {
+    "versao": "0.23.0",
+    "data": "2026-12-31",
+    "titulo": "Tsuzuku no celular",
+    "itens": [
+      {"tipo": "novo", "texto": "Tsuzuku no celular: app para Android com seus clipes, estante, jogos, LoL e músicas, em casa ou na rua. Seus arquivos continuam no PC, que precisa estar ligado com o Tsuzuku aberto. Para começar: Ajustes, Celular."},
+      {"tipo": "novo", "texto": "Entrada protegida: código que vence em 5 minutos, usuário e senha, e o seu Permitir no PC. Cinco senhas erradas travam a entrada por 15 minutos. Você vê e remove os celulares em Ajustes, Celular."},
+      {"tipo": "novo", "texto": "Clipes no celular: assista em tela cheia, envie no WhatsApp, baixe para a galeria e marque com estrela. Em Qualidade, a opção menor gasta menos dados na rua."},
+      {"tipo": "novo", "texto": "Estante no celular: marque episódio e capítulo, dê nota, procure e adicione obras."},
+      {"tipo": "novo", "texto": "O app do celular usa o visual que você escolheu no PC e avisa quando sai versão nova."},
+      {"tipo": "melhoria", "texto": "A página antiga do celular, que só abria no Wi-Fi e sem criptografia, saiu."}
+    ]
+  },
+  {
     "versao": "0.22.0",
     "data": "2026-12-31",
     "titulo": "Overlay novo",

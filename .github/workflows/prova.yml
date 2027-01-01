@@ -60,4 +60,4 @@ jobs:
           emulator-boot-timeout: 900
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -feature -Vulkan,-GLDirectMem -noaudio -no-boot-anim -camera-back emulated
-          script: python3 -u .github/prova_cel_fone.py
+          script: timeout -k 20 1100 python3 -u .github/prova_cel_fone.py
