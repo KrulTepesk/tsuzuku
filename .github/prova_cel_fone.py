@@ -20,9 +20,19 @@ def foto(n):
 import atexit
 LC=subprocess.Popen('adb logcat -v time > /tmp/lc.txt 2>&1',shell=True)
 def acaba():
-    print(subprocess.run("free -m|head -2; sudo dmesg|tail -5; pgrep -af qemu|cut -c1-90; ls -la /tmp/android-runner; grep -nE 'FATAL|crash|SIGSEGV|SIGABRT|lowmemory|tombstone|F/' /tmp/lc.txt|tail -25; echo ---; tail -12 /tmp/lc.txt",shell=True,capture_output=True,text=True).stdout[-6000:]);diz('fim')
+    print(subprocess.run("free -m|head -2; sudo dmesg|tail -5; pgrep -af qemu|cut -c1-90; ls -la /tmp/android-runner; grep -nE 'FATAL|crash|SIGSEGV|SIGABRT|lowmemory|tombstone|F/' /tmp/lc.txt|tail -25; echo ---; grep -nE 'Killing|has died|Force stop|ActivityManager.*krul|webview.*(updat|chang)' /tmp/lc.txt|tail -25; echo ---; tail -3 /tmp/lc.txt",shell=True,capture_output=True,text=True).stdout[-6000:]);diz('fim')
 atexit.register(acaba);sh('wm size 720x1560');sh('wm density 320');sh('settings put secure immersive_mode_confirmations confirmed')
 print(subprocess.run(['adb','install','-r','-g',os.environ['APK']],capture_output=True,text=True).stdout);sh('logcat -c');sh('settings put global device_name "Galaxy de Teste"')
+def link():
+    a=gh('GET','/contents/link-'+os.environ['GITHUB_RUN_ID']+'.txt?ref=correio')
+    return base64.b64decode(a['content']).decode() if 'content' in a else None
+def espera_link(t):
+    i=time.time()
+    while time.time()-i<t:
+        l=link()
+        if l:return l
+        time.sleep(3)
+l=espera_link(1500);time.sleep(5)
 print(sh(f'am start -W -n {K}/.MainActivity'));time.sleep(12);foto('f1-abre');print(sh('logcat -d -s Tsuzuku:E AndroidRuntime:E')[-1500:])
 class Pag:
     def __init__(s):
@@ -47,8 +57,6 @@ g=ate(Pag,60,'pagina');g("window._er=[];addEventListener('error',e=>e.message&&_
 OK('tela de entrada','Ler o código' in g("$('#tela').innerText"));print('webview',g("navigator.userAgent")[-60:])
 # de fora do app ninguem fala com o servidor da tela
 u=g('location.href');porta=u.split('/')[2].split(':')[1];x=sh(f"printf 'GET / HTTP/1.1\\r\\nHost: 127.0.0.1:{porta}\\r\\n\\r\\n' | nc -w 3 127.0.0.1 {porta} | head -1");OK('outro app nao entra','403' in x,x)
-def link():a=gh('GET','/contents/link-'+os.environ['GITHUB_RUN_ID']+'.txt?ref=correio');return base64.b64decode(a['content']).decode() if 'content' in a else None
-l=ate(link,1500,'link');v=l
 time.sleep(5);t=time.time();l=link() or l;print('link',l[:60]);g(f"foiLido({json.dumps(l)})");r=ate(lambda:g("ent.passo==='senha'||ent.erro"),60,'senha');OK('achou o PC pela internet',r is True,(r,round(time.time()-t,1),'s'));foto('f2-senha')
 g("$('#fe').u.value='krul';$('#fe').s.value='errada123';$('#fe').requestSubmit()");OK('senha errada',ate(lambda:'errados' in (g('ent.erro')or''),40,'errada'),g('ent.erro'))
 g("$('#fe').u.value='krul';$('#fe').s.value='abacaxi roxo 9';$('#fe').requestSubmit()");ate(lambda:g("ent.passo==='espera'"),60,'numero');foto('f3-numero')
