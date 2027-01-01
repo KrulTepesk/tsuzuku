@@ -43,7 +43,7 @@ jobs:
       - working-directory: celular/android
         run: |
           chmod +x gradlew
-          ./gradlew -q assembleDebug assembleRelease -Pversao=0.22.9 -Pabis=arm64-v8a,x86_64
+          ./gradlew -q assembleDebug assembleRelease -Pversao=0.24.0 -Pabis=arm64-v8a,x86_64
           find app/build/outputs -name '*.apk' | xargs ls -la; ./gradlew --stop; pkill -f kotlin || true; free -m
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

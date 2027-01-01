@@ -15,6 +15,7 @@ let L=null,lV=0;
 const M_=()=>$('#lm'),lQ=async()=>await caminho()==='ponte'?'leve':P.medida()?'menor':'';
 /* do PC; sem ele, o que ficou guardado da ultima vez */
 let lento=0;const doPc=u=>new Promise((ok,nao)=>{let fim=0;const sai=(f,v)=>{if(!fim){fim=1;f(v)}},g=()=>pede('GET','g/'+u).catch(()=>null),t=setTimeout(async()=>{const v=await g();if(v){lento=Date.now();sai(ok,v)}},fora||Date.now()-lento<20000?300:3000);
+  setTimeout(()=>sai(nao,Object.assign(new Error('Não achei o seu PC. Veja se ele está ligado, com o Tsuzuku aberto.'),{fora:true})),25000);
   pede('GET','pc/'+u).then(v=>{clearTimeout(t);lento=0;sai(ok,v)},async e=>{clearTimeout(t);const v=e.fora&&await g();v?sai(ok,v):sai(nao,e)})});
 function fechaLer(){if(L){lGuarda();L=null}lV++;P.acesa(false);document.documentElement.classList.remove('lendo')}
 async function montaLer(k){
