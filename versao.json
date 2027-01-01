@@ -1,38 +1,43 @@
 {
-  "versao": "0.22.0",
-  "titulo": "Overlay novo",
+  "versao": "0.23.0",
+  "titulo": "Tsuzuku no celular",
   "itens": [
     {
       "tipo": "novo",
-      "texto": "Overlay com visual novo: cartões soltos no canto direito, com o jogo aparecendo entre eles, e o minimapa livre. Em cima fica o que você está vendo, com a arte da obra e o botão Continuar."
+      "texto": "Tsuzuku no celular: app para Android com seus clipes, estante, jogos, LoL e músicas, em casa ou na rua. Seus arquivos continuam no PC, que precisa estar ligado com o Tsuzuku aberto. Para começar: Ajustes, Celular."
     },
     {
       "tipo": "novo",
-      "texto": "O overlay veste o visual que você escolheu em Ajustes, Aparência: moldura no RPG, preto e branco no Mangá, letreiro no Rua neon, fita adesiva no Caderno."
+      "texto": "Entrada protegida: código que vence em 5 minutos, usuário e senha, e o seu Permitir no PC. Cinco senhas erradas travam a entrada por 15 minutos. Você vê e remove os celulares em Ajustes, Celular."
     },
     {
       "tipo": "novo",
-      "texto": "Painel completo refeito, com a arte da obra no fundo, os seus clipes à direita e a música, a gravação e o Clipar agora embaixo."
+      "texto": "Clipes no celular: assista em tela cheia, envie no WhatsApp, baixe para a galeria e marque com estrela. Em Qualidade, a opção menor gasta menos dados na rua."
     },
     {
       "tipo": "novo",
-      "texto": "O aviso de clipe salvo mostra a imagem do clipe e some sozinho."
+      "texto": "Estante no celular: marque episódio e capítulo, dê nota, procure e adicione obras."
+    },
+    {
+      "tipo": "novo",
+      "texto": "O app do celular usa o visual que você escolheu no PC e avisa quando sai versão nova."
     },
     {
       "tipo": "melhoria",
-      "texto": "Em telas menores, a barra encolhe para não chegar no minimapa."
-    },
-    {
-      "tipo": "melhoria",
-      "texto": "O que você prende no canto agora fica em cima, à esquerda, porque a barra passou para a direita."
+      "texto": "A página antiga do celular, que só abria no Wi-Fi e sem criptografia, saiu."
     }
   ],
   "windows": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.22.0/Tsuzuku.exe",
-    "sha256": "90a0af68b62d33035f3a439bef74999d6fa635a9f487c1da9c79d5cab4b1a0ba"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.23.0/Tsuzuku.exe",
+    "sha256": "f4909f9f535fb57866838d08360be371f6a27ecc271ad5f24a696f242d3536a2"
   },
   "instalador": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.22.0/Tsuzuku-Instalador.exe",
-    "sha256": "6ad81a4f61595d1de4659f194f5ea0543f82dc0f1f33b7cf6a76b7c7b2af2a38"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.23.0/Tsuzuku-Instalador.exe",
+    "sha256": "9da92a94fb9ba0bf6a52b9c36b17cf004578848474143d6358b95ec5d4f566c4"
+  },
+  "android": {
+    "url": "https://github.com/KrulTepesk/tsuzuku/releases/download/v0.23.0/Tsuzuku.apk",
+    "sha256": "87e8b3a35504fb8cc4238175e4fcb4e90f1747c401a8a761263d7fa7b0892302",
+    "codigo": 23000
   }
 }
