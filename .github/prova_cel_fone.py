@@ -37,5 +37,7 @@ print(subprocess.run(['adb','install',os.environ['APK'].replace('debug/app-debug
 sh('logcat -c');print(sh(f'am start -W -n {K}/.MainActivity').splitlines()[-3:]);time.sleep(9);foto('r1-abre')
 OK=lambda n,c,x='':print(('OK   ' if c else 'FALHOU ')+n,x)
 sh('input tap 360 1010');time.sleep(5);print(sh('dumpsys activity activities | grep -m1 topResumed'));foto('r2-pede')
-print(sh(f'pm grant {K} android.permission.CAMERA'));sh(f'am force-stop {K}');sh(f'am start -W -n {K}/.MainActivity');time.sleep(6);sh('input tap 360 1010');time.sleep(7);print(sh('dumpsys activity activities | grep -m1 topResumed'));foto('r3-leitor');sh('input keyevent 4');time.sleep(2);foto('r4-voltou')
+sh('input tap 360 794');time.sleep(8);t=sh('dumpsys activity activities | grep -m1 topResumed');OK('leitor aberto','Leitor' in t,t);foto('r3-leitor');sh('input keyevent 4');time.sleep(3);t=sh('dumpsys activity activities | grep -m1 topResumed');OK('voltou ao app','MainActivity' in t,t);foto('r4-voltou')
+sh(f'am force-stop {K}');time.sleep(2);print(sh(f'am start -W -n {K}/.MainActivity'));time.sleep(8);foto('r5-reabre');sh('input tap 360 1010');time.sleep(6);foto('r6-leitor2');t=sh('dumpsys activity activities | grep -m1 topResumed');OK('abre de novo','Leitor' in t,t)
+print(sh("logcat -d | grep -iE 'krul|F DEBUG|F libc|CameraService' | tail -40"))
 OK('sem queda na versao final',not sh('logcat -d -s AndroidRuntime:E'),sh('logcat -d -s AndroidRuntime:E')[-900:]);print(sh('run-as com.krul.tsuzuku ls 2>&1'))
