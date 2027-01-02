@@ -1,5 +1,15 @@
 [
   {
+    "versao": "0.24.1",
+    "data": "2027-01-01",
+    "titulo": "Continuar no celular abre o que está no PC",
+    "itens": [
+      {"tipo": "correcao", "texto": "No celular, Continuar na tela Início abre o leitor no capítulo em que você parou quando ele está no PC. Antes ia sempre para o site."},
+      {"tipo": "melhoria", "texto": "Na ficha, no celular, o botão principal é o de ler, e o do site virou Abrir no MangaDex. Ela também diz quando o capítulo não está no PC, quando a pasta não foi achada ou quando o formato não abre."},
+      {"tipo": "novo", "texto": "O celular avisa na tela Início quando o app dele está mais antigo que o do PC, com o botão para atualizar."}
+    ]
+  },
+  {
     "versao": "0.24.0",
     "data": "2027-01-01",
     "titulo": "Mangás e novels do PC, também no celular",

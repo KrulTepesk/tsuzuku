@@ -4,10 +4,21 @@ const lcG=()=>{try{localStorage.ler=JSON.stringify(lc)}catch{}};
 const capsDe=i=>le(i)&&D['caps/'+i.id]?.caps||[];
 const capN=c=>c.num!=null?`${c.vol!=null?`Vol. ${n1(c.vol)}, c`:'C'}ap. ${n1(c.num)}${c.ate?` a ${n1(c.ate)}`:''}`:c.vol!=null?`Volume ${n1(c.vol)}`:c.nome;
 const capP=c=>c.visto?'Lido':c.pos>0&&c.dur?c.livro?`${Math.round(c.pos/c.dur*100)}%`:`Pág. ${c.pos+1} de ${c.dur}`:'';
+/* por onde continuar no que esta no PC: ja leu tudo o que tem la, ou falta capitulo no meio? */
+const lerDe=i=>{const v=D['caps/'+i.id],l=v?.caps||[];if(!l.length)return null;const a=l.find(c=>c.prox)||l[0],p=i.progress||0;return{a,acabou:v.acabou??!!a.visto,pulou:!v.acabou&&i.kind!=='novel'&&p>0&&a.num!=null&&a.num>Math.floor(p)+1&&!(a.pos>0)}};
+const noSite=i=>/^https:\/\/([\w-]+\.)*mangadex\.org\//.test(link(i))?'no MangaDex':'no site';
 function noPc(i){
-  const l=capsDe(i);if(!l.length)return'';const a=l.find(c=>c.prox)||l[0],n=l.indexOf(a),tudo=est['pc'+i.id],v=tudo||l.length<=8?l:l.slice(Math.max(0,Math.min(n-2,l.length-8)),Math.max(0,Math.min(n-2,l.length-8))+8);
-  return`<button class="bt p cheio" data-a="ir" data-v="ler" data-id="${a.k}">${a.visto?'Reler':a.pos>0?'Continuar':'Ler'}: ${esc(capN(a))}</button>
-  <section class="cx"><h2>No seu PC</h2><div class="lcs">${v.map(c=>`<button data-a="ir" data-v="ler" data-id="${c.k}" class="${c.visto?'vi':''}" ${c===a?'aria-current="true"':''}><b>${esc(capN(c))}</b><small>${capP(c)||'&nbsp;'}</small></button>`).join('')}</div>${v.length<l.length?`<button class="bt cheio" data-a="pctudo" data-id="${i.id}">Ver os ${l.length}</button>`:''}</section>`;
+  const k='caps/'+i.id,v=D[k],l=capsDe(i),pr=prox(i),cap=pr&&i.kind!=='novel'?n1(pr.n):'',site=(p,t)=>link(i)?`<button class="bt ${p?'p ':''}cheio" data-a="abre" data-id="${i.id}">${t&&cap?`Ler o capítulo ${cap} ${noSite(i)}`:`Abrir ${noSite(i)}`}</button>`:'',diz=(t,b='')=>`<section class="cx npc" role="status"><p>${t}</p>${b}</section>`;
+  if(!l.length){
+    if(i.pc&&Er[k])return diz(esc(Er[k]),'<button class="bt cheio" data-a="de-novo">Procurar de novo</button>')+site(1,1);
+    if(!v){if(i.pc===undefined&&k in D)return site(1,1);return fora?diz('Ligue o PC para ler os capítulos que estão nele.')+site(0,1):diz('Procurando no seu PC…')+site(0,1)}
+    if(v.fora?.n)return diz(`Os arquivos dessa obra são ${v.fora.tipos.join(' e ')}, e o leitor ainda não abre esse formato.`)+site(1,1);
+    return(i.pc?diz('Não achei capítulos na pasta dessa obra no PC.'):'')+site(1,1);
+  }
+  const{a,acabou,pulou}=lerDe(i),n=l.indexOf(a),tudo=est['pc'+i.id],de=Math.max(0,Math.min(n-2,l.length-8)),ls=tudo||l.length<=8?l:l.slice(de,de+8),bt=p=>`<button class="bt ${p?'p ':''}cheio" data-a="ir" data-v="ler" data-id="${a.k}">${a.visto?'Reler':a.pos>0?'Continuar':'Ler'}: ${esc(capN(a))}</button>`;
+  const cima=acabou?diz(v.fora?.n?'Você já leu os capítulos do PC que abrem aqui.':cap?`Você já leu o que está no PC. O capítulo ${cap} não está lá.`:'Você já leu tudo o que está no PC.')+site(pr,1):pulou?diz(`O capítulo ${cap} não está no PC. O próximo que está é o ${n1(a.num)}.`)+site(1,1)+bt(!link(i)):bt(1)+site(0);
+  return`${cima}
+  <section class="cx"><h2>No seu PC</h2><div class="lcs">${ls.map(c=>`<button data-a="ir" data-v="ler" data-id="${c.k}" class="${c.visto?'vi':''}" ${c===a&&!acabou?'aria-current="true"':''}><b>${esc(capN(c))}</b><small>${capP(c)||'&nbsp;'}</small></button>`).join('')}</div>${ls.length<l.length?`<button class="bt cheio" data-a="pctudo" data-id="${i.id}">Ver os ${l.length}</button>`:''}${v.fora?.n?`<p class="mu">Mais ${pl(v.fora.n,'arquivo','arquivos')} em ${v.fora.tipos.join(' e ')} ${v.fora.n===1?'não abre':'não abrem'} aqui.</p>`:''}${Er[k]?`<p class="mu">${esc(Er[k])}</p>`:''}</section>`;
 }
 A.pctudo=b=>{est['pc'+b.dataset.id]=1;desenha()};
 T.ler=()=>`<div id="lt" class="lt"><header class="lb"><button class="rd" data-a="volta" aria-label="Voltar">${sv(I.volta)}</button><b id="ln"></b><button class="rd" id="lconf" data-a="lconf" aria-label="Ajustes da leitura">${sv(I.conf)}</button></header><div id="lm" tabindex="-1"><p class="lmsg" role="status">Abrindo…</p></div><footer class="lb"><button class="bt" data-a="lant">Anterior</button><button id="lp" class="lk" data-a="lind"></button><button class="bt" data-a="lprox">Próximo</button></footer></div>`;

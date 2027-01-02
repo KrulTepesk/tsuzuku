@@ -274,17 +274,17 @@ pub fn midias(raiz: &Path) -> Vec<(PathBuf, Que, u64)> {
 }
 
 /// Por onde continuar: o primeiro depois do que a pessoa ja marcou, ou o que ficou no meio.
-pub fn proximo(c: &Connection, id: i64, l: &[Value]) -> usize {
+pub fn falta(c: &Connection, id: i64, l: &[Value]) -> Option<usize> {
     let (kind, season, p): (String, i64, f64) = c.query_row("SELECT kind, season, progress FROM items WHERE id=?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap_or_default();
     let serie = kind == "serie";
     if kind == "novel" {
         // o que esta no meio, depois o primeiro daqui para a frente, no volume e no capitulo
         let falta = |x: &Value| x["visto"] == false && match (x["vol"].as_f64(), x["ate"].as_f64().or(x["num"].as_f64())) { (Some(v), _) if v < season as f64 => false, (_, Some(n)) => n > p, _ => true };
-        return l.iter().position(|x| falta(x) && x["pos"].as_f64().unwrap_or(0.0) > 0.0).or_else(|| l.iter().position(falta)).unwrap_or(0);
+        return l.iter().position(|x| falta(x) && x["pos"].as_f64().unwrap_or(0.0) > 0.0).or_else(|| l.iter().position(falta));
     }
     // quem ja esta em certo capitulo nao volta para os volumes do comeco
     if let Some(i) = l.iter().position(|x| p > 0.0 && !serie && x["ate"].as_f64().or(x["num"].as_f64()).is_some_and(|n| n > p)).filter(|_| l.iter().any(|x| x["vol"].is_number())) {
-        return i;
+        return Some(i);
     }
     l.iter().position(|x| {
         let n = x["ate"].as_f64().or(x["num"].as_f64());
@@ -294,7 +294,12 @@ pub fn proximo(c: &Connection, id: i64, l: &[Value]) -> usize {
             Some(n) => n > p,
             None => x["visto"] == false,
         }
-    }).unwrap_or(0)
+    })
+}
+
+/// O mesmo, voltando ao comeco quando tudo o que esta no PC ja foi.
+pub fn proximo(c: &Connection, id: i64, l: &[Value]) -> usize {
+    falta(c, id, l).unwrap_or(0)
 }
 
 /// Guarda onde parou.

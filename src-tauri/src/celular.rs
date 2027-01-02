@@ -502,6 +502,7 @@ fn video(p: &Path, faixa: Option<&str>) -> Sai {
 
 fn estante(a: &App) -> R<Vec<Value>> {
     db::rows(&a.db.lock().unwrap(), "SELECT i.id, i.kind, i.title, i.nome_pt, i.status, i.autor, i.season, i.progress, i.total, i.seasons, i.latest, i.latest_s, i.link, i.score, COALESCE(i.cover, i.icon) AS cover, i.updated, i.source, i.source_id,
+        (COALESCE(i.local,'')<>'' OR EXISTS(SELECT 1 FROM achados h WHERE h.item=i.id)) AS pc,
         (SELECT COALESCE(SUM(seconds),0) FROM sessions x WHERE x.item=i.id)+i.base AS played,
         (SELECT MIN(at) FROM schedule h WHERE h.item=i.id AND h.at>unixepoch()) AS next_at FROM items i ORDER BY i.updated DESC", &[]).map_err(|e| e.to_string())
 }

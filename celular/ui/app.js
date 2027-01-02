@@ -10,7 +10,7 @@ const NAV=[['inicio','Início','M3 11.500 12 4l9 7.500V20h-6v-6H9v6H3z'],['clipe
 let avT;function aviso(t){$('#av').innerHTML=`<div>${esc(t)}</div>`;clearTimeout(avT);avT=setTimeout(()=>$('#av').innerHTML='',4200)}
 
 /* ---------- falar com o PC ---------- */
-const D={},V={};let fora=false,pcNome='';
+const D={},V={},Er={};let fora=false,pcNome='';
 async function pede(m,u,b){
   const r=await fetch(u,{method:m,headers:b?{'Content-Type':'application/json'}:{},body:b?JSON.stringify(b):undefined}),v=await r.json().catch(()=>null);
   if(r.ok)return v;const e=new Error(v?.erro||'Não deu certo. Tente de novo.');Object.assign(e,v||{},{code:r.status});throw e;
@@ -21,12 +21,12 @@ async function busca(k,forca){
   if(!(k in D)){const g=await pede('GET','g/'+k).catch(()=>null);if(g&&!(k in D)){D[k]=g;V[k]=0;pinta(k)}}
   if(!forca&&V[k]&&Date.now()-V[k]<20000)return D[k];
   if(busca.vai?.[k])return busca.vai[k];(busca.vai??={})[k]=(async()=>{
-    try{const v=await pede('GET','pc/'+k),mudou=JSON.stringify(v)!==JSON.stringify(D[k]);D[k]=v;V[k]=Date.now();const era=fora;fora=false;if(mudou||era)pinta(k)}
-    catch(e){if(e.barrado)return removido();if(e.fora&&!fora){fora=true;pinta('*')}else if(!(k in D)){D[k]=null;pinta(k)}}
+    try{const v=await pede('GET','pc/'+k),mudou=k in Er||JSON.stringify(v)!==JSON.stringify(D[k]);delete Er[k];D[k]=v;V[k]=Date.now();const era=fora;fora=false;if(mudou||era)pinta(k)}
+    catch(e){if(e.barrado)return removido();if(e.fora&&!fora){fora=true;pinta('*')}else if(!e.fora&&(!(k in D)||Er[k]!==e.message)){Er[k]=e.message;D[k]??=null;pinta(k)}}
     finally{delete busca.vai[k]}return D[k]})();return busca.vai[k];
 }
 async function tenta(f){try{return await f()}catch(e){if(e.barrado)return removido();if(e.fora)fora=true;aviso(e.message||'Não deu certo.')}}
-let saindo=false;async function removido(){if(saindo)return;saindo=true;await pede('POST','l/sair',{avisa:false}).catch(()=>{});for(const k in D)delete D[k];soltaLeves();saindo=false;pilha.length=0;ent={passo:'ler',erro:'Este celular foi removido no PC, ou a senha mudou. Leia o código de novo para entrar.'};vai('entrar',null,1)}
+let saindo=false;async function removido(){if(saindo)return;saindo=true;await pede('POST','l/sair',{avisa:false}).catch(()=>{});for(const k in D)delete D[k];for(const k in Er)delete Er[k];soltaLeves();saindo=false;pilha.length=0;ent={passo:'ler',erro:'Este celular foi removido no PC, ou a senha mudou. Leia o código de novo para entrar.'};vai('entrar',null,1)}
 
 /* ---------- as obras ---------- */
 const LER=['manga','manhua','manhwa','novel'],le=i=>LER.includes(i.kind),nomeO=i=>i.nome_pt||i.title,obras=()=>(D.inicio?.itens||[]).filter(i=>i.kind!=='jogo');
@@ -50,6 +50,9 @@ const tam=t=>{const n=t.length,p=Math.max(...t.split(/\s+/).map(x=>x.length));re
 /* ---------- pecas ---------- */
 const topo=(t,b='')=>`<header class="tp"><h1>${t}</h1>${b||`<button class="rd" data-a="ir" data-v="busca" aria-label="Buscar">${sv(I.busca)}</button>`}</header>${semPc()}`;
 const semPc=()=>fora?`<button class="sem-pc" data-a="de-novo">${sv(I.pc,20)}<span><b>Não achei o seu PC</b>Mostrando o que ficou guardado. Toque para tentar de novo.</span></button>`:'';
+/* o app do celular nao se atualiza junto com o do PC */
+const antes=(a,b)=>{const n=x=>/^\d+\.\d+\.\d+$/.test(x||'')?x.split('.').reduce((t,y)=>t*1000+ +y,0):0;return n(a)>0&&n(a)<n(b)};
+const velho=()=>antes(P.versao(),D.inicio?.versao)?`<button class="sem-pc" data-a="atualiza">${sv(I.baixa,20)}<span><b>Atualize o app do celular</b>Ele está na ${P.versao()}, e o PC já está na ${esc(D.inicio.versao)}. Toque para atualizar.</span></button>`:'';
 const pil=(l,at,a)=>`<div class="pils" role="group">${l.map(([k,t])=>`<button data-a="${a}" data-v="${esc(k)}" aria-pressed="${k===at}">${esc(t)}</button>`).join('')}</div>`;
 const carrega='<div class="esp" role="status">Carregando…</div>',vazio=(t,p,b='')=>`<div class="vz"><h2>${t}</h2><p>${p}</p>${b}</div>`;
 const link=i=>/^https:\/\//.test(i.link||'')?i.link:'';
@@ -66,8 +69,8 @@ inicio(){
   const d=D.inicio;if(!d)return topo('Início')+(d===null||fora?vazio('Seu PC não respondeu','Veja se ele está ligado, com o Tsuzuku aberto.','<button class="bt p" data-a="de-novo">Tentar de novo</button>'):carrega);
   const l=vendo(),i=l[0],c=clipes()[0],nv=obras().filter(x=>x.next_at&&x.next_at<Date.now()/1000+7*86400&&x.status!=='completo').sort((a,b)=>a.next_at-b.next_at).slice(0,4);
   return`<div class="ini"><header class="cab"><img src="icone.png" alt="Tsuzuku"><span class="lig ${fora?'':'on'}">${fora?'PC desligado':'PC ligado'}</span><button class="rd" data-a="ir" data-v="busca" aria-label="Buscar">${sv(I.busca)}</button><button class="rd" data-a="ir" data-v="mais" aria-label="Ajustes">${sv(I.conf)}</button></header>
-  ${i?`<section class="cx her" style="--f:${tam(nomeO(i))}">${figA(i)}${i.cover?`<img class="hc" src="${esc(i.cover)}" alt="">`:''}<div class="ht"><button class="ti" data-a="ir" data-v="obra" data-id="${i.id}"><h1><span>${esc(nomeO(i))}</span></h1></button><p>${proxT(i)}</p></div><div class="ac">${link(i)?`<button class="bt p" data-a="abre" data-id="${i.id}">${sv(PLAY,15,1)}Continuar</button>`:`<button class="bt p" data-a="ir" data-v="obra" data-id="${i.id}">Ver a ficha</button>`}${prox(i)?`<button class="bt" data-a="passo" data-id="${i.id}" data-d="1">${ja(i)}</button>`:''}</div></section>`:`<section class="cx vz"><h2>Nada em andamento</h2><p>O que você estiver vendo ou lendo aparece aqui.</p></section>`}
-  ${semPc()}${l.length>1?`<section class="cx fil"><h2>Continue de onde parou</h2><div class="lado">${l.slice(1,13).map(pq).join('')}</div></section>`:''}
+  ${i?`<section class="cx her" style="--f:${tam(nomeO(i))}">${figA(i)}${i.cover?`<img class="hc" src="${esc(i.cover)}" alt="">`:''}<div class="ht"><button class="ti" data-a="ir" data-v="obra" data-id="${i.id}"><h1><span>${esc(nomeO(i))}</span></h1></button><p>${proxT(i)}</p></div><div class="ac">${link(i)||le(i)&&i.pc?`<button class="bt p" data-a="${le(i)&&i.pc!==0?'continua':'abre'}" data-id="${i.id}">${sv(PLAY,15,1)}Continuar</button>`:`<button class="bt p" data-a="ir" data-v="obra" data-id="${i.id}">Ver a ficha</button>`}${prox(i)?`<button class="bt" data-a="passo" data-id="${i.id}" data-d="1">${ja(i)}</button>`:''}</div></section>`:`<section class="cx vz"><h2>Nada em andamento</h2><p>O que você estiver vendo ou lendo aparece aqui.</p></section>`}
+  ${semPc()}${velho()}${l.length>1?`<section class="cx fil"><h2>Continue de onde parou</h2><div class="lado">${l.slice(1,13).map(pq).join('')}</div></section>`:''}
   ${c?`<section class="cx uc"><button class="lin" data-a="ir" data-v="clipe" data-id="${c.id}">${mini(c)}<span><small>Clipe mais novo</small><b>${esc(nomeC(c))}</b><small>${esc(c.jogo)}, ${quando(c.ts).toLowerCase()}</small></span></button></section>`:''}
   ${nv.length?`<section class="cx ag"><h2>Sai nos próximos dias</h2>${nv.map(x=>`<button class="lin" data-a="ir" data-v="obra" data-id="${x.id}">${foto(x.cover,nomeO(x),'pp')}<span><b>${esc(nomeO(x))}</b><small>${quando2(x.next_at)}</small></span></button>`).join('')}</section>`:''}</div>`;
 },
@@ -98,8 +101,7 @@ obra(id){
   const melhor=ns.filter(n=>n.nota).sort((a,b)=>b.nota-a.nota)[0],q={anime:'Anime',serie:'Série',filme:'Filme',manga:'Mangá',manhua:'Manhua',manhwa:'Manhwa',novel:'Novel'}[i.kind];
   return`<div class="fi">${figA(i)}<button class="rd vt" data-a="volta" aria-label="Voltar">${sv(I.volta)}</button><div class="ft" style="--f:${tam(nomeO(i))}"><h1>${esc(nomeO(i))}</h1><p class="mu">${q}${i.autor?`, de ${esc(i.autor)}`:''}${i.kind==='novel'&&i.season>1?`, volume ${i.season}`:''}${i.total>0&&i.kind!=='filme'?`, ${pl(i.total,un,un+'s')}`:''}${i.next_at?`. Próximo: ${quando2(i.next_at).toLowerCase()}`:''}</p></div></div>
   ${i.kind==='filme'?`<button class="bt cheio ${i.progress>=1?'':'p'}" data-a="passo" data-id="${i.id}" data-d="${i.progress>=1?-1:1}">${i.progress>=1?'Desmarcar':'Já vi'}</button>`:`<div class="cx cn"><button class="rd g" data-a="passo" data-id="${i.id}" data-d="-1" aria-label="Voltar um">${sv(I.menos,26)}</button><div><b class="nu">${i.kind==='serie'?`T${i.season||1} E${n1(i.progress||0)}`:`${n1(i.progress||0)}${i.total>0?` de ${n1(i.total)}`:''}`}</b><small>${f?`<b class="nv">${pl(f,'novo','novos')}</b>`:le(i)?'capítulos lidos':'episódios vistos'}</small></div><button class="rd g p" data-a="passo" data-id="${i.id}" data-d="1" aria-label="Marcar mais um" ${p?'':'disabled'}>${sv(I.mais,26)}</button></div>`}
-  ${link(i)?`<button class="bt ${capsDe(i).length?'':'p'} cheio" data-a="abre" data-id="${i.id}">${sv(PLAY,15,1)}${p&&i.kind!=='filme'?`Continuar no ${un} ${n1(p.n)}`:'Abrir'}</button>`:''}
-  ${noPc(i)}
+  ${le(i)&&i.pc!==0?noPc(i):link(i)?`<button class="bt p cheio" data-a="abre" data-id="${i.id}">${sv(PLAY,15,1)}${p&&i.kind!=='filme'?`Continuar no ${un} ${n1(p.n)}`:'Abrir'}</button>`:''}
   <section><div class="tn"><h2>Sua nota</h2>${ep?pil([['obra','Da obra'],['ep',`${le(i)?'Cap.':'Ep.'} ${n1(i.progress)}`]],ne?'ep':'obra','fnota'):''}</div><div class="nts">${[...Array(10)].map((_,n)=>`<button data-a="nota" data-id="${i.id}" data-n="${n+1}" aria-pressed="${Math.round(at||0)===n+1}">${n+1}</button>`).join('')}</div></section>
   ${ns.length?`<section class="cx"><h2>${le(i)?'Notas dos capítulos':'Notas dos episódios'}</h2><p class="mu">O melhor foi o ${i.kind==='serie'?`T${melhor.temp} E`:''}${n1(melhor.num)}, com ${n1(melhor.nota)}.</p><div class="nes">${ns.map(n=>`<span><small>${i.kind==='serie'?`T${n.temp} E`:''}${n1(n.num)}</small><b>${n1(n.nota)}</b></span>`).join('')}</div></section>`:''}`;
 },
@@ -216,6 +218,11 @@ const A={
   aba(b){if(pilha.at(-1).t===b.dataset.v)scrollTo({top:0,behavior:'smooth'});else vai(b.dataset.v)},ir(b){vai(b.dataset.v,b.dataset.id)},volta(){voltar()},'de-novo'(){aviso('Procurando o seu PC…');carregaT(1)},
   fjogo(b){est.jogo=b.dataset.v;est.mostra=24;desenha()},ftipo(b){est.tipo=b.dataset.v;desenha()},fmus(b){est.mus=b.dataset.v;desenha();carregaT()},flol(b){est.lol=b.dataset.v;est.mostra=24;desenha()},fnota(b){est.nota=b.dataset.v;desenha()},fadd(b){est.ak=b.dataset.v;est.ares=null;desenha()},'mais-c'(){est.mostra+=30;desenha()},'abre-s'(b){est['s'+b.dataset.v]=1;desenha()},
   abre(b){const i=D.inicio.itens.find(x=>x.id==b.dataset.id);P.abrir(link(i))},
+  /* o que esta no PC abre no leitor; a ficha explica quando nao da, e o site so entra quando nao ha nada no PC */
+  async continua(b){
+    const i=D.inicio.itens.find(x=>x.id==b.dataset.id),k='caps/'+i.id,aqui=pilha.at(-1),site=()=>i.pc===undefined&&link(i)?P.abrir(link(i)):vai('obra',i.id);b.disabled=true;b.textContent='Abrindo…';
+    try{const v=await doPc(k);if(pilha.at(-1)!==aqui)return;D[k]=v;delete Er[k];const r=lerDe(i);if(!r)return desenha(),site();r.acabou||r.pulou?vai('obra',i.id):vai('ler',r.a.k)}
+    catch(e){if(e.barrado)return removido();if(pilha.at(-1)!==aqui)return;if(e.fora)fora=true;desenha();e.fora?vai('obra',i.id):site()}},
   async passo(b){const id=+b.dataset.id,i=D.inicio.itens.find(x=>x.id===id);b.disabled=true;const r=await tenta(()=>manda('passo/'+id,{d:+b.dataset.d}));b.disabled=false;if(!r)return;Object.assign(i,r,{updated:Date.now()/1000});V.inicio=0;if(+b.dataset.d>0&&i.kind!=='filme'&&!le(i))est.nota='ep';aviso(+b.dataset.d<0?'Voltou um.':r.status==='completo'?'Terminou! Dê a sua nota.':i.kind==='filme'?'Marcado.':`Marcado: ${i.kind==='serie'?`T${r.season} E`:le(i)?'capítulo ':'episódio '}${n1(r.progress)}.`);desenha()},
   async nota(b){const id=+b.dataset.id,n=+b.dataset.n,i=D.inicio.itens.find(x=>x.id===id),tira=b.getAttribute('aria-pressed')==='true',ep=est.nota==='ep'&&i.kind!=='filme'&&i.progress>0,te=i.kind==='serie'?i.season||1:1;const r=await tenta(()=>manda('nota/'+id,ep?{temp:te,num:i.progress,nota:tira?null:n}:{nota:tira?null:n}));if(!r)return;if(ep){const o=D['obra/'+id]??={notas:[]};o.notas=o.notas.filter(x=>!(x.temp===te&&x.num===i.progress));if(!tira)o.notas.push({temp:te,num:i.progress,nota:n});o.notas.sort((a,b)=>a.temp-b.temp||a.num-b.num)}else i.score=tira?null:n;desenha()},
   toca(){const v=$('#vid');v.paused?v.play().catch(()=>{}):v.pause()},async cheia(){const e=$('#pv');if(document.fullscreenElement)return document.exitFullscreen();try{await e.requestFullscreen();P.gira(true)}catch{}},

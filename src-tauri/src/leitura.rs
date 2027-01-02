@@ -24,27 +24,37 @@ static ARQS: Mutex<Option<HashMap<String, Arq>>> = Mutex::new(None);
 static ABERTOS: Mutex<Vec<Aberto>> = Mutex::new(vec![]);
 const SUMIU: &str = "Esse arquivo não está mais no PC.";
 
+/// O recado do PC diz a pasta; o celular nunca ve pasta nenhuma.
+fn sem_pasta(e: String) -> String {
+    if e.starts_with("Não achei ") { "Não achei os arquivos dessa obra no PC. O HD está ligado, ou a pasta mudou de lugar?".into() } else { e }
+}
+
 /// Os capitulos e volumes que o PC tem desta obra.
 pub fn lista(a: &App, id: i64) -> R<Value> {
-    let (l, prox) = {
+    let (l, prox, outros) = {
         let c = a.db.lock().unwrap();
-        let l = local::lista(&c, id)?;
-        let p = local::proximo(&c, id, &l);
-        (l, p)
+        // o que o leitor nao abre fica de fora, e o celular diz por que
+        let (l, x): (Vec<Value>, Vec<Value>) = local::lista(&c, id).map_err(sem_pasta)?.into_iter().partition(|x| matches!(x["tipo"].as_str(), Some("zip" | "pasta" | "livro")));
+        let p = local::falta(&c, id, &l);
+        (l, p, x)
     };
     let irmaos = Arc::new(json!(l));
     let mut g = ARQS.lock().unwrap();
     let m = g.get_or_insert_with(HashMap::new);
-    let v: Vec<Value> = l.iter().enumerate().filter(|(_, x)| matches!(x["tipo"].as_str(), Some("zip" | "pasta" | "livro"))).map(|(i, x)| {
+    let v: Vec<Value> = l.iter().enumerate().map(|(i, x)| {
         let p = x["path"].as_str().unwrap_or("");
         // arquivo trocado por outro com o mesmo nome ganha outro codigo: o celular guarda as paginas
         let m2 = std::fs::metadata(p).ok();
         let mudou = m2.as_ref().and_then(|m| m.modified().ok()).and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
         let k = crate::celular::codigo(&format!("{p}|{}|{mudou}", m2.map_or(0, |m| m.len())));
         m.insert(k.clone(), Arq { item: id, v: x.clone(), irmaos: irmaos.clone() });
-        json!({"k": k, "nome": x["nome"], "num": x["num"], "vol": x["vol"], "ate": x["ate"], "visto": x["visto"], "pos": x["pos"], "dur": x["dur"], "livro": x["tipo"] == "livro", "prox": i == prox})
+        json!({"k": k, "nome": x["nome"], "num": x["num"], "vol": x["vol"], "ate": x["ate"], "visto": x["visto"], "pos": x["pos"], "dur": x["dur"], "livro": x["tipo"] == "livro", "prox": i == prox.unwrap_or(0)})
     }).collect();
-    Ok(json!({"caps": v}))
+    let mut fora: Vec<String> = outros.iter().filter_map(|x| std::path::Path::new(x["path"].as_str()?).extension().map(|e| e.to_string_lossy().to_uppercase())).collect();
+    let n = fora.len();
+    fora.sort();
+    fora.dedup();
+    Ok(json!({"caps": v, "acabou": prox.is_none(), "fora": {"n": n, "tipos": fora}}))
 }
 
 fn arq<T>(k: &str, f: impl FnOnce(&Arq) -> T) -> R<T> {
