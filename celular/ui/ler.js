@@ -5,7 +5,7 @@ const capsDe=i=>le(i)&&D['caps/'+i.id]?.caps||[];
 const capN=c=>c.num!=null?`${c.vol!=null?`Vol. ${n1(c.vol)}, c`:'C'}ap. ${n1(c.num)}${c.ate?` a ${n1(c.ate)}`:''}`:c.vol!=null?`Volume ${n1(c.vol)}`:c.nome;
 const capP=c=>c.visto?'Lido':c.pos>0&&c.dur?c.livro?`${Math.round(c.pos/c.dur*100)}%`:`Pág. ${c.pos+1} de ${c.dur}`:'';
 /* por onde continuar no que esta no PC: ja leu tudo o que tem la, ou falta capitulo no meio? */
-const lerDe=i=>{const v=D['caps/'+i.id],l=v?.caps||[];if(!l.length)return null;const a=l.find(c=>c.prox)||l[0],p=i.progress||0;return{a,acabou:v.acabou??!!a.visto,pulou:!v.acabou&&i.kind!=='novel'&&p>0&&a.num!=null&&a.num>Math.floor(p)+1&&!(a.pos>0)}};
+const lerDe=i=>{const v=D['caps/'+i.id],l=v?.caps||[];if(!l.length)return null;const a=l.find(c=>c.prox)||l[0],p=i.progress||0;return{a,acabou:v.acabou??!!a.visto,pulou:!v.acabou&&i.kind!=='novel'&&p>0&&a.num!=null&&a.num>Math.floor(p)+1&&!(a.pos>0)&&l.every(c=>c.num!=null)}};
 const noSite=i=>/^https:\/\/([\w-]+\.)*mangadex\.org\//.test(link(i))?'no MangaDex':'no site';
 function noPc(i){
   const k='caps/'+i.id,v=D[k],l=capsDe(i),pr=prox(i),cap=pr&&i.kind!=='novel'?n1(pr.n):'',site=(p,t)=>link(i)?`<button class="bt ${p?'p ':''}cheio" data-a="abre" data-id="${i.id}">${t&&cap?`Ler o capítulo ${cap} ${noSite(i)}`:`Abrir ${noSite(i)}`}</button>`:'',diz=(t,b='')=>`<section class="cx npc" role="status"><p>${t}</p>${b}</section>`;
@@ -16,7 +16,8 @@ function noPc(i){
     return(i.pc?diz('Não achei capítulos na pasta dessa obra no PC.'):'')+site(1,1);
   }
   const{a,acabou,pulou}=lerDe(i),n=l.indexOf(a),tudo=est['pc'+i.id],de=Math.max(0,Math.min(n-2,l.length-8)),ls=tudo||l.length<=8?l:l.slice(de,de+8),bt=p=>`<button class="bt ${p?'p ':''}cheio" data-a="ir" data-v="ler" data-id="${a.k}">${a.visto?'Reler':a.pos>0?'Continuar':'Ler'}: ${esc(capN(a))}</button>`;
-  const cima=acabou?diz(v.fora?.n?'Você já leu os capítulos do PC que abrem aqui.':cap?`Você já leu o que está no PC. O capítulo ${cap} não está lá.`:'Você já leu tudo o que está no PC.')+site(pr,1):pulou?diz(`O capítulo ${cap} não está no PC. O próximo que está é o ${n1(a.num)}.`)+site(1,1)+bt(!link(i)):bt(1)+site(0);
+  /* volume inteiro nao diz que capitulos traz: ai nao da para dizer qual falta */
+  const sei=cap&&l.every(c=>c.num!=null),cima=acabou?diz(v.fora?.n?'Você já leu os capítulos do PC que abrem aqui.':sei?`Você já leu o que está no PC. O capítulo ${cap} não está lá.`:'Você já leu tudo o que está no PC.')+site(pr,sei):pulou?diz(`O capítulo ${cap} não está no PC. O próximo que está é o ${n1(a.num)}.`)+site(1,1)+bt(!link(i)):bt(1)+site(0);
   return`${cima}
   <section class="cx"><h2>No seu PC</h2><div class="lcs">${ls.map(c=>`<button data-a="ir" data-v="ler" data-id="${c.k}" class="${c.visto?'vi':''}" ${c===a&&!acabou?'aria-current="true"':''}><b>${esc(capN(c))}</b><small>${capP(c)||'&nbsp;'}</small></button>`).join('')}</div>${ls.length<l.length?`<button class="bt cheio" data-a="pctudo" data-id="${i.id}">Ver os ${l.length}</button>`:''}${v.fora?.n?`<p class="mu">Mais ${pl(v.fora.n,'arquivo','arquivos')} em ${v.fora.tipos.join(' e ')} ${v.fora.n===1?'não abre':'não abrem'} aqui.</p>`:''}${Er[k]?`<p class="mu">${esc(Er[k])}</p>`:''}</section>`;
 }
