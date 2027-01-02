@@ -1,43 +1,51 @@
 {
-  "versao": "0.23.0",
-  "titulo": "Tsuzuku no celular",
+  "versao": "0.24.0",
+  "titulo": "Mangás e novels do PC, também no celular",
   "itens": [
     {
       "tipo": "novo",
-      "texto": "Tsuzuku no celular: app para Android com seus clipes, estante, jogos, LoL e músicas, em casa ou na rua. Seus arquivos continuam no PC, que precisa estar ligado com o Tsuzuku aberto. Para começar: Ajustes, Celular."
+      "texto": "CBR abre no leitor do Tsuzuku, igual ao CBZ, sem instalar nada. Arquivos .rar com imagens também."
     },
     {
       "tipo": "novo",
-      "texto": "Entrada protegida: código que vence em 5 minutos, usuário e senha, e o seu Permitir no PC. Cinco senhas erradas travam a entrada por 15 minutos. Você vê e remove os celulares em Ajustes, Celular."
+      "texto": "Leitor de novels: abre EPUB e TXT com índice e imagens. Você escolhe a letra, o tamanho, a largura do texto e o fundo, e volta no ponto em que parou."
     },
     {
       "tipo": "novo",
-      "texto": "Clipes no celular: assista em tela cheia, envie no WhatsApp, baixe para a galeria e marque com estrela. Em Qualidade, a opção menor gasta menos dados na rua."
+      "texto": "Novels na busca e na estante, com autor, gêneros e nota. Dá para marcar capítulo e volume. As que tinham entrado como mangá viram Novel sozinhas."
     },
     {
       "tipo": "novo",
-      "texto": "Estante no celular: marque episódio e capítulo, dê nota, procure e adicione obras."
+      "texto": "Novels na Pasta dos baixados: o app acha os EPUB e TXT, liga à ficha certa e avisa quando chega um novo. As que você ainda não tem entram na estante com um clique."
     },
     {
       "tipo": "novo",
-      "texto": "O app do celular usa o visual que você escolheu no PC e avisa quando sai versão nova."
+      "texto": "No celular, leia os mangás e novels que estão no seu PC. O que você já abriu continua disponível com o PC desligado."
+    },
+    {
+      "tipo": "novo",
+      "texto": "Botão Abrir do PC na aba Mangás, para CBZ, CBR, EPUB e TXT. Também dá para arrastar o arquivo para a janela, ou usar Abrir com, no Windows."
+    },
+    {
+      "tipo": "novo",
+      "texto": "Volumes aparecem como Volume 1, Volume 2, em ordem. Arquivo com vários capítulos, como c031-033, marca até o último quando você termina."
     },
     {
       "tipo": "melhoria",
-      "texto": "A página antiga do celular, que só abria no Wi-Fi e sem criptografia, saiu."
+      "texto": "O app olha o conteúdo do arquivo, não só o nome: CBZ salvo como CBR, e o contrário, abrem normalmente. Mais tipos de compactação de CBZ, e avisos claros para arquivo com senha ou com defeito."
     }
   ],
   "windows": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.23.0/Tsuzuku.exe",
-    "sha256": "f4909f9f535fb57866838d08360be371f6a27ecc271ad5f24a696f242d3536a2"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.24.0/Tsuzuku.exe",
+    "sha256": "baae19f62c6525edb2b14535a8d73adf32c821a8913175ca2d9a7af81cd09037"
   },
   "instalador": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.23.0/Tsuzuku-Instalador.exe",
-    "sha256": "9da92a94fb9ba0bf6a52b9c36b17cf004578848474143d6358b95ec5d4f566c4"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.24.0/Tsuzuku-Instalador.exe",
+    "sha256": "18d82bef593adbbcd9f74bc86d0d6be382eafa07c0b9a20387cd35c4c101a037"
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/tsuzuku/releases/download/v0.23.0/Tsuzuku.apk",
-    "sha256": "87e8b3a35504fb8cc4238175e4fcb4e90f1747c401a8a761263d7fa7b0892302",
-    "codigo": 23000
+    "url": "https://github.com/KrulTepesk/tsuzuku/releases/download/v0.24.0/Tsuzuku.apk",
+    "sha256": "c5c2363135484ba076c2f9225a9b280cceabf9665c902328802b588feb3802a0",
+    "codigo": 24000
   }
 }
