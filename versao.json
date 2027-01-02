@@ -1,51 +1,31 @@
 {
-  "versao": "0.24.0",
-  "titulo": "Mangás e novels do PC, também no celular",
+  "versao": "0.24.1",
+  "titulo": "Continuar no celular abre o que está no PC",
   "itens": [
     {
-      "tipo": "novo",
-      "texto": "CBR abre no leitor do Tsuzuku, igual ao CBZ, sem instalar nada. Arquivos .rar com imagens também."
-    },
-    {
-      "tipo": "novo",
-      "texto": "Leitor de novels: abre EPUB e TXT com índice e imagens. Você escolhe a letra, o tamanho, a largura do texto e o fundo, e volta no ponto em que parou."
-    },
-    {
-      "tipo": "novo",
-      "texto": "Novels na busca e na estante, com autor, gêneros e nota. Dá para marcar capítulo e volume. As que tinham entrado como mangá viram Novel sozinhas."
-    },
-    {
-      "tipo": "novo",
-      "texto": "Novels na Pasta dos baixados: o app acha os EPUB e TXT, liga à ficha certa e avisa quando chega um novo. As que você ainda não tem entram na estante com um clique."
-    },
-    {
-      "tipo": "novo",
-      "texto": "No celular, leia os mangás e novels que estão no seu PC. O que você já abriu continua disponível com o PC desligado."
-    },
-    {
-      "tipo": "novo",
-      "texto": "Botão Abrir do PC na aba Mangás, para CBZ, CBR, EPUB e TXT. Também dá para arrastar o arquivo para a janela, ou usar Abrir com, no Windows."
-    },
-    {
-      "tipo": "novo",
-      "texto": "Volumes aparecem como Volume 1, Volume 2, em ordem. Arquivo com vários capítulos, como c031-033, marca até o último quando você termina."
+      "tipo": "correcao",
+      "texto": "No celular, Continuar na tela Início abre o leitor no capítulo em que você parou quando ele está no PC. Antes ia sempre para o site."
     },
     {
       "tipo": "melhoria",
-      "texto": "O app olha o conteúdo do arquivo, não só o nome: CBZ salvo como CBR, e o contrário, abrem normalmente. Mais tipos de compactação de CBZ, e avisos claros para arquivo com senha ou com defeito."
+      "texto": "Na ficha, no celular, o botão principal é o de ler, e o do site virou Abrir no MangaDex. Ela também diz quando o capítulo não está no PC, quando a pasta não foi achada ou quando o formato não abre."
+    },
+    {
+      "tipo": "novo",
+      "texto": "O celular avisa na tela Início quando o app dele está mais antigo que o do PC, com o botão para atualizar."
     }
   ],
   "windows": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.24.0/Tsuzuku.exe",
-    "sha256": "baae19f62c6525edb2b14535a8d73adf32c821a8913175ca2d9a7af81cd09037"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.24.1/Tsuzuku.exe",
+    "sha256": "de6b21b8790f69ca0ac5c594d5eee9140285c8ee8d4063a6ffecdbf1ee5f9758"
   },
   "instalador": {
-    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.24.0/Tsuzuku-Instalador.exe",
-    "sha256": "18d82bef593adbbcd9f74bc86d0d6be382eafa07c0b9a20387cd35c4c101a037"
+    "url": "https://github.com/KrulTepesk/the-gaming/releases/download/v0.24.1/Tsuzuku-Instalador.exe",
+    "sha256": "9d00704ac77e720cb5a174b04ca7d68ed22d9294a719c1b4e78c014e50e923d3"
   },
   "android": {
-    "url": "https://github.com/KrulTepesk/tsuzuku/releases/download/v0.24.0/Tsuzuku.apk",
-    "sha256": "c5c2363135484ba076c2f9225a9b280cceabf9665c902328802b588feb3802a0",
-    "codigo": 24000
+    "url": "https://github.com/KrulTepesk/tsuzuku/releases/download/v0.24.1/Tsuzuku.apk",
+    "sha256": "7fe74d67e5f1c4563bf340d9ac3fb39f78d76c76e859ec2feaf4afe78796fbd7",
+    "codigo": 24001
   }
 }
