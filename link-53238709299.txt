@@ -1,0 +1,1 @@
+tsuzuku://parear?k=b4e14cf3fdbbcaff064daada5de1561953cbdbfd5a7ca4d9bb907ce3d5afd1e1&c=ce6fb06a6510cea977fff864ac350e52&n=runnervm8z2it&a=10.1.0.11%3A50087%2C20.64.220.80%3A58370&r=https%3A%2F%2Fusw1-1.relay.n0.iroh.link.%2F
